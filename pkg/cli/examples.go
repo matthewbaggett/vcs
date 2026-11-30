@@ -74,5 +74,6 @@ var Examples = map[string]string{
 	"lexi":              "$ echo \"His network looks good\" | vcs lexi --stdin\n<stdin>\n  1:1-1:4  warning  `His` may be insensitive, when referring to a person, use `Their`, `Theirs`, `Them` instead  her-him  retext-equality\n\n⚠ 1 warning",
 	"alex":              "$ echo \"His network looks good\" | vcs alex --stdin\n<stdin>\n  1:1-1:4  warning  `His` may be insensitive, when referring to a person, use `Their`, `Theirs`, `Them` instead  her-him  retext-equality\n\n⚠ 1 warning",
 	"docs gen":          "$ vcs docs gen docs/Commands\npr-status.md\npr-create.md",
+	"docs report":       "$ vcs docs report docs/Behaviour-Report.md\n# Behaviour report of vcs\n\n## Changes from the baseline\n\n- Changed exit code: commit, no message (64 to 1)\n\n## Steps\n\n### version\n\nCommand: `vcs version`\n\nExit code: 0",
 	"site gen":          "$ vcs site gen docs/Site site\nindex.html\ncommands/pr-status.html",
 }

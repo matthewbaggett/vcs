@@ -1122,6 +1122,23 @@ var Tree = []Verb{
 		},
 	},
 	{
+		Noun: "docs", Name: "report",
+		Usage:   "vcs docs report [<baseline>] [--write] [--check]",
+		Summary: "Run each offline verb on a fixed scenario, in a throwaway git repository with a local remote. Print a Markdown report with the arguments, the exit code, and the output of each step. Give a baseline file, and the report starts with each change from that baseline: a new step, a removed step, a changed exit code, or changed output. With --write, the command saves the report as the new baseline and prints only its name. With --check, the exit code is 1 when the report differs from the baseline.",
+		Output:  "The report, in Markdown. With --write, one line that names the file.",
+		Flags: []Flag{
+			{"--write", "Save the report to the baseline file, as the accepted report."},
+			{"--check", "Exit 1 when the baseline differs from the report."},
+		},
+		Exits: []string{"0 printed the report, or wrote the baseline", "1 the scenario failed, a file failed, or --check found a change", "64 usage error", "69 this build can't find its own file"},
+		Hints: map[string]string{
+			OutOK:          "paste the report in the pull request. If each change is on purpose, run vcs docs report <baseline> --write and commit the file",
+			OutFail:        "read the error that vcs printed. With --check, read the changes at the top of the report",
+			OutUsage:       "give at most one baseline file. --write needs one",
+			OutUnavailable: "run the vcs binary by its path",
+		},
+	},
+	{
 		Noun: "site", Name: "gen",
 		Usage:   "vcs site gen <source> <dir>",
 		Summary: "Build the documentation site. It reads the hand pages of <source> and the command tree, and writes plain HTML to <dir>.",

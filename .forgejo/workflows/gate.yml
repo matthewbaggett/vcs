@@ -36,3 +36,18 @@ jobs:
         run: .claude/agent-standards/bin/lint-prose-quality.php --base origin/main
       - name: Wiring
         run: .claude/check-wiring.sh --ci
+      # The report shows how each offline verb behaves, with each change against the baseline on top.
+      # A change is information, so the step never fails the job.
+      - name: Behaviour report
+        continue-on-error: true
+        run: |
+          go build -o "$RUNNER_TEMP/vcs" ./cmd/vcs
+          "$RUNNER_TEMP/vcs" docs report docs/Behaviour-Report.md | tee behaviour-report.md
+      - name: Keep the behaviour report
+        if: always()
+        # Forgejo supports upload-artifact v3 only.
+        uses: actions/upload-artifact@v3
+        with:
+          name: behaviour-report
+          path: behaviour-report.md
+          if-no-files-found: ignore

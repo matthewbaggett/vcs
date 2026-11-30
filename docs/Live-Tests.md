@@ -16,8 +16,9 @@ real repository.
 | `TestSecretsAndPackages` | `secret set/list/delete`, `package upload/list/delete` |
 | `TestReadOnlyVerbs` | `protection list`, `board list`, `stopwatch list`, `session status`, `runners list` |
 
-Not covered: `session login`, `session import`, `session logout`, `board add`, `board move`,
-`pr rebase`, and the GitHub write verbs.
+Not covered: `session login`, `session import`, `board add`, `board move`, `pr rebase`, and the
+GitHub write verbs. The offline tests in [Offline-Tests.md](Offline-Tests.md) cover the git
+verbs, the pass-through verbs, and the usage errors of these verbs, with no token.
 
 ## Run it
 
