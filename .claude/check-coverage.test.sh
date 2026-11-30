@@ -35,4 +35,15 @@ else
   echo "ok   a report with no total exits 2"
 fi
 
+printf '#!/usr/bin/env bash\necho BOOM-FROM-TEST\nexit 1\n' >"$tmp/failing-test"
+chmod +x "$tmp/failing-test"
+out="$(COVERAGE_GO_TEST="$tmp/failing-test" "$here/check-coverage.sh" 2>&1)"
+got=$?
+if [ "$got" -ne 1 ] || ! printf '%s' "$out" | grep -q BOOM-FROM-TEST; then
+  echo "FAIL a failed test run must exit 1 and show its output"
+  fail=1
+else
+  echo "ok   a failed test run exits 1 and shows its output"
+fi
+
 exit "$fail"
