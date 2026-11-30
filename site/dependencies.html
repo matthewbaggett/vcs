@@ -68,8 +68,11 @@ one lexi checker. It scans each text as Markdown.</li>
 reports each place where a text breaks one. <code>vcs</code> uses a fork, <code>github.com/matthewbaggett/vale/v3</code>,
 at version <code>v3.28.2-fork.1</code>.</p>
 <ul>
-<li><strong>What the fork adds.</strong> A Go package, <code>pkg/vale</code>, that lints a string in process. Upstream Vale
-is a command. The fork lets <code>vcs</code> call it as a library.</li>
+<li><strong>What the fork adds.</strong> A Go package, <code>pkg/vale</code>, that lints a string in process. A second
+package, <code>cli</code>, holds the whole Vale command line as <code>cli.Run</code>. Upstream Vale is a command. The
+fork lets <code>vcs</code> call it as a library.</li>
+<li><strong><code>vcs vale</code>.</strong> This verb passes every argument to <code>cli.Run</code>. It matches the vale binary: the
+same flags, output, and exit code. It needs no Vale install.</li>
 <li><strong>How <code>vcs</code> uses it.</strong> When the working directory holds a <code>.vale.ini</code>, <code>vcs</code> loads that file. It
 lints each text as Markdown. Each match becomes a finding, whatever its severity.</li>
 <li><strong>What the rules are.</strong> The <code>.vale.ini</code> of the project names them. The ASD-STE100 styles are
@@ -255,6 +258,10 @@ official edition wins when the two disagree.</li>
 <li><a href="commands/time-add.html">time add</a></li>
 <li><a href="commands/time-list.html">time list</a></li>
 <li><a href="commands/time-total.html">time total</a></li>
+</ul>
+<h2>vcs vale</h2>
+<ul>
+<li><a href="commands/vale.html">vale</a></li>
 </ul>
 <h2>vcs version</h2>
 <ul>

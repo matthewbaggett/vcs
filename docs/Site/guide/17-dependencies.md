@@ -32,8 +32,11 @@ Source: [github.com/matthewbaggett/lexi](https://github.com/matthewbaggett/lexi)
 reports each place where a text breaks one. `vcs` uses a fork, `github.com/matthewbaggett/vale/v3`,
 at version `v3.28.2-fork.1`.
 
-- **What the fork adds.** A Go package, `pkg/vale`, that lints a string in process. Upstream Vale
-  is a command. The fork lets `vcs` call it as a library.
+- **What the fork adds.** A Go package, `pkg/vale`, that lints a string in process. A second
+  package, `cli`, holds the whole Vale command line as `cli.Run`. Upstream Vale is a command. The
+  fork lets `vcs` call it as a library.
+- **`vcs vale`.** This verb passes every argument to `cli.Run`. It matches the vale binary: the
+  same flags, output, and exit code. It needs no Vale install.
 - **How `vcs` uses it.** When the working directory holds a `.vale.ini`, `vcs` loads that file. It
   lints each text as Markdown. Each match becomes a finding, whatever its severity.
 - **What the rules are.** The `.vale.ini` of the project names them. The ASD-STE100 styles are
