@@ -114,6 +114,10 @@ func Run(ctx context.Context, args []string, env Env) int {
 		// lexi and alex pass every argument to lexi. The flag parser would refuse its flags.
 		return lexiMain(args[1:], env)
 	}
+	if len(args) >= 1 && args[0] == "vale" {
+		// vale passes every argument to Vale. The flag parser would refuse its flags.
+		return valeMain(args[1:], env)
+	}
 	if len(args) == 1 && (args[0] == "--version" || args[0] == "version") {
 		verb, _ := Find("version", "")
 		v := env.Version

@@ -34,6 +34,7 @@ var NounPurpose = map[string]string{
 	"version":    "Print the version.",
 	"lexi":       "Check text for insensitive words, like the lexi binary.",
 	"alex":       "The same as lexi, under the name of alex.",
+	"vale":       "Check prose against style rules, like the vale binary.",
 	"workflow":   "Read and run workflows.",
 }
 
