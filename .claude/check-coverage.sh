@@ -17,7 +17,15 @@ else
   profile="$(mktemp)"
   report="$(mktemp)"
   trap 'rm -f "$profile" "$report"' EXIT
-  go test -coverprofile="$profile" ./... >/dev/null
+  # COVERAGE_GO_TEST swaps the test command. The test of this script uses it.
+  testlog="$(mktemp)"
+  trap 'rm -f "$profile" "$report" "$testlog"' EXIT
+  # Show the output of a failed run, so a failure has a cause.
+  if ! ${COVERAGE_GO_TEST:-go test} -coverprofile="$profile" ./... >"$testlog" 2>&1; then
+    cat "$testlog" >&2
+    echo "check-coverage: the tests failed" >&2
+    exit 1
+  fi
   go tool cover -func="$profile" >"$report"
 fi
 

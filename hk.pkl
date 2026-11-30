@@ -1,0 +1,62 @@
+// Git hooks for this repo. See docs/Git-Hooks.md.
+//
+//   pre-commit  checks the staged files. It never changes a file.
+//   pre-push    runs the tests and the coverage floor.
+//
+// Install once, with `mise run hooks`.
+amends "package://github.com/jdx/hk/releases/download/v2.1.0/hk@2.1.0#/Config.pkl"
+
+local precommit = new Mapping<String, Step> {
+    ["gofmt"] {
+        glob = "*.go"
+        // gofmt -l prints each unformatted file. Any output fails the step.
+        check = "test -z \"$(gofmt -l {{files}})\" || { gofmt -l {{files}}; exit 1; }"
+    }
+    ["govet"] {
+        glob = "*.go"
+        // go vet works on packages, not on files, so it takes the whole module.
+        check = "go vet ./..."
+    }
+    ["gobuild"] {
+        glob = "*.go"
+        check = "go build ./..."
+    }
+    ["shellcheck"] {
+        glob = "*.sh"
+        check = "shellcheck {{files}}"
+    }
+    ["actionlint"] {
+        glob = List(".forgejo/workflows/*.yml", ".github/workflows/*.yml")
+        check = "actionlint {{files}}"
+    }
+    // --staged reads the index. A new file that you just staged is a whole diff, so the
+    // lint reads it. A file you never staged is not in the commit, so the lint skips it.
+    ["prose"] {
+        glob = "*.md"
+        check = ".claude/agent-standards/bin/lint-prose-quality.php --base HEAD --staged"
+    }
+    // The generated pages must pass in full, not only the changed lines. A generator change
+    // can break a line that the diff does not show. The built `site/` pages are HTML. The
+    // prose lint reads Markdown only, so it checks their sources, `docs/Site`.
+    ["prose-generated"] {
+        glob = List("docs/Commands/*.md", "docs/Site/**/*.md")
+        check = "for f in {{files}}; do .claude/agent-standards/bin/lint-prose-quality.php --file \"$f\" || exit 1; done"
+    }
+}
+
+hooks {
+    ["pre-commit"] {
+        steps = precommit
+    }
+    ["pre-push"] {
+        steps {
+            // The coverage script runs the whole test suite with a profile, then checks the
+            // 75% floor. So one step covers both. The suite takes about 15 seconds.
+            ["tests-and-coverage"] {
+                // git sets GIT_DIR and friends inside a hook. The tests make their own temp
+                // repos, and those variables point them at this repo. So clear them.
+                check = "env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_PREFIX .claude/check-coverage.sh"
+            }
+        }
+    }
+}

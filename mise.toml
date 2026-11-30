@@ -1,0 +1,18 @@
+[tools]
+hk = "2.13.0"
+pkl = "0.33.1"
+go = "latest"
+vale = "latest"
+shellcheck = "latest"
+actionlint = "latest"
+
+[tasks.hooks]
+description = "Install the git hooks that hk.pkl defines. Run once. The hooks cover every worktree."
+run = '''
+hp=$(git config --get core.hooksPath || true)
+if [ -n "$hp" ]; then
+  echo "core.hooksPath is '$hp', so hk's hooks would never run. Unset it first." >&2
+  exit 1
+fi
+hk install
+'''

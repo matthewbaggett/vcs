@@ -156,6 +156,8 @@ Open issues and pull requests on the canonical repository. The GitHub repository
 mirror, so never push to it.
 
 - Name a branch `type/short-description`. Never commit to `main`.
+- Turn on the git hooks once with `mise install` and `mise run hooks`. See [Git
+  hooks](docs/Git-Hooks.md).
 - Run the gate before each commit: `gofmt -l .` prints nothing, `go vet ./...`, `go test ./...`,
   `.claude/check-coverage.sh` reaches 75%, and `.claude/check-wiring.sh --ci`.
 - Generated files stay generated. Rebuild them with `go run ./cmd/vcs docs gen docs/Commands` and
