@@ -26,7 +26,7 @@ import (
 type Step struct {
 	Title string   // names the step. It is unique, and it is the key that the report compares
 	Dir   string   // "work" (the default) or "plain", a folder that is not a repository
-	Args  []string // the arguments of vcs. "<work>" stands for the work repository
+	Args  []string // the arguments of vcs. "<work>" and "<plain>" stand for the two folders
 	Stdin string
 	Setup func(r *Rig) error // runs before the step, with plain git
 	Exit  int                // the exit code that a test expects
@@ -169,7 +169,7 @@ func (r *Rig) run(s Step) (Result, error) {
 	defer cancel()
 	args := make([]string, len(s.Args))
 	for i, a := range s.Args {
-		args[i] = strings.ReplaceAll(a, "<work>", r.Work)
+		args[i] = strings.ReplaceAll(strings.ReplaceAll(a, "<work>", r.Work), "<plain>", r.Plain)
 	}
 	cmd := exec.CommandContext(ctx, r.bin, args...)
 	cmd.Dir, cmd.Env = dir, r.env

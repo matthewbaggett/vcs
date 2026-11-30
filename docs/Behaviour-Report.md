@@ -53,7 +53,9 @@ The report runs each offline verb on a fixed scenario. Paste the changes and the
 | Lexi, missing file | `vcs lexi no-such-file.md` | 1 |
 | Alex, finding | `vcs alex --stdin` | 1 |
 | Alex, clean | `vcs alex --stdin` | 0 |
-| Vale, not a verb yet | `vcs vale --stdin` | 64 |
+| Vale, clean | `vcs vale --config=<tmp>/plain/.vale.ini --no-color --no-wrap --ext=.md --no-global` | 0 |
+| Vale, finding | `vcs vale --config=<tmp>/plain/.vale.ini --no-color --no-wrap --ext=.md --no-global` | 1 |
+| Vale, missing config | `vcs vale --config=<tmp>/plain/missing.ini --no-color --no-wrap --ext=.md -` | 2 |
 | Commit with a vale config | `vcs git commit -m 'Add a vale file'` | 0 |
 
 ## Steps
@@ -729,15 +731,51 @@ stderr:
 <stdin>: no issues found
 ```
 
-### Vale, not a verb yet
+### Vale, clean
 
-Command: `vcs vale --stdin`
+Command: `vcs vale --config=<tmp>/plain/.vale.ini --no-color --no-wrap --ext=.md --no-global`
 
-Exit code: 64
+Exit code: 0
+
+Standard input: `A plain line.`
+
+```text
+stdout:
+✔ 0 errors, 0 warnings and 0 suggestions in stdin.
+```
+
+### Vale, finding
+
+Command: `vcs vale --config=<tmp>/plain/.vale.ini --no-color --no-wrap --ext=.md --no-global`
+
+Exit code: 1
+
+Standard input: `A foo line.`
+
+```text
+stdout:
+
+ stdin.md
+ 1:3  error  Avoid the word foo.  Demo.Foo 
+
+✖ 1 error, 0 warnings and 0 suggestions in stdin.
+```
+
+### Vale, missing config
+
+Command: `vcs vale --config=<tmp>/plain/missing.ini --no-color --no-wrap --ext=.md -`
+
+Exit code: 2
+
+Standard input: `A plain line.`
 
 ```text
 stderr:
-vcs: unknown flag --stdin
+E100 [--config] Runtime error
+
+path '<tmp>/plain/missing.ini' does not exist
+
+Execution stopped with code 2.
 ```
 
 ### Commit with a vale config

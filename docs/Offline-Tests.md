@@ -36,7 +36,7 @@ go test ./pkg/scenario/ -count=1
 | `board add`, `board move` | the usage error |
 | `session` | `status` with no session, `login` with no password, `import` with no cookie, `logout` with a session and without one |
 | `lexi`, `alex` | a finding, clean text, `-q`, a missing file |
-| `vale` | records that the verb doesn't exist yet |
+| `vale` | clean text, a finding from a custom rule, and a missing config |
 | `version`, `help` | the output of each |
 
 ## What stays uncovered
@@ -47,7 +47,6 @@ go test ./pkg/scenario/ -count=1
 | `board add`, `board move` (the success path) | They need a forge, and a web session |
 | `pr rebase` (the success path) | It edits the body of a Renovate pull request on a forge |
 | `git branch rename --remote` | It calls the forge driver, and the driver detects the forge over the network |
-| `vcs vale` | It doesn't exist. The `vale` step shows an unknown flag until the verb lands. Then the step fails, and the person who adds the verb updates it. |
 | `issue`, `comment`, `label`, `milestone`, `time`, `ci`, `workflow`, `secret`, `package`, `protection`, `runners`, `stopwatch`, `attach`, `pr` (the other verbs) | Each one talks to a forge. The unit tests fake the forge, and `docs/Live-Tests.md` lists the live checks. |
 | `docs gen`, `site gen` | The unit tests check them, and `pkg/cli/site_test.go` checks that the committed pages are current |
 | The GitHub write verbs | The live suite doesn't cover them either |

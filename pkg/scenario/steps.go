@@ -132,8 +132,9 @@ func Steps() []Step {
 		{Title: "Lexi, missing file", Dir: "plain", Args: []string{"lexi", "no-such-file.md"}, Exit: fail},
 		{Title: "Alex, finding", Dir: "plain", Args: []string{"alex", "--stdin"}, Stdin: "His network looks good\n", Exit: fail, Want: "insensitive"},
 		{Title: "Alex, clean", Dir: "plain", Args: []string{"alex", "--stdin"}, Stdin: "The network looks good.\n", Exit: ok},
-		// vcs has no vale verb yet. The step records that, so the report marks the change when one lands.
-		{Title: "Vale, not a verb yet", Dir: "plain", Args: []string{"vale", "--stdin"}, Exit: usage, Want: "unknown flag"},
+		{Title: "Vale, clean", Dir: "plain", Setup: valeStyle, Args: valeArgs, Stdin: "A plain line.\n", Exit: ok, Want: "0 errors"},
+		{Title: "Vale, finding", Dir: "plain", Args: valeArgs, Stdin: "A foo line.\n", Exit: fail, Want: "Avoid the word foo"},
+		{Title: "Vale, missing config", Dir: "plain", Args: []string{"vale", "--config=<plain>/missing.ini", "--no-color", "--no-wrap", "--ext=.md", "-"}, Stdin: "A plain line.\n", Exit: 2, Want: "does not exist"},
 
 		// The vale checker of a commit runs only when the repository holds a .vale.ini.
 		{Title: "Commit with a vale config", Setup: all(
@@ -146,4 +147,20 @@ func Steps() []Step {
 			},
 		), Args: []string{"git", "commit", "-m", "Add a vale file"}, Exit: ok, Want: "check prose: ok"},
 	}
+}
+
+// valeArgs run vale on stdin with the config of valeStyle.
+var valeArgs = []string{"vale", "--config=<plain>/.vale.ini", "--no-color", "--no-wrap", "--ext=.md", "--no-global"}
+
+// valeStyle writes a config and one rule that flags the word foo.
+func valeStyle(r *Rig) error {
+	rule := filepath.Join(r.Plain, "styles", "Demo", "Foo.yml")
+	if err := os.MkdirAll(filepath.Dir(rule), 0o755); err != nil {
+		return err
+	}
+	if err := os.WriteFile(rule, []byte("extends: existence\nmessage: Avoid the word foo.\nlevel: error\ntokens:\n  - foo\n"), 0o644); err != nil {
+		return err
+	}
+	ini := "StylesPath = styles\nMinAlertLevel = suggestion\n\n[*.md]\nBasedOnStyles = Demo\n"
+	return os.WriteFile(filepath.Join(r.Plain, ".vale.ini"), []byte(ini), 0o644)
 }
