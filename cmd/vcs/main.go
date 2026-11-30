@@ -82,7 +82,9 @@ func detectKind(host string) (forge.Kind, error) {
 }
 
 func main() {
+	self, _ := os.Executable()
 	env := cli.Env{
+		Self:       self,
 		Stdout:     os.Stdout,
 		Stderr:     os.Stderr,
 		Stdin:      os.Stdin,
