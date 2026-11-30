@@ -34,15 +34,15 @@ $ echo "The thing was done by him." | vcs vale --ext=.md
 | `--output=<format>` | Print the report as CLI, JSON, or line, or from a template file. |
 | `--ext=<ext>` | The extension to assume for a text on stdin, such as .md. |
 | `--glob=<glob>` | Lint only the files that match. |
-| `--no-wrap` | Do not wrap the lines of the CLI report. |
-| `--minAlertLevel=<level>` | Show only alerts at this level or above. |
+| `--no-wrap` | Don't wrap the lines of the CLI report. |
+| `--minAlertLevel=<level>` | Show only findings at this level or higher. |
 | `sync` | Download the packages named by the .vale.ini. |
 | `ls-config` | Print the configuration that Vale resolved. |
 | `--version` | Print the version of Vale. |
 
 ## Exit codes
 
-- The exit code of Vale: 0 no error-level alert, 1 an error-level alert, 2 a runtime error
+- The exit code of Vale: 0 no error-level finding, 1 an error-level finding, 2 a runtime error
 
 ## Agent hints
 
