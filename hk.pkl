@@ -53,7 +53,9 @@ hooks {
             // The coverage script runs the whole test suite with a profile, then checks the
             // 75% floor. So one step covers both. The suite takes about 15 seconds.
             ["tests-and-coverage"] {
-                check = ".claude/check-coverage.sh"
+                // git sets GIT_DIR and friends inside a hook. The tests make their own temp
+                // repos, and those variables point them at this repo. So clear them.
+                check = "env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_PREFIX .claude/check-coverage.sh"
             }
         }
     }
