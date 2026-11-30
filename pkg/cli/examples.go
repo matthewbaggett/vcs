@@ -73,6 +73,7 @@ var Examples = map[string]string{
 	"version":           "$ vcs version\nv0.0.6",
 	"lexi":              "$ echo \"His network looks good\" | vcs lexi --stdin\n<stdin>\n  1:1-1:4  warning  `His` may be insensitive, when referring to a person, use `Their`, `Theirs`, `Them` instead  her-him  retext-equality\n\n⚠ 1 warning",
 	"alex":              "$ echo \"His network looks good\" | vcs alex --stdin\n<stdin>\n  1:1-1:4  warning  `His` may be insensitive, when referring to a person, use `Their`, `Theirs`, `Them` instead  her-him  retext-equality\n\n⚠ 1 warning",
+	"vale":              "$ echo \"The thing was done by him.\" | vcs vale --ext=.md\n stdin.md\n 1:15  warning  'was done' may be passive voice  ASD-STE100.Passive\n\n✖ 0 errors, 1 warning and 0 suggestions in 1 file.",
 	"docs gen":          "$ vcs docs gen docs/Commands\npr-status.md\npr-create.md",
 	"site gen":          "$ vcs site gen docs/Site site\nindex.html\ncommands/pr-status.html",
 }
