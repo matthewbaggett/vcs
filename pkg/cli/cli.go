@@ -136,7 +136,7 @@ func Run(ctx context.Context, args []string, env Env) int {
 	if len(args) > 0 && (args[0] == "help" || args[0] == "--help" || args[0] == "-h") {
 		return help(args[1:], env)
 	}
-	o, err := parse(args)
+	o, err := parse(feedbackFlagArgs(args))
 	if err != nil {
 		fmt.Fprintf(env.Stderr, "vcs: %v\n", err)
 		return ExitUsage
@@ -151,6 +151,9 @@ func Run(ctx context.Context, args []string, env Env) int {
 	}
 	if noun == "ci" && name == "artifact" && len(rest) > 0 && rest[0] == "get" {
 		name, rest = "artifact get", rest[1:]
+	}
+	if noun == "pr" && name == "feedback" && len(rest) > 0 && (rest[0] == "list" || rest[0] == "seen") {
+		name, rest = "feedback "+rest[0], rest[1:]
 	}
 	verb, ok := Find(noun, name)
 	if !ok {
@@ -190,10 +193,10 @@ func hint(v Verb, code int, o opts, env Env) {
 }
 
 // valued flags take a value. Every other flag is an error.
-var valued = map[string]bool{"user": true, "title": true, "repo": true, "host": true, "caller": true, "branch": true, "sha": true, "status": true, "limit": true, "tail": true, "o": true, "interval": true, "timeout": true, "body": true, "body-file": true, "head": true, "base": true, "state": true, "label": true, "milestone": true, "method": true, "due": true, "desc": true, "add-label": true, "rm-label": true, "live": true, "query": true, "trace": true, "remote": true, "kind": true, "value-file": true, "from-env": true, "ref": true, "stale-days": true, "max-mib": true, "sha256": true}
+var valued = map[string]bool{"user": true, "title": true, "repo": true, "host": true, "caller": true, "branch": true, "sha": true, "status": true, "limit": true, "tail": true, "o": true, "interval": true, "timeout": true, "body": true, "body-file": true, "head": true, "base": true, "state": true, "label": true, "milestone": true, "method": true, "due": true, "desc": true, "add-label": true, "rm-label": true, "live": true, "query": true, "trace": true, "remote": true, "kind": true, "value-file": true, "from-env": true, "ref": true, "stale-days": true, "max-mib": true, "sha256": true, "pr": true, "author": true}
 
 // boolean flags take no value.
-var boolean = map[string]bool{"failed": true, "comment": true, "all": true, "draft": true, "ci": true, "delete-branch": true, "mine": true, "check": true, "dry-run": true, "write": true, "pushed": true, "latest": true, "description": true, "allow-newest": true}
+var boolean = map[string]bool{"failed": true, "comment": true, "all": true, "draft": true, "ci": true, "delete-branch": true, "mine": true, "check": true, "dry-run": true, "write": true, "pushed": true, "latest": true, "description": true, "allow-newest": true, "all-authors": true, "new": true, "include-self": true}
 
 func parse(args []string) (opts, error) {
 	o := opts{flags: map[string]string{}}
@@ -282,6 +285,13 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 
 	if v.Noun == "session" {
 		return sessionVerb(ctx, v, o, env)
+	}
+
+	isFeedback := v.Noun == "pr" && strings.HasPrefix(v.Name, "feedback ")
+	if isFeedback {
+		if _, ok := feedbackPRs(o); !ok || len(o.pos) != 0 {
+			return usage(env, v)
+		}
 	}
 
 	// Check the arguments before any call to the server.
@@ -649,6 +659,9 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 		url, err := env.RemoteURL()
 		if err != nil {
 			fmt.Fprintf(env.Stderr, "vcs: no home remote. Pass --repo owner/name and --host. %v\n", err)
+			if isFeedback {
+				return ExitUsage
+			}
 			return ExitFail
 		}
 		h, r, err := forge.ParseRemote(url)
@@ -677,6 +690,9 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 		}
 	}
 
+	if v.Key() == "pr feedback seen" {
+		return feedbackSeen(ctx, env, repo)
+	}
 	c, err := env.NewClient(host, repo)
 	if err != nil {
 		fmt.Fprintf(env.Stderr, "vcs: %s: %v\n", host, err)
@@ -684,6 +700,9 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 			return ExitUnavailable
 		}
 		return ExitFail
+	}
+	if v.Key() == "pr feedback list" {
+		return feedbackList(ctx, c, env, o, repo)
 	}
 	return call(ctx, v, c, env, o, n, limit, tail, runIndex)
 }

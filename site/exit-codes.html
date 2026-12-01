@@ -344,6 +344,14 @@
 <td>The exit code of Vale: 0 no error-level finding, 1 an error-level finding, 2 a runtime error</td>
 </tr>
 <tr>
+<td><a href="commands/pr-feedback-list.html"><code>vcs pr feedback list</code></a></td>
+<td>0 done. An empty list isn't an error; 1 a call to the forge failed; 64 usage error, or not in a git checkout; 69 this host has no feedback support</td>
+</tr>
+<tr>
+<td><a href="commands/pr-feedback-seen.html"><code>vcs pr feedback seen</code></a></td>
+<td>0 done; 1 the write failed; 64 usage error, or not in a git checkout</td>
+</tr>
+<tr>
 <td><a href="commands/docs-gen.html"><code>vcs docs gen</code></a></td>
 <td>0 wrote the pages; 1 a write failed; 64 usage error</td>
 </tr>
@@ -467,6 +475,8 @@
 <li><a href="commands/pr-create.html">pr create</a></li>
 <li><a href="commands/pr-draft.html">pr draft</a></li>
 <li><a href="commands/pr-edit.html">pr edit</a></li>
+<li><a href="commands/pr-feedback-list.html">pr feedback list</a></li>
+<li><a href="commands/pr-feedback-seen.html">pr feedback seen</a></li>
 <li><a href="commands/pr-heal.html">pr heal</a></li>
 <li><a href="commands/pr-list.html">pr list</a></li>
 <li><a href="commands/pr-merge.html">pr merge</a></li>

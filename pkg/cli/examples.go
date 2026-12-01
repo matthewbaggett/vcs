@@ -74,6 +74,8 @@ var Examples = map[string]string{
 	"lexi":              "$ echo \"His network looks good\" | vcs lexi --stdin\n<stdin>\n  1:1-1:4  warning  `His` may be insensitive, when referring to a person, use `Their`, `Theirs`, `Them` instead  her-him  retext-equality\n\n⚠ 1 warning",
 	"alex":              "$ echo \"His network looks good\" | vcs alex --stdin\n<stdin>\n  1:1-1:4  warning  `His` may be insensitive, when referring to a person, use `Their`, `Theirs`, `Them` instead  her-him  retext-equality\n\n⚠ 1 warning",
 	"vale":              "$ echo \"The thing was done by him.\" | vcs vale --ext=.md\n stdin.md\n 1:15  warning  'was done' may be passive voice  ASD-STE100.Passive\n\n✖ 0 errors, 1 warning and 0 suggestions in 1 file.",
+	"pr feedback list":  "$ vcs pr feedback list --pr 14\n14\tcomment\t501\tmaria\t2026-11-24T10:00:00Z\t-\t-\tLooks fine.\\nOne nit.\n14\treview\t9\tben\t2026-11-24T12:00:00Z\tchanges_requested\t-\tFix it.\n14\tinline\t70\tben\t2026-11-24T12:01:00Z\t-\ta.go:4\tRename.",
+	"pr feedback seen":  "$ vcs pr feedback list --pr 14 | vcs pr feedback seen\n$ vcs pr feedback list --pr 14 --new",
 	"docs gen":          "$ vcs docs gen docs/Commands\npr-status.md\npr-create.md",
 	"docs report":       "$ vcs docs report docs/Behaviour-Report.md\n# Behaviour report of vcs\n\n## Changes from the baseline\n\n- Changed exit code: commit, no message (64 to 1)\n\n## Steps\n\n### version\n\nCommand: `vcs version`\n\nExit code: 0",
 	"site gen":          "$ vcs site gen docs/Site site\nindex.html\ncommands/pr-status.html",
