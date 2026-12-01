@@ -93,5 +93,13 @@ func ForgejoToken(getenv func(string) string, host string) string {
 	if t := getenv("VCS_TOKEN"); t != "" {
 		return t
 	}
+	// FORGEJO_TOKEN_FILE names a file that holds the token, as the scripts of agent-standards read it.
+	if p := getenv("FORGEJO_TOKEN_FILE"); p != "" {
+		if data, err := os.ReadFile(p); err == nil {
+			if t := strings.TrimSpace(string(data)); t != "" {
+				return t
+			}
+		}
+	}
 	return TeaToken(host)
 }

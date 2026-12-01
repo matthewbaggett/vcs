@@ -89,3 +89,20 @@ func TestForgejoTokenOrder(t *testing.T) {
 		t.Errorf("VCS_TOKEN must win: got %q", got)
 	}
 }
+
+// FORGEJO_TOKEN_FILE names a file that holds the token. VCS_TOKEN comes first.
+func TestForgejoTokenReadsTheTokenFile(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "token")
+	if err := os.WriteFile(p, []byte("  filetoken\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	env := map[string]string{"FORGEJO_TOKEN_FILE": p}
+	get := func(k string) string { return env[k] }
+	if got := ForgejoToken(get, "git.example"); got != "filetoken" {
+		t.Errorf("got %q, want filetoken", got)
+	}
+	env["VCS_TOKEN"] = "direct"
+	if got := ForgejoToken(get, "git.example"); got != "direct" {
+		t.Errorf("got %q, want direct", got)
+	}
+}

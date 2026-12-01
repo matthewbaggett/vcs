@@ -27,7 +27,7 @@ ok
 
 | Flag | Meaning |
 |---|---|
-| `--user` | The user name. VCS_USER is the fallback. |
+| `--user` | The user name. VCS_USER, then FORGEJO_USER, is the fallback. The password comes from VCS_PASSWORD, then FORGEJO_PASSWORD. Only login takes --user. |
 
 ## Exit codes
 

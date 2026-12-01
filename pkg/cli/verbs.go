@@ -982,7 +982,7 @@ var Tree = []Verb{
 			{"--comment", "Post one comment that embeds each file as an image."},
 			{"--title", "The first line of the comment. The default is Screenshots."},
 		},
-		Exits: []string{"0 uploaded", "1 an upload or the comment failed", "64 usage error, or a file isn't a plain file", "65 the comment text fails the prose lint, and the command sends nothing", "69 no usable driver"},
+		Exits: []string{"0 uploaded", "1 an upload or the comment failed", "64 usage error, or a file isn't a plain file", "65 the comment text fails the prose lint, and the command sends nothing", "69 no usable driver, or no token (set VCS_TOKEN or FORGEJO_TOKEN_FILE, or sign in with tea)"},
 		Hints: map[string]string{
 			OutOK:          "",
 			OutFail:        "check the token. Run the command again for the files that didn't upload",
@@ -996,7 +996,7 @@ var Tree = []Verb{
 		Usage:   "vcs session login [--user <name>]",
 		Summary: "Sign in to the Forgejo web interface and keep the session. Some verbs, such as ci rerun, need it because the token API can't do them. In a terminal it asks for the user name and the password, and hides the password. A script sets VCS_PASSWORD and passes --user. The password never goes in an argument.",
 		Output:  "`ok`.",
-		Flags:   []Flag{{"--user", "The user name. VCS_USER is the fallback."}},
+		Flags:   []Flag{{"--user", "The user name. VCS_USER, then FORGEJO_USER, is the fallback. The password comes from VCS_PASSWORD, then FORGEJO_PASSWORD. Only login takes --user."}},
 		Exits:   []string{"0 signed in", "1 the server refused the login, or the account needs a second factor", "64 usage error"},
 		Hints: map[string]string{
 			OutOK:          "",

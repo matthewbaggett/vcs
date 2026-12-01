@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"html"
 	"io"
 	"net/http"
 	"net/url"
@@ -54,9 +53,19 @@ func (c *Client) web(ctx context.Context, method, path, ctype string, body []byt
 	return resp.StatusCode, out, err
 }
 
+var ansiRe = regexp.MustCompile("\x1b\\[[0-9;]*m")
+
+// entities holds the five that the script of agent-standards decoded, and no others.
+var entities = strings.NewReplacer("&lt;", "<", "&gt;", ">", "&quot;", `"`, "&#39;", "'", "&amp;", "&")
+
+// text cleans a title from the HTML of a board page, as vcs-board.sh did: it decodes five
+// entities, turns each tab, CR, and LF into one space, and strips terminal colors and the bidi
+// marks U+2068 and U+2069. It does not collapse runs of spaces.
 func text(s string) string {
-	s = html.UnescapeString(s)
-	return strings.Join(strings.Fields(s), " ")
+	s = entities.Replace(s)
+	s = strings.NewReplacer("\t", " ", "\r", " ", "\n", " ").Replace(s)
+	s = ansiRe.ReplaceAllString(s, "")
+	return strings.NewReplacer("⁨", "", "⁩", "").Replace(s)
 }
 
 // BoardList lists the boards, page by page. A page past the last repeats the last page, so it

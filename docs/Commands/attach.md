@@ -37,7 +37,7 @@ comment posted
 - 1 an upload or the comment failed
 - 64 usage error, or a file isn't a plain file
 - 65 the comment text fails the prose lint, and the command sends nothing
-- 69 no usable driver
+- 69 no usable driver, or no token (set VCS_TOKEN or FORGEJO_TOKEN_FILE, or sign in with tea)
 
 ## Agent hints
 

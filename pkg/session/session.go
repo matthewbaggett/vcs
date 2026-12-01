@@ -51,6 +51,10 @@ func Save(dir, host, name, value string) error {
 func Load(dir, host string) (name, value string, err error) {
 	data, err := os.ReadFile(Path(dir, host))
 	if err != nil {
+		// A jar that vcs-session.sh saved still works. It is a Netscape cookie file.
+		if n, v, ok := loadJar(host); ok {
+			return n, v, nil
+		}
 		return "", "", ErrNoSession
 	}
 	var f file

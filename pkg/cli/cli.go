@@ -457,7 +457,7 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 			return usage(env, v)
 		}
 	case "board view":
-		if len(o.pos) != 1 || !isNum(o.pos[0]) {
+		if len(o.pos) != 1 || !isNum(o.pos[0]) || o.flags["state"] != "" {
 			return usage(env, v)
 		}
 	case "board add", "board move":
@@ -465,7 +465,7 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 		if v.Name == "move" {
 			skip = 2
 		}
-		if len(o.pos) < skip+1 || !isNum(o.pos[0]) {
+		if o.flags["state"] != "" || len(o.pos) < skip+1 || !isNum(o.pos[0]) {
 			return usage(env, v)
 		}
 		for _, a := range o.pos[skip:] {
@@ -890,6 +890,9 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 			row(env, a.Name, a.URL)
 		}
 		if err != nil {
+			if i := len(assets); i < len(o.pos[1:]) && !errors.Is(err, forge.ErrUnsupported) {
+				fmt.Fprintf(env.Stderr, "vcs: the upload of %s failed\n", filepath.Base(o.pos[1+i]))
+			}
 			return fail(env, err)
 		}
 		if o.flags["comment"] == "true" {
@@ -899,7 +902,8 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 				fmt.Fprintf(&b, "\n![%s](%s)", a.Name, a.URL)
 			}
 			if _, _, err := c.Comment(ctx, n, b.String()); err != nil {
-				return fail(env, err)
+				fmt.Fprintf(env.Stderr, "vcs: the comment failed: %v\n", err)
+				return ExitFail
 			}
 			fmt.Fprintln(env.Stdout, "comment posted")
 		}
@@ -1398,14 +1402,18 @@ func sessionVerb(ctx context.Context, v Verb, o opts, env Env) int {
 			return ExitFail
 		}
 	}
+	// --user belongs to login alone, as it did in vcs-session.sh.
+	if o.flags["user"] != "" && v.Name != "login" {
+		return usage(env, v)
+	}
 	base := baseURL(env, host)
 	switch v.Name {
 	case "login":
 		user := o.flags["user"]
 		if user == "" {
-			user = env.Getenv("VCS_USER")
+			user = firstEnv(env, "VCS_USER", "FORGEJO_USER")
 		}
-		pass := env.Getenv("VCS_PASSWORD")
+		pass := firstEnv(env, "VCS_PASSWORD", "FORGEJO_PASSWORD")
 		if len(o.pos) != 0 {
 			return usage(env, v)
 		}
@@ -1469,6 +1477,17 @@ func sessionVerb(ctx context.Context, v Verb, o opts, env Env) int {
 	}
 	fmt.Fprintln(env.Stdout, "ok")
 	return ExitOK
+}
+
+// firstEnv returns the first of the named variables that holds a value. The names of vcs come
+// first, and the names that the scripts of agent-standards read come after.
+func firstEnv(env Env, names ...string) string {
+	for _, n := range names {
+		if v := env.Getenv(n); v != "" {
+			return v
+		}
+	}
+	return ""
 }
 
 func artifactCols(a forge.Artifact) []string {

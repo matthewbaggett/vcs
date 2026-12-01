@@ -119,6 +119,11 @@ func (c *Client) CIRerun(ctx context.Context, runID int64, failedOnly bool) erro
 
 // Attach uploads each file with the asset route and returns the download addresses.
 func (c *Client) Attach(ctx context.Context, n int, files []string) ([]forge.Asset, error) {
+	// With no token or login the server refuses each upload. Stop before any request, as
+	// vcs-attach.sh did, and report it as an unavailable call (exit 69).
+	if c.cfg.Token == "" && c.cfg.Login == "" {
+		return nil, fmt.Errorf("no token: set VCS_TOKEN, FORGEJO_TOKEN_FILE, or sign in with tea: %w", forge.ErrUnsupported)
+	}
 	var out []forge.Asset
 	for _, f := range files {
 		name := filepath.Base(f)
