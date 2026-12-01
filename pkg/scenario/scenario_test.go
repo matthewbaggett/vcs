@@ -132,3 +132,23 @@ func TestReportPutsChangesFirst(t *testing.T) {
 		t.Error("a report with no baseline shows a changes part")
 	}
 }
+
+func TestMaskHashesCoversLetterOnlyHash(t *testing.T) {
+	known := func() []string {
+		return []string{"dbdbbeb1234567890abcdef1234567890abcdefa", "fedcbaffedcbaf0000000000000000000000000000"}
+	}
+	got := maskHashes("[fix/one dbdbbeb] add; a decade; fedcbaf ok; a1b2c3d", known)
+	want := "[fix/one <sha>] add; a decade; <sha> ok; <sha>"
+	if got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
+func TestMaskHashesAsksOnlyForLetterOnlyMatches(t *testing.T) {
+	calls := 0
+	count := func() []string { calls++; return nil }
+	maskHashes("commit a1b2c3d4", count)
+	if calls != 0 {
+		t.Errorf("hashes called %d times for a text with a digit hash", calls)
+	}
+}

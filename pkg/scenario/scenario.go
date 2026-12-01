@@ -194,14 +194,43 @@ func (r *Rig) run(s Step) (Result, error) {
 var sha = regexp.MustCompile(`\b[0-9a-f]{7,40}\b`)
 
 // clean makes the output of two runs equal. It replaces the scratch path and each commit hash.
+// A match with a digit is a hash. A match of letters only could be a word, so it counts as a
+// hash only when it starts a real commit hash of the work repository. A hash can hold letters
+// only, and an unmasked one made two runs differ.
 func (r *Rig) clean(s string) string {
-	s = strings.ReplaceAll(s, r.Root, "<tmp>")
+	return maskHashes(strings.ReplaceAll(s, r.Root, "<tmp>"), r.commitHashes)
+}
+
+// maskHashes replaces each hash in s with "<sha>". It calls hashes at most once, and only when s
+// holds a match of letters only.
+func maskHashes(s string, hashes func() []string) string {
+	var known []string
 	return sha.ReplaceAllStringFunc(s, func(m string) string {
 		if strings.ContainsAny(m, "0123456789") {
 			return "<sha>"
 		}
+		if known == nil {
+			known = hashes()
+		}
+		for _, h := range known {
+			if strings.HasPrefix(h, m) {
+				return "<sha>"
+			}
+		}
 		return m
 	})
+}
+
+// commitHashes lists the full hash of each commit in the work repository. It returns an empty,
+// non-nil list when git fails, so the caller asks once.
+func (r *Rig) commitHashes() []string {
+	cmd := exec.Command("git", "-C", r.Work, "log", "--all", "--format=%H")
+	cmd.Env = r.env
+	out, err := cmd.Output()
+	if err != nil {
+		return []string{}
+	}
+	return append([]string{}, strings.Fields(string(out))...)
 }
 
 // Display is the command line of a step, with the scratch path made stable.
