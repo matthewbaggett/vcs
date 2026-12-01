@@ -23,6 +23,12 @@ func tick(ctx context.Context, c forge.Client, env Env, dry bool) int {
 	if err != nil {
 		return fail(env, err)
 	}
+	// A host that can't merge fails before any row prints, so exit 69 never follows a row.
+	m, canMerge := c.(forge.PRMerger)
+	if !canMerge && !dry {
+		fmt.Fprintln(env.Stderr, "vcs: this host has no pr merge yet")
+		return ExitUnavailable
+	}
 	attention := false
 	say := func(word string, n int, sha string, extra ...string) {
 		attention = true
@@ -53,11 +59,6 @@ func tick(ctx context.Context, c forge.Client, env Env, dry bool) int {
 		case dry:
 			say("WOULD-MERGE", p.Number, s.HeadSHA)
 			continue
-		}
-		m, ok := c.(forge.PRMerger)
-		if !ok {
-			fmt.Fprintln(env.Stderr, "vcs: this host has no pr merge yet")
-			return ExitUnavailable
 		}
 		mergeErr := m.PRMerge(ctx, p.Number, forge.PRMerge{})
 		after, readErr := c.PRStatus(ctx, p.Number)

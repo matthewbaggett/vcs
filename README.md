@@ -18,6 +18,7 @@ It needs no Node, no Vale install, and no extra program on the path.
 | [lexi](https://github.com/matthewbaggett/lexi) | Insensitive words and profanity. lexi is a Go port of [alex](https://github.com/get-alex/alex) | On every send |
 | [Vale](https://github.com/vale-cli/vale) | Prose that breaks the style rules, such as [ASD-STE100](https://www.asd-ste100.org/) | When the working directory holds a `.vale.ini` |
 | Credit guard | An AI credit line in a commit message or a pull request body | On every send |
+| Staged Markdown | The Vale findings of each staged `.md` file, read from the index | In `vcs git commit`, when the repo holds a `.vale.ini` |
 
 A text with one finding goes nowhere. The verb exits 65 and prints each finding on stderr. A
 checker that fails to run also exits 65, so a text that no checker saw never goes out. There is no

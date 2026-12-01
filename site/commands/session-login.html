@@ -34,7 +34,7 @@ ok
 <tbody>
 <tr>
 <td><code>--user</code></td>
-<td>The user name. VCS_USER is the fallback.</td>
+<td>The user name. VCS_USER, then FORGEJO_USER, is the fallback. The password comes from VCS_PASSWORD, then FORGEJO_PASSWORD. Only login takes --user.</td>
 </tr>
 </tbody>
 </table>
@@ -182,6 +182,8 @@ ok
 <li><a href="../commands/pr-create.html">pr create</a></li>
 <li><a href="../commands/pr-draft.html">pr draft</a></li>
 <li><a href="../commands/pr-edit.html">pr edit</a></li>
+<li><a href="../commands/pr-feedback-list.html">pr feedback list</a></li>
+<li><a href="../commands/pr-feedback-seen.html">pr feedback seen</a></li>
 <li><a href="../commands/pr-heal.html">pr heal</a></li>
 <li><a href="../commands/pr-list.html">pr list</a></li>
 <li><a href="../commands/pr-merge.html">pr merge</a></li>

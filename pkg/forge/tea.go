@@ -41,8 +41,11 @@ func teaConfigPaths() []string {
 }
 
 // parseTeaToken reads the logins list of a tea config. Each login starts with a `- name:` line.
-func parseTeaToken(data, host string) string {
-	type login struct{ url, token, def string }
+func parseTeaToken(data, host string) string { return parseTeaLogin(data, host, "") }
+
+// parseTeaLogin is parseTeaToken for one named login. An empty name takes any login of the host.
+func parseTeaLogin(data, host, name string) string {
+	type login struct{ name, url, token, def string }
 	var logins []login
 	cur := -1
 	for _, line := range strings.Split(data, "\n") {
@@ -50,7 +53,8 @@ func parseTeaToken(data, host string) string {
 		if strings.HasPrefix(t, "- ") {
 			t = strings.TrimSpace(strings.TrimPrefix(t, "- "))
 			if strings.HasPrefix(t, "name:") {
-				logins = append(logins, login{})
+				n := strings.Trim(strings.TrimSpace(strings.TrimPrefix(t, "name:")), `"'`)
+				logins = append(logins, login{name: n})
 				cur = len(logins) - 1
 			}
 		}
@@ -74,7 +78,7 @@ func parseTeaToken(data, host string) string {
 	best := ""
 	for _, l := range logins {
 		u, err := url.Parse(l.url)
-		if err != nil || l.token == "" || !strings.EqualFold(u.Host, host) {
+		if err != nil || l.token == "" || !strings.EqualFold(u.Host, host) || (name != "" && l.name != name) {
 			continue
 		}
 		if l.def == "true" {
@@ -92,6 +96,24 @@ func parseTeaToken(data, host string) string {
 func ForgejoToken(getenv func(string) string, host string) string {
 	if t := getenv("VCS_TOKEN"); t != "" {
 		return t
+	}
+	// FORGEJO_TOKEN_FILE names a file that holds the token, as the scripts of agent-standards read it.
+	if p := getenv("FORGEJO_TOKEN_FILE"); p != "" {
+		if data, err := os.ReadFile(p); err == nil {
+			if t := strings.TrimSpace(string(data)); t != "" {
+				return t
+			}
+		}
+	}
+	// FORGEJO_TEA_LOGIN names the tea login to use, as the scripts of agent-standards read it.
+	if name := getenv("FORGEJO_TEA_LOGIN"); name != "" {
+		for _, path := range teaConfigPaths() {
+			if data, err := os.ReadFile(path); err == nil {
+				if tok := parseTeaLogin(string(data), host, name); tok != "" {
+					return tok
+				}
+			}
+		}
 	}
 	return TeaToken(host)
 }

@@ -41,8 +41,16 @@ each finding on stderr.</p>
 <td>An AI credit line in a commit message or a pull request body</td>
 <td>Built into <code>vcs</code></td>
 </tr>
+<tr>
+<td>Staged Markdown</td>
+<td>The Vale findings of each staged <code>.md</code> file</td>
+<td>The <code>.vale.ini</code> at the top of the repo, and the index of git</td>
+</tr>
 </tbody>
 </table>
+<p><code>vcs git commit</code> runs the staged Markdown check after the message lint. It reads each file from
+the index, not from the working tree. A finding exits 65. A Vale that can't start or run also
+exits 65. A repo with no <code>.vale.ini</code>, or an index with no <code>.md</code> file, passes with a note.</p>
 <p>The checkers run in this order, and <code>vcs</code> sorts the findings by line and column. Each finding
 names the checker, the position, the message, and the rule.</p>
 <pre><code class="language-text">vcs: lint: &lt;checker&gt;:&lt;line&gt;:&lt;column&gt;: &lt;message&gt; (&lt;rule&gt;)
@@ -196,6 +204,8 @@ hold without a person to remind the writer.</p>
 <li><a href="commands/pr-create.html">pr create</a></li>
 <li><a href="commands/pr-draft.html">pr draft</a></li>
 <li><a href="commands/pr-edit.html">pr edit</a></li>
+<li><a href="commands/pr-feedback-list.html">pr feedback list</a></li>
+<li><a href="commands/pr-feedback-seen.html">pr feedback seen</a></li>
 <li><a href="commands/pr-heal.html">pr heal</a></li>
 <li><a href="commands/pr-list.html">pr list</a></li>
 <li><a href="commands/pr-merge.html">pr merge</a></li>

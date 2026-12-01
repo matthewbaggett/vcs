@@ -89,3 +89,45 @@ func TestForgejoTokenOrder(t *testing.T) {
 		t.Errorf("VCS_TOKEN must win: got %q", got)
 	}
 }
+
+// FORGEJO_TOKEN_FILE names a file that holds the token. VCS_TOKEN comes first.
+func TestForgejoTokenReadsTheTokenFile(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "token")
+	if err := os.WriteFile(p, []byte("  filetoken\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	env := map[string]string{"FORGEJO_TOKEN_FILE": p}
+	get := func(k string) string { return env[k] }
+	if got := ForgejoToken(get, "git.example"); got != "filetoken" {
+		t.Errorf("got %q, want filetoken", got)
+	}
+	env["VCS_TOKEN"] = "direct"
+	if got := ForgejoToken(get, "git.example"); got != "direct" {
+		t.Errorf("got %q, want direct", got)
+	}
+}
+
+// FORGEJO_TEA_LOGIN picks one login by name, even when another login is the default.
+func TestForgejoTokenPicksTheNamedTeaLogin(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "config.yml")
+	if err := os.WriteFile(p, []byte(teaFixture), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("TEA_CONFIG", p)
+	env := map[string]string{"FORGEJO_TEA_LOGIN": "first"}
+	get := func(k string) string { return env[k] }
+	if got := ForgejoToken(get, "git.example.test"); got != "made-up-first" {
+		t.Errorf("named login: got %q, want made-up-first", got)
+	}
+	env["FORGEJO_TEA_LOGIN"] = "no-such-login"
+	if got := ForgejoToken(get, "git.example.test"); got != "made-up-default" {
+		t.Errorf("unknown name falls back to the default login: got %q", got)
+	}
+	delete(env, "FORGEJO_TEA_LOGIN")
+	if got := ForgejoToken(get, "git.example.test"); got != "made-up-default" {
+		t.Errorf("no name: got %q", got)
+	}
+	if got := parseTeaLogin(teaFixture, "git.example.test", "other"); got != "" {
+		t.Errorf("a login of another host must not match: %q", got)
+	}
+}

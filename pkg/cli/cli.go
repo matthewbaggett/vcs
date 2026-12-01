@@ -49,6 +49,9 @@ type Env struct {
 	Hostname func() string
 	// Checkers lint each text that a write verb sends. A finding stops the send.
 	Checkers []lint.Checker
+	// NewVale builds a Vale checker from a .vale.ini path. `vcs git commit` uses it to lint the
+	// staged Markdown. A nil value turns that step off.
+	NewVale func(config string) (*lint.Vale, error)
 	// Exec runs a program with the given streams and returns its exit code. The git verbs use it.
 	Exec func(ctx context.Context, name string, args []string, stdout, stderr io.Writer) int
 	// Self is the path of this binary. `vcs docs report` runs it on a scenario.
@@ -133,7 +136,7 @@ func Run(ctx context.Context, args []string, env Env) int {
 	if len(args) > 0 && (args[0] == "help" || args[0] == "--help" || args[0] == "-h") {
 		return help(args[1:], env)
 	}
-	o, err := parse(args)
+	o, err := parse(feedbackFlagArgs(args))
 	if err != nil {
 		fmt.Fprintf(env.Stderr, "vcs: %v\n", err)
 		return ExitUsage
@@ -148,6 +151,9 @@ func Run(ctx context.Context, args []string, env Env) int {
 	}
 	if noun == "ci" && name == "artifact" && len(rest) > 0 && rest[0] == "get" {
 		name, rest = "artifact get", rest[1:]
+	}
+	if noun == "pr" && name == "feedback" && len(rest) > 0 && (rest[0] == "list" || rest[0] == "seen") {
+		name, rest = "feedback "+rest[0], rest[1:]
 	}
 	verb, ok := Find(noun, name)
 	if !ok {
@@ -187,10 +193,10 @@ func hint(v Verb, code int, o opts, env Env) {
 }
 
 // valued flags take a value. Every other flag is an error.
-var valued = map[string]bool{"user": true, "title": true, "repo": true, "host": true, "caller": true, "branch": true, "sha": true, "status": true, "limit": true, "tail": true, "o": true, "interval": true, "timeout": true, "body": true, "body-file": true, "head": true, "base": true, "state": true, "label": true, "milestone": true, "method": true, "due": true, "desc": true, "add-label": true, "rm-label": true, "live": true, "query": true, "trace": true, "remote": true, "kind": true, "value-file": true, "from-env": true, "ref": true, "stale-days": true, "max-mib": true, "sha256": true}
+var valued = map[string]bool{"user": true, "title": true, "repo": true, "host": true, "caller": true, "branch": true, "sha": true, "status": true, "limit": true, "tail": true, "o": true, "interval": true, "timeout": true, "body": true, "body-file": true, "head": true, "base": true, "state": true, "label": true, "milestone": true, "method": true, "due": true, "desc": true, "add-label": true, "rm-label": true, "live": true, "query": true, "trace": true, "remote": true, "kind": true, "value-file": true, "from-env": true, "ref": true, "stale-days": true, "max-mib": true, "sha256": true, "pr": true, "author": true}
 
 // boolean flags take no value.
-var boolean = map[string]bool{"failed": true, "comment": true, "all": true, "draft": true, "ci": true, "delete-branch": true, "mine": true, "check": true, "dry-run": true, "write": true, "pushed": true, "latest": true, "description": true, "allow-newest": true}
+var boolean = map[string]bool{"failed": true, "comment": true, "all": true, "draft": true, "ci": true, "delete-branch": true, "mine": true, "check": true, "dry-run": true, "write": true, "pushed": true, "latest": true, "description": true, "allow-newest": true, "all-authors": true, "new": true, "include-self": true}
 
 func parse(args []string) (opts, error) {
 	o := opts{flags: map[string]string{}}
@@ -279,6 +285,13 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 
 	if v.Noun == "session" {
 		return sessionVerb(ctx, v, o, env)
+	}
+
+	isFeedback := v.Noun == "pr" && strings.HasPrefix(v.Name, "feedback ")
+	if isFeedback {
+		if _, ok := feedbackPRs(o); !ok || len(o.pos) != 0 {
+			return usage(env, v)
+		}
 	}
 
 	// Check the arguments before any call to the server.
@@ -444,7 +457,7 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 			return usage(env, v)
 		}
 	case "board view":
-		if len(o.pos) != 1 || !isNum(o.pos[0]) {
+		if len(o.pos) != 1 || !isNum(o.pos[0]) || o.flags["state"] != "" {
 			return usage(env, v)
 		}
 	case "board add", "board move":
@@ -452,7 +465,7 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 		if v.Name == "move" {
 			skip = 2
 		}
-		if len(o.pos) < skip+1 || !isNum(o.pos[0]) {
+		if o.flags["state"] != "" || len(o.pos) < skip+1 || !isNum(o.pos[0]) {
 			return usage(env, v)
 		}
 		for _, a := range o.pos[skip:] {
@@ -646,6 +659,9 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 		url, err := env.RemoteURL()
 		if err != nil {
 			fmt.Fprintf(env.Stderr, "vcs: no home remote. Pass --repo owner/name and --host. %v\n", err)
+			if isFeedback {
+				return ExitUsage
+			}
 			return ExitFail
 		}
 		h, r, err := forge.ParseRemote(url)
@@ -674,6 +690,9 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 		}
 	}
 
+	if v.Key() == "pr feedback seen" {
+		return feedbackSeen(ctx, env, repo)
+	}
 	c, err := env.NewClient(host, repo)
 	if err != nil {
 		fmt.Fprintf(env.Stderr, "vcs: %s: %v\n", host, err)
@@ -681,6 +700,9 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 			return ExitUnavailable
 		}
 		return ExitFail
+	}
+	if v.Key() == "pr feedback list" {
+		return feedbackList(ctx, c, env, o, repo)
 	}
 	return call(ctx, v, c, env, o, n, limit, tail, runIndex)
 }
@@ -868,6 +890,9 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 			row(env, a.Name, a.URL)
 		}
 		if err != nil {
+			if i := len(assets); i < len(o.pos[1:]) && !errors.Is(err, forge.ErrUnsupported) {
+				fmt.Fprintf(env.Stderr, "vcs: the upload of %s failed\n", filepath.Base(o.pos[1+i]))
+			}
 			return fail(env, err)
 		}
 		if o.flags["comment"] == "true" {
@@ -877,7 +902,8 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 				fmt.Fprintf(&b, "\n![%s](%s)", a.Name, a.URL)
 			}
 			if _, _, err := c.Comment(ctx, n, b.String()); err != nil {
-				return fail(env, err)
+				fmt.Fprintf(env.Stderr, "vcs: the comment failed: %v\n", err)
+				return ExitFail
 			}
 			fmt.Fprintln(env.Stdout, "comment posted")
 		}
@@ -1376,14 +1402,18 @@ func sessionVerb(ctx context.Context, v Verb, o opts, env Env) int {
 			return ExitFail
 		}
 	}
+	// --user belongs to login alone, as it did in vcs-session.sh.
+	if o.flags["user"] != "" && v.Name != "login" {
+		return usage(env, v)
+	}
 	base := baseURL(env, host)
 	switch v.Name {
 	case "login":
 		user := o.flags["user"]
 		if user == "" {
-			user = env.Getenv("VCS_USER")
+			user = firstEnv(env, "VCS_USER", "FORGEJO_USER")
 		}
-		pass := env.Getenv("VCS_PASSWORD")
+		pass := firstEnv(env, "VCS_PASSWORD", "FORGEJO_PASSWORD")
 		if len(o.pos) != 0 {
 			return usage(env, v)
 		}
@@ -1447,6 +1477,17 @@ func sessionVerb(ctx context.Context, v Verb, o opts, env Env) int {
 	}
 	fmt.Fprintln(env.Stdout, "ok")
 	return ExitOK
+}
+
+// firstEnv returns the first of the named variables that holds a value. The names of vcs come
+// first, and the names that the scripts of agent-standards read come after.
+func firstEnv(env Env, names ...string) string {
+	for _, n := range names {
+		if v := env.Getenv(n); v != "" {
+			return v
+		}
+	}
+	return ""
 }
 
 func artifactCols(a forge.Artifact) []string {

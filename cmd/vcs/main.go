@@ -143,6 +143,9 @@ func main() {
 			return forgejo.New(cfg), nil
 		},
 	}
+	env.NewVale = func(config string) (*lint.Vale, error) {
+		return lint.NewVale(vale.Options{ConfigPath: config})
+	}
 	// lexi reads the .alexrc of the working directory, as alex does.
 	wd, _ := os.Getwd()
 	opts, err := lexi.LoadOptions(wd)

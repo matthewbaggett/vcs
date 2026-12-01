@@ -285,7 +285,7 @@
 </tr>
 <tr>
 <td><a href="commands/git-commit.html"><code>vcs git commit</code></a></td>
-<td>0 committed; 1 a check or git failed; 64 usage error, or a refused flag; 65 the message has a credit line or fails the prose lint; 69 this build can't run git</td>
+<td>0 committed; 1 a check or git failed; 64 usage error, or a refused flag; 65 the message has a credit line or fails the prose lint, or a staged .md file has a Vale finding, or Vale can't run; 69 this build can't run git</td>
 </tr>
 <tr>
 <td><a href="commands/git-push.html"><code>vcs git push</code></a></td>
@@ -305,7 +305,7 @@
 </tr>
 <tr>
 <td><a href="commands/attach.html"><code>vcs attach</code></a></td>
-<td>0 uploaded; 1 an upload or the comment failed; 64 usage error, or a file isn't a plain file; 65 the comment text fails the prose lint, and the command sends nothing; 69 no usable driver</td>
+<td>0 uploaded; 1 an upload or the comment failed; 64 usage error, or a file isn't a plain file; 65 the comment text fails the prose lint, and the command sends nothing; 69 no usable driver, or no token (set VCS_TOKEN or FORGEJO_TOKEN_FILE, or sign in with tea)</td>
 </tr>
 <tr>
 <td><a href="commands/session-login.html"><code>vcs session login</code></a></td>
@@ -342,6 +342,14 @@
 <tr>
 <td><a href="commands/vale.html"><code>vcs vale</code></a></td>
 <td>The exit code of Vale: 0 no error-level finding, 1 an error-level finding, 2 a runtime error</td>
+</tr>
+<tr>
+<td><a href="commands/pr-feedback-list.html"><code>vcs pr feedback list</code></a></td>
+<td>0 done. An empty list isn't an error; 1 a call to the forge failed; 64 usage error, or not in a git checkout; 69 this host has no feedback support</td>
+</tr>
+<tr>
+<td><a href="commands/pr-feedback-seen.html"><code>vcs pr feedback seen</code></a></td>
+<td>0 done; 1 the write failed; 64 usage error, or not in a git checkout</td>
 </tr>
 <tr>
 <td><a href="commands/docs-gen.html"><code>vcs docs gen</code></a></td>
@@ -467,6 +475,8 @@
 <li><a href="commands/pr-create.html">pr create</a></li>
 <li><a href="commands/pr-draft.html">pr draft</a></li>
 <li><a href="commands/pr-edit.html">pr edit</a></li>
+<li><a href="commands/pr-feedback-list.html">pr feedback list</a></li>
+<li><a href="commands/pr-feedback-seen.html">pr feedback seen</a></li>
 <li><a href="commands/pr-heal.html">pr heal</a></li>
 <li><a href="commands/pr-list.html">pr list</a></li>
 <li><a href="commands/pr-merge.html">pr merge</a></li>

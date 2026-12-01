@@ -30,6 +30,17 @@ const shortTextWords = 20
 // A short text skips the Readability rules, because its score is noise.
 func (v *Vale) Check(text string) ([]Finding, error) {
 	r, err := v.c.LintString(text, ".md")
+	return v.findings(text, r, err)
+}
+
+// CheckAs scans a text as if it were the file with this path. The sections of the .vale.ini
+// that name a path or a glob then apply, as they do in a run on the file.
+func (v *Vale) CheckAs(name, text string) ([]Finding, error) {
+	r, err := v.c.LintStringAs(text, name)
+	return v.findings(text, r, err)
+}
+
+func (v *Vale) findings(text string, r *vale.Result, err error) ([]Finding, error) {
 	if err != nil {
 		return nil, err
 	}
