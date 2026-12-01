@@ -151,6 +151,32 @@ second watcher runs.
 | [Thin scripts](docs/Plans/thin-scripts.md) | The state of the move from shell scripts to the binary |
 | [Git verb differences](docs/Plans/git-verb-differences.md) | How the git verbs differ from plain git |
 
+## Permissions for the Claude Code agent
+
+`.claude/settings.json` holds the permission rules that this project asks of a Claude Code
+session. The `allow` list stops the prompts for safe, routine commands. The `deny` list blocks
+the commands that skip the checked scripts. A hook enforces the same rules in every permission
+mode, so a rule here never replaces the hook.
+
+| Group | Rules | Why it's safe |
+|---|---|---|
+| The `vcs` binary | `vcs *` | Every write to git or a forge goes through `vcs`. Its own checks and the vcs-guard hook run first. |
+| Read-only git | `git status`, `log`, `diff`, `show`, `fetch`, `ls-files`, `rev-parse`, `blame`, `remote -v`, `worktree list` | None of them changes a branch or a file. |
+| Go build and test | `go build`, `go vet`, `go test`, `go run ./cmd/vcs`, `go mod tidy`, `gofmt -l` | They build and check the project. `gofmt -l` only lists files. |
+| The quality gate | `.claude/check-coverage.sh`, `.claude/check-coverage.test.sh`, `.claude/check-wiring.sh`, `lint-prose-quality.php`, `hk run`, `mise install`, `mise run` | They're the gate that runs before each commit. |
+| Read-only search | `ls`, `wc`, `grep`, `rg` | They print text and change nothing. |
+| Skills | `triage-loop`, `pr-patrol` | The session start hook asks for both. |
+
+Bare `git` writes stay denied. That covers `commit`, `push`, `merge`, `rebase`, and each
+`branch`, `switch`, and `checkout` form that makes or changes a branch. The same list denies `gh`,
+every force-push, and `--no-verify`. Use `vcs git commit` and `vcs git push` instead.
+
+Keep out of the `allow` list: `rm`, `curl`, `docker`, `sudo`, `chmod`, `find`, `sed -i`, and any
+`git` write. Each one can change or delete data outside the project, or skip a check. A session
+asks for them one at a time.
+
+Put a rule that only suits one machine in `.claude/settings.local.json`. That file isn't shared.
+
 ## Contributing
 
 Open issues and pull requests on the canonical repository. The GitHub repository is a read-only
