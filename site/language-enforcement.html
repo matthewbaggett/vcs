@@ -41,8 +41,16 @@ each finding on stderr.</p>
 <td>An AI credit line in a commit message or a pull request body</td>
 <td>Built into <code>vcs</code></td>
 </tr>
+<tr>
+<td>Staged Markdown</td>
+<td>The Vale findings of each staged <code>.md</code> file</td>
+<td>The <code>.vale.ini</code> at the top of the repo, and the index of git</td>
+</tr>
 </tbody>
 </table>
+<p><code>vcs git commit</code> runs the staged Markdown check after the message lint. It reads each file from
+the index, not from the working tree. A finding exits 65. A Vale that can't start or run also
+exits 65. A repo with no <code>.vale.ini</code>, or an index with no <code>.md</code> file, passes with a note.</p>
 <p>The checkers run in this order, and <code>vcs</code> sorts the findings by line and column. Each finding
 names the checker, the position, the message, and the rule.</p>
 <pre><code class="language-text">vcs: lint: &lt;checker&gt;:&lt;line&gt;:&lt;column&gt;: &lt;message&gt; (&lt;rule&gt;)

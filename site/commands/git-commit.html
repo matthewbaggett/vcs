@@ -11,7 +11,7 @@
 <div class="layout">
 <main>
 <h1 id="the-vcs-git-commit-command">The <code>vcs git commit</code> command</h1>
-<p>Commit with the guard checks. It refuses a hook bypass, a commit on main, a bad branch name, and an AI credit line. It runs the prose lint, the project's scripts/lint-branch-name.sh, and the project checks. Then it runs git commit. A leading -C <dir> works as it does for git.</p>
+<p>Commit with the guard checks. It refuses a hook bypass, a commit on main, a bad branch name, and an AI credit line. It runs the prose lint on the message. Then, when the repo has a .vale.ini and the index holds Markdown, it runs Vale on the staged .md files. It reads the index, not the working tree. Last, it runs the project's scripts/lint-branch-name.sh and the project checks. Then it runs git commit. A leading -C <dir> works as it does for git.</p>
 <p>The command tree generates this page. Don't edit it by hand.</p>
 <h2 id="usage">Usage</h2>
 <pre><code class="language-text">vcs git [-C &lt;dir&gt;] commit &lt;git commit arguments&gt;...
@@ -31,7 +31,7 @@ vcs: check attribution: ok
 <li>0 committed</li>
 <li>1 a check or git failed</li>
 <li>64 usage error, or a refused flag</li>
-<li>65 the message has a credit line or fails the prose lint</li>
+<li>65 the message has a credit line or fails the prose lint, or a staged .md file has a Vale finding, or Vale can't run</li>
 <li>69 this build can't run git</li>
 </ul>
 <h2 id="agent-hints">Agent hints</h2>

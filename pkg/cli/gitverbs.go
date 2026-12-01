@@ -380,11 +380,73 @@ func (g gitRunner) commit(v Verb, args []string) int {
 		fmt.Fprintln(g.env.Stdout, "vcs: check attribution: skipped (no message in the arguments)")
 		fmt.Fprintln(g.env.Stdout, "vcs: check prose: skipped (no message in the arguments)")
 	}
+	if c := g.stagedMarkdown(); c >= 0 {
+		return c
+	}
 	if c := g.project("commit"); c >= 0 {
 		return c
 	}
 	g.note()
 	return g.run(append([]string{"commit"}, args...)...)
+}
+
+// stagedMarkdown lints the Markdown of the index with Vale. It reads the staged content, not the
+// working tree. A finding gives exit 65, and so does a Vale that cannot start or run, because a
+// file that Vale never saw must not pass. A repo with no .vale.ini, or an index with no
+// Markdown, passes with a note. It returns -1 when the commit may go on.
+func (g gitRunner) stagedMarkdown() int {
+	const check = "check staged-markdown: skipped"
+	top, code := g.query("rev-parse", "--show-toplevel")
+	if code != 0 {
+		return -1
+	}
+	ini := filepath.Join(top, ".vale.ini")
+	if !isFile(ini) {
+		fmt.Fprintf(g.env.Stdout, "vcs: %s (no .vale.ini)\n", check)
+		return -1
+	}
+	list, code := g.query("diff", "--cached", "--name-only", "--diff-filter=ACM", "-z", "--", "*.md")
+	if code != 0 {
+		return g.refuse(ExitLint, "check staged-markdown: git could not list the staged files (exit %d). Run git diff --cached and fix what it reports", code)
+	}
+	var files []string
+	for _, f := range strings.Split(list, "\x00") {
+		if f != "" {
+			files = append(files, f)
+		}
+	}
+	if len(files) == 0 {
+		fmt.Fprintf(g.env.Stdout, "vcs: %s (no staged Markdown)\n", check)
+		return -1
+	}
+	if g.env.NewVale == nil {
+		fmt.Fprintf(g.env.Stdout, "vcs: %s (this build has no Vale)\n", check)
+		return -1
+	}
+	v, err := g.env.NewVale(ini)
+	if err != nil {
+		return g.refuse(ExitLint, "check staged-markdown: Vale cannot start: %v. Fix the .vale.ini, then run the command again", err)
+	}
+	bad := 0
+	for _, f := range files {
+		var body bytes.Buffer
+		if c := g.env.Exec(g.ctx, "git", g.git([]string{"show", ":" + f}), &body, &bytes.Buffer{}); c != 0 {
+			return g.refuse(ExitLint, "check staged-markdown: git could not read %s from the index (exit %d)", f, c)
+		}
+		fs, err := v.CheckAs(filepath.Join(top, f), body.String())
+		if err != nil {
+			return g.refuse(ExitLint, "check staged-markdown: Vale failed on %s: %v", f, err)
+		}
+		for _, x := range fs {
+			fmt.Fprintf(g.env.Stderr, "vcs: lint: %s:%d:%d: %s (%s)\n", f, x.Line, x.Column, x.Message, x.Rule)
+		}
+		bad += len(fs)
+	}
+	if bad > 0 {
+		return g.refuse(ExitLint, "check staged-markdown: %d finding(s) in the staged Markdown. Fix each one, stage the file again, then run the command again", bad)
+	}
+	fmt.Fprintf(g.env.Stdout, "vcs: check staged-markdown: ok (%d file(s))\n", len(files))
+	return -1
 }
 
 func (g gitRunner) push(v Verb, args []string) int {

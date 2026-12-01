@@ -49,6 +49,9 @@ type Env struct {
 	Hostname func() string
 	// Checkers lint each text that a write verb sends. A finding stops the send.
 	Checkers []lint.Checker
+	// NewVale builds a Vale checker from a .vale.ini path. `vcs git commit` uses it to lint the
+	// staged Markdown. A nil value turns that step off.
+	NewVale func(config string) (*lint.Vale, error)
 	// Exec runs a program with the given streams and returns its exit code. The git verbs use it.
 	Exec func(ctx context.Context, name string, args []string, stdout, stderr io.Writer) int
 	// Self is the path of this binary. `vcs docs report` runs it on a scenario.

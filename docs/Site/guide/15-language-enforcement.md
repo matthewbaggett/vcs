@@ -14,6 +14,11 @@ each finding on stderr.
 | lexi | Insensitive and inconsiderate words, and profanity | The rules of [alex](https://github.com/get-alex/alex), in a Go port |
 | Vale | Prose that breaks the style rules, such as ASD-STE100 | The `.vale.ini` of the working directory |
 | Credit guard | An AI credit line in a commit message or a pull request body | Built into `vcs` |
+| Staged Markdown | The Vale findings of each staged `.md` file | The `.vale.ini` at the top of the repo, and the index of git |
+
+`vcs git commit` runs the staged Markdown check after the message lint. It reads each file from
+the index, not from the working tree. A finding exits 65. A Vale that can't start or run also
+exits 65. A repo with no `.vale.ini`, or an index with no `.md` file, passes with a note.
 
 The checkers run in this order, and `vcs` sorts the findings by line and column. Each finding
 names the checker, the position, the message, and the rule.

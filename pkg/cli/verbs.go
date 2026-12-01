@@ -909,9 +909,9 @@ var Tree = []Verb{
 	{
 		Noun: "git", Name: "commit", Sends: true,
 		Usage:   "vcs git [-C <dir>] commit <git commit arguments>...",
-		Summary: "Commit with the guard checks. It refuses a hook bypass, a commit on main, a bad branch name, and an AI credit line. It runs the prose lint, the project's scripts/lint-branch-name.sh, and the project checks. Then it runs git commit. A leading -C <dir> works as it does for git.",
+		Summary: "Commit with the guard checks. It refuses a hook bypass, a commit on main, a bad branch name, and an AI credit line. It runs the prose lint on the message. Then, when the repo has a .vale.ini and the index holds Markdown, it runs Vale on the staged .md files. It reads the index, not the working tree. Last, it runs the project's scripts/lint-branch-name.sh and the project checks. Then it runs git commit. A leading -C <dir> works as it does for git.",
 		Output:  "The whole output of git commit, after one line for each check.",
-		Exits:   []string{"0 committed", "1 a check or git failed", "64 usage error, or a refused flag", "65 the message has a credit line or fails the prose lint", "69 this build can't run git"},
+		Exits:   []string{"0 committed", "1 a check or git failed", "64 usage error, or a refused flag", "65 the message has a credit line or fails the prose lint, or a staged .md file has a Vale finding, or Vale can't run", "69 this build can't run git"},
 		Hints: map[string]string{
 			OutOK:          "run vcs git push to publish the branch",
 			OutFail:        "read the check that failed, fix it, then run the command again",

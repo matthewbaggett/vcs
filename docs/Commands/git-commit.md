@@ -1,6 +1,6 @@
 # The `vcs git commit` command
 
-Commit with the guard checks. It refuses a hook bypass, a commit on main, a bad branch name, and an AI credit line. It runs the prose lint, the project's scripts/lint-branch-name.sh, and the project checks. Then it runs git commit. A leading -C <dir> works as it does for git.
+Commit with the guard checks. It refuses a hook bypass, a commit on main, a bad branch name, and an AI credit line. It runs the prose lint on the message. Then, when the repo has a .vale.ini and the index holds Markdown, it runs Vale on the staged .md files. It reads the index, not the working tree. Last, it runs the project's scripts/lint-branch-name.sh and the project checks. Then it runs git commit. A leading -C <dir> works as it does for git.
 
 The command tree generates this page. Don't edit it by hand.
 
@@ -31,7 +31,7 @@ vcs: check attribution: ok
 - 0 committed
 - 1 a check or git failed
 - 64 usage error, or a refused flag
-- 65 the message has a credit line or fails the prose lint
+- 65 the message has a credit line or fails the prose lint, or a staged .md file has a Vale finding, or Vale can't run
 - 69 this build can't run git
 
 ## Agent hints
