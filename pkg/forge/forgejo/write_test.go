@@ -30,12 +30,12 @@ func rerunServer(t *testing.T, rec *recorder, loggedIn bool) *Client {
 		switch {
 		case r.URL.Path == "/api/v1/repos/o/r/actions/runs":
 			if r.URL.Query().Get("page") == "1" {
-				w.Write(fixture(t, "runs1.json"))
+				_, _ = w.Write(fixture(t, "runs1.json"))
 			} else {
-				w.Write([]byte(`{"workflow_runs":[]}`))
+				_, _ = w.Write([]byte(`{"workflow_runs":[]}`))
 			}
 		case strings.HasSuffix(r.URL.Path, "/actions/runs/103/jobs"):
-			w.Write([]byte(`[{"id":1,"name":"a","status":"success","runs_on":["x"]},{"id":2,"name":"b","status":"failure","runs_on":["x"]},{"id":3,"name":"c","status":"failure","runs_on":["x"]}]`))
+			_, _ = w.Write([]byte(`[{"id":1,"name":"a","status":"success","runs_on":["x"]},{"id":2,"name":"b","status":"failure","runs_on":["x"]},{"id":3,"name":"c","status":"failure","runs_on":["x"]}]`))
 		case r.Method == http.MethodPost && strings.Contains(r.URL.Path, "/rerun"):
 			if c, err := r.Cookie("i_like_gitea"); err != nil || c.Value != "good" || !loggedIn {
 				w.Header().Set("Location", "/user/login")
@@ -108,16 +108,18 @@ func TestAttachAndComment(t *testing.T) {
 			f, _, _ := r.FormFile("attachment")
 			b, _ := io.ReadAll(f)
 			gotBody = string(b)
-			w.Write([]byte(`{"browser_download_url":"https://git.example/attachments/abc"}`))
+			_, _ = w.Write([]byte(`{"browser_download_url":"https://git.example/attachments/abc"}`))
 		case strings.HasSuffix(r.URL.Path, "/issues/7/comments"):
 			b, _ := io.ReadAll(r.Body)
 			commentBody = string(b)
 			w.WriteHeader(http.StatusCreated)
-			w.Write([]byte(`{"id":55,"html_url":"https://git.example/o/r/issues/7#issuecomment-55"}`))
+			_, _ = w.Write([]byte(`{"id":55,"html_url":"https://git.example/o/r/issues/7#issuecomment-55"}`))
 		}
 	})
 	file := filepath.Join(t.TempDir(), "shot one.png")
-	os.WriteFile(file, []byte("PNGDATA"), 0o600)
+	if err := os.WriteFile(file, []byte("PNGDATA"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	assets, err := c.Attach(context.Background(), 7, []string{file})
 	if err != nil || len(assets) != 1 || assets[0].URL != "https://git.example/attachments/abc" {
 		t.Fatalf("assets=%+v err=%v", assets, err)
@@ -141,9 +143,11 @@ func TestCreatePR(t *testing.T) {
 			t.Errorf("unexpected %s %s", r.Method, r.URL.Path)
 		}
 		b, _ := io.ReadAll(r.Body)
-		json.Unmarshal(b, &got)
+		if err := json.Unmarshal(b, &got); err != nil {
+			t.Error(err)
+		}
 		w.WriteHeader(http.StatusCreated)
-		w.Write([]byte(`{"number":9,"html_url":"https://git.example/o/r/pulls/9"}`))
+		_, _ = w.Write([]byte(`{"number":9,"html_url":"https://git.example/o/r/pulls/9"}`))
 	})
 	n, addr, err := c.CreatePR(context.Background(), forge.NewPR{Title: "Add it", Body: "b", Head: "feature/x", Base: "main", Draft: true})
 	if err != nil || n != 9 || addr != "https://git.example/o/r/pulls/9" {
@@ -160,14 +164,18 @@ func TestCreateIssueAndReady(t *testing.T) {
 		b, _ := io.ReadAll(r.Body)
 		switch {
 		case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/issues"):
-			json.Unmarshal(b, &issue)
+			if err := json.Unmarshal(b, &issue); err != nil {
+				t.Error(err)
+			}
 			w.WriteHeader(http.StatusCreated)
-			w.Write([]byte(`{"number":4,"html_url":"https://git.example/o/r/issues/4"}`))
+			_, _ = w.Write([]byte(`{"number":4,"html_url":"https://git.example/o/r/issues/4"}`))
 		case r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "/pulls/3"):
-			w.Write([]byte(`{"title":"WIP: Add it"}`))
+			_, _ = w.Write([]byte(`{"title":"WIP: Add it"}`))
 		case r.Method == http.MethodPatch && strings.HasSuffix(r.URL.Path, "/pulls/3"):
-			json.Unmarshal(b, &patched)
-			w.Write([]byte(`{}`))
+			if err := json.Unmarshal(b, &patched); err != nil {
+				t.Error(err)
+			}
+			_, _ = w.Write([]byte(`{}`))
 		default:
 			t.Errorf("unexpected %s %s", r.Method, r.URL.Path)
 		}
@@ -188,11 +196,13 @@ func TestPREditKeepsDraft(t *testing.T) {
 		b, _ := io.ReadAll(r.Body)
 		switch r.Method {
 		case http.MethodGet:
-			w.Write([]byte(`{"title":"` + title + `"}`))
+			_, _ = w.Write([]byte(`{"title":"` + title + `"}`))
 		case http.MethodPatch:
 			patched = nil
-			json.Unmarshal(b, &patched)
-			w.Write([]byte(`{}`))
+			if err := json.Unmarshal(b, &patched); err != nil {
+				t.Error(err)
+			}
+			_, _ = w.Write([]byte(`{}`))
 		default:
 			t.Errorf("unexpected %s %s", r.Method, r.URL.Path)
 		}
@@ -222,10 +232,10 @@ func TestLabels(t *testing.T) {
 		b, _ := io.ReadAll(r.Body)
 		sent = append(sent, r.Method+" "+r.URL.Path+" "+string(b))
 		if r.Method == http.MethodGet {
-			w.Write([]byte(`[{"id":4,"name":"bug","color":"d73a4a","description":"Broken"}]`))
+			_, _ = w.Write([]byte(`[{"id":4,"name":"bug","color":"d73a4a","description":"Broken"}]`))
 			return
 		}
-		w.Write([]byte(`{}`))
+		_, _ = w.Write([]byte(`{}`))
 	})
 	ctx := context.Background()
 	ls, err := c.LabelList(ctx)
@@ -255,15 +265,17 @@ func TestPRMerge(t *testing.T) {
 		case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/pulls/9/merge"):
 			if refuse {
 				w.WriteHeader(http.StatusMethodNotAllowed)
-				w.Write([]byte(`{"message":"not mergeable"}`))
+				_, _ = w.Write([]byte(`{"message":"not mergeable"}`))
 				return
 			}
 			b, _ := io.ReadAll(r.Body)
 			posted = nil
-			json.Unmarshal(b, &posted)
+			if err := json.Unmarshal(b, &posted); err != nil {
+				t.Error(err)
+			}
 			w.WriteHeader(http.StatusOK)
 		case r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "/pulls/9"):
-			w.Write([]byte(fmt.Sprintf(`{"merged":%v}`, merged)))
+			_, _ = fmt.Fprintf(w, `{"merged":%v}`, merged)
 		default:
 			t.Errorf("unexpected %s %s", r.Method, r.URL.Path)
 		}
@@ -293,14 +305,16 @@ func TestMilestones(t *testing.T) {
 			if r.URL.Query().Get("state") != "all" && r.URL.Query().Get("state") != "open" {
 				t.Errorf("state %q", r.URL.Query().Get("state"))
 			}
-			w.Write([]byte(`[{"id":2,"title":"v1","state":"open","open_issues":3,"closed_issues":1,"due_on":"2026-12-01T00:00:00Z","description":"First"},{"id":3,"title":"v0","state":"closed","open_issues":0,"closed_issues":5,"due_on":null,"description":""}]`))
+			_, _ = w.Write([]byte(`[{"id":2,"title":"v1","state":"open","open_issues":3,"closed_issues":1,"due_on":"2026-12-01T00:00:00Z","description":"First"},{"id":3,"title":"v0","state":"closed","open_issues":0,"closed_issues":5,"due_on":null,"description":""}]`))
 		case r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "/milestones/2"):
-			w.Write([]byte(`{"id":2,"title":"v1","state":"open","open_issues":3,"closed_issues":1,"due_on":"2026-12-01T00:00:00Z","description":"First"}`))
+			_, _ = w.Write([]byte(`{"id":2,"title":"v1","state":"open","open_issues":3,"closed_issues":1,"due_on":"2026-12-01T00:00:00Z","description":"First"}`))
 		case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/milestones"):
 			b, _ := io.ReadAll(r.Body)
 			posted = nil
-			json.Unmarshal(b, &posted)
-			w.Write([]byte(`{}`))
+			if err := json.Unmarshal(b, &posted); err != nil {
+				t.Error(err)
+			}
+			_, _ = w.Write([]byte(`{}`))
 		default:
 			t.Errorf("unexpected %s %s", r.Method, r.URL.Path)
 		}
@@ -348,21 +362,21 @@ func TestBoard(t *testing.T) {
 		b, _ := io.ReadAll(r.Body)
 		switch {
 		case r.URL.Path == "/o/r/projects" && r.URL.Query().Get("page") == "1":
-			w.Write([]byte(`<a class="muted tw-break-anywhere" href="/o/r/projects/2">Plan &amp; go</a>`))
+			_, _ = w.Write([]byte(`<a class="muted tw-break-anywhere" href="/o/r/projects/2">Plan &amp; go</a>`))
 		case r.URL.Path == "/o/r/projects":
-			w.Write([]byte(`<a class="muted tw-break-anywhere" href="/o/r/projects/2">Plan &amp; go</a>`))
+			_, _ = w.Write([]byte(`<a class="muted tw-break-anywhere" href="/o/r/projects/2">Plan &amp; go</a>`))
 		case r.URL.Path == "/o/r/projects/2":
-			w.Write([]byte(boardPage))
+			_, _ = w.Write([]byte(boardPage))
 		case r.URL.Path == "/api/v1/repos/o/r/issues/3":
-			w.Write([]byte(`{"id":90}`))
+			_, _ = w.Write([]byte(`{"id":90}`))
 		case r.URL.Path == "/api/v1/repos/o/r/issues/7":
-			w.Write([]byte(`{"id":97}`))
+			_, _ = w.Write([]byte(`{"id":97}`))
 		case r.URL.Path == "/o/r/issues/projects":
 			added = string(b)
-			w.Write([]byte(`{"ok":true}`))
+			_, _ = w.Write([]byte(`{"ok":true}`))
 		case r.URL.Path == "/o/r/projects/2/6/move":
 			moved = string(b)
-			w.Write([]byte(`{"ok":true}`))
+			_, _ = w.Write([]byte(`{"ok":true}`))
 		default:
 			t.Errorf("unexpected %s %s", r.Method, r.URL)
 			http.NotFound(w, r)
@@ -401,17 +415,21 @@ func TestIssueEdit(t *testing.T) {
 		calls = append(calls, r.Method+" "+r.URL.Path)
 		switch {
 		case r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "/milestones"):
-			w.Write([]byte(`[{"id":4,"title":"v1"}]`))
+			_, _ = w.Write([]byte(`[{"id":4,"title":"v1"}]`))
 		case r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "/labels"):
-			w.Write([]byte(`[{"id":10,"name":"bug"},{"id":11,"name":"wip"}]`))
+			_, _ = w.Write([]byte(`[{"id":10,"name":"bug"},{"id":11,"name":"wip"}]`))
 		case r.Method == http.MethodPatch:
 			patched = nil
-			json.Unmarshal(b, &patched)
-			w.Write([]byte(`{}`))
+			if err := json.Unmarshal(b, &patched); err != nil {
+				t.Error(err)
+			}
+			_, _ = w.Write([]byte(`{}`))
 		case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/issues/8/labels"):
 			added = nil
-			json.Unmarshal(b, &added)
-			w.Write([]byte(`[]`))
+			if err := json.Unmarshal(b, &added); err != nil {
+				t.Error(err)
+			}
+			_, _ = w.Write([]byte(`[]`))
 		case r.Method == http.MethodDelete && strings.HasSuffix(r.URL.Path, "/issues/8/labels/11"):
 			w.WriteHeader(http.StatusNoContent)
 		default:
@@ -457,15 +475,15 @@ func TestTimeTracking(t *testing.T) {
 		switch {
 		case r.Method == http.MethodPost && r.URL.Path == "/api/v1/repos/o/r/issues/4/times":
 			posted = string(b)
-			w.Write([]byte(`{"id":9}`))
+			_, _ = w.Write([]byte(`{"id":9}`))
 		case r.URL.Path == "/api/v1/repos/o/r/issues/4/times":
-			w.Write([]byte(`[{"id":1,"user_name":"me","time":3600,"created":"c1","issue":{"number":4}},{"id":2,"user_name":"you","time":60,"created":"c2"}]`))
+			_, _ = w.Write([]byte(`[{"id":1,"user_name":"me","time":3600,"created":"c1","issue":{"number":4}},{"id":2,"user_name":"you","time":60,"created":"c2"}]`))
 		case r.URL.Path == "/api/v1/repos/o/r/times":
-			w.Write([]byte(`[{"id":1,"user_name":"me","time":3600,"created":"c1","issue":{"number":4}}]`))
+			_, _ = w.Write([]byte(`[{"id":1,"user_name":"me","time":3600,"created":"c1","issue":{"number":4}}]`))
 		case r.URL.Path == "/api/v1/user":
-			w.Write([]byte(`{"login":"me"}`))
+			_, _ = w.Write([]byte(`{"login":"me"}`))
 		case r.URL.Path == "/api/v1/user/stopwatches":
-			w.Write([]byte(`[{"created":"c3","issue_index":4,"repo_owner_name":"o","repo_name":"r","seconds":30}]`))
+			_, _ = w.Write([]byte(`[{"created":"c3","issue_index":4,"repo_owner_name":"o","repo_name":"r","seconds":30}]`))
 		default:
 			t.Errorf("unexpected %s %s", r.Method, r.URL)
 			http.NotFound(w, r)
@@ -496,7 +514,7 @@ func TestBranchRename(t *testing.T) {
 	c := newServer(t, func(w http.ResponseWriter, r *http.Request) {
 		b, _ := io.ReadAll(r.Body)
 		sent = r.Method + " " + r.URL.EscapedPath() + " " + string(b)
-		w.Write([]byte(`{}`))
+		_, _ = w.Write([]byte(`{}`))
 	})
 	if err := c.BranchRename(context.Background(), "feature/old", "feature/new"); err != nil {
 		t.Fatal(err)

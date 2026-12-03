@@ -155,35 +155,35 @@ func livePid(env Env, path string) (int, bool) {
 // time the state changes, and one RESULT line at the end.
 func watch(ctx context.Context, c forge.Client, env Env, n int, o opts) int {
 	if env.Exec == nil {
-		fmt.Fprintln(env.Stderr, "vcs: this build can't run git")
+		fprintln(env.Stderr, "vcs: this build can't run git")
 		return ExitUnavailable
 	}
 	path, err := pidFile(ctx, env, n)
 	if err != nil {
-		fmt.Fprintf(env.Stderr, "vcs: pr watch: %v\n", err)
+		fprintf(env.Stderr, "vcs: pr watch: %v\n", err)
 		return ExitFail
 	}
 	if o.flags["status"] == "true" {
 		if pid, ok := livePid(env, path); ok {
-			fmt.Fprintf(env.Stdout, "watching #%d pid=%d\n", n, pid)
+			fprintf(env.Stdout, "watching #%d pid=%d\n", n, pid)
 			return ExitOK
 		}
-		fmt.Fprintf(env.Stdout, "not watching #%d\n", n)
+		fprintf(env.Stdout, "not watching #%d\n", n)
 		return ExitFail
 	}
 	self := ownPid(env)
 	if pid, ok := livePid(env, path); ok && pid != self {
-		fmt.Fprintf(env.Stderr, "vcs: pr watch: #%d already has a watcher, pid %d\n", n, pid)
+		fprintf(env.Stderr, "vcs: pr watch: #%d already has a watcher, pid %d\n", n, pid)
 		return ExitBusy
 	}
 	if err := os.WriteFile(path, []byte(strconv.Itoa(self)+"\n"), 0o644); err != nil {
-		fmt.Fprintf(env.Stderr, "vcs: pr watch: %v\n", err)
+		fprintf(env.Stderr, "vcs: pr watch: %v\n", err)
 		return ExitFail
 	}
 	defer func() {
 		// Remove the file only when it still holds this watcher's pid.
 		if raw, err := os.ReadFile(path); err == nil && strings.TrimSpace(string(raw)) == strconv.Itoa(self) {
-			os.Remove(path)
+			_ = os.Remove(path) // best effort
 		}
 	}()
 	return poll(ctx, c, env, n, o)
@@ -211,7 +211,7 @@ func poll(ctx context.Context, c forge.Client, env Env, n int, o opts) int {
 		now = env.Now
 	}
 	result := func(code int, text string) int {
-		fmt.Fprintf(env.Stdout, "RESULT: %s\n", text)
+		fprintf(env.Stdout, "RESULT: %s\n", text)
 		return code
 	}
 	waited := 0
@@ -234,7 +234,7 @@ func poll(ctx context.Context, c forge.Client, env Env, n int, o opts) int {
 				}
 				conflicted = s.ConflictedFiles
 			} else if conflicted, err = mergeConflicts(ctx, env, remote, ws.Base, n); err != nil {
-				fmt.Fprintf(env.Stderr, "vcs: pr watch: %v\n", err)
+				fprintf(env.Stderr, "vcs: pr watch: %v\n", err)
 				return ExitFail
 			}
 		}
@@ -278,21 +278,21 @@ func poll(ctx context.Context, c forge.Client, env Env, n int, o opts) int {
 		}
 		line := fmt.Sprintf("head=%s ci=%s (%d/%d done, %d failed) merge=%s", sha, ci, total-pending, total, len(failed), merge)
 		if line != last {
-			fmt.Fprintf(env.Stdout, "%s #%d %s\n", now().UTC().Format("2006-01-02T15:04:05Z"), n, line)
+			fprintf(env.Stdout, "%s #%d %s\n", now().UTC().Format("2006-01-02T15:04:05Z"), n, line)
 			last = line
 		}
 
 		if len(conflicted) > 0 {
-			fmt.Fprintln(env.Stdout, "Conflicted files:")
+			fprintln(env.Stdout, "Conflicted files:")
 			for _, f := range conflicted {
-				fmt.Fprintf(env.Stdout, "  %s\n", f)
+				fprintf(env.Stdout, "  %s\n", f)
 			}
 			return result(ExitConflict, "the pull request conflicts with "+ws.Base)
 		}
 		if len(failed) > 0 {
-			fmt.Fprintln(env.Stdout, "Failed checks:")
+			fprintln(env.Stdout, "Failed checks:")
 			for _, ck := range failed {
-				fmt.Fprintf(env.Stdout, "  %s  %s\n", ck.Context, ck.URL)
+				fprintf(env.Stdout, "  %s  %s\n", ck.Context, ck.URL)
 			}
 			return result(ExitFail, "a check failed")
 		}
@@ -301,9 +301,9 @@ func poll(ctx context.Context, c forge.Client, env Env, n int, o opts) int {
 		}
 		if waited >= timeout || ctx.Err() != nil {
 			if len(missing) > 0 {
-				fmt.Fprintln(env.Stdout, "Required checks with no status:")
+				fprintln(env.Stdout, "Required checks with no status:")
 				for _, m := range missing {
-					fmt.Fprintf(env.Stdout, "  %s\n", m)
+					fprintf(env.Stdout, "  %s\n", m)
 				}
 			}
 			return result(ExitTimeout, fmt.Sprintf("timeout after %ds", timeout))

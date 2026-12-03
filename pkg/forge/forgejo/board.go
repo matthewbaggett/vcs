@@ -48,7 +48,7 @@ func (c *Client) web(ctx context.Context, method, path, ctype string, body []byt
 	if err != nil {
 		return 0, nil, err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	out, err := io.ReadAll(resp.Body)
 	return resp.StatusCode, out, err
 }
@@ -65,7 +65,7 @@ func text(s string) string {
 	s = entities.Replace(s)
 	s = strings.NewReplacer("\t", " ", "\r", " ", "\n", " ").Replace(s)
 	s = ansiRe.ReplaceAllString(s, "")
-	return strings.NewReplacer("⁨", "", "⁩", "").Replace(s)
+	return strings.NewReplacer("\u2068", "", "\u2069", "").Replace(s)
 }
 
 // BoardList lists the boards, page by page. A page past the last repeats the last page, so it

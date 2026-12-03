@@ -57,7 +57,9 @@ func TestReportWritesAndComparesABaseline(t *testing.T) {
 	}
 	b, _ := os.ReadFile(base)
 	edited := strings.Replace(string(b), "Exit code: 0", "Exit code: 9", 1)
-	os.WriteFile(base, []byte(edited), 0o644)
+	if err := os.WriteFile(base, []byte(edited), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	code, out := run(base, "--check")
 	if code != ExitFail || !strings.Contains(out, "- Changed exit code: Version (9 to 0)") {
 		t.Fatalf("check against an edited baseline: exit %d: %s", code, out)

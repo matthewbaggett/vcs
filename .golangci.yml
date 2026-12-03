@@ -1,0 +1,18 @@
+version: "2"
+linters:
+  default: standard
+  enable: [unparam, wastedassign, noctx, errorlint, bodyclose, forbidigo]
+  settings:
+    forbidigo:
+      forbid:
+        - pattern: '^log\.Fatal.*$'
+          msg: return an error to main instead
+        - pattern: '^http\.(DefaultClient|Get|Post|Head|PostForm)$'
+          msg: use a client with a timeout
+  exclusions:
+    rules:
+      - path: '(^|/)main\.go$'
+        linters: [forbidigo]
+        text: 'log\.Fatal'
+      - path: '_test\.go$'
+        linters: [noctx]

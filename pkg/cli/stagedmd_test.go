@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"fmt"
 	"io"
 	"os"
 	"os/exec"
@@ -32,7 +31,9 @@ func newStagedRepo(t *testing.T, withVale bool) *stagedRepo {
 	}
 	for _, k := range []string{"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX", "GIT_COMMON_DIR"} {
 		t.Setenv(k, "")
-		os.Unsetenv(k)
+		if err := os.Unsetenv(k); err != nil {
+			t.Fatal(err)
+		}
 	}
 	for k, v := range map[string]string{
 		"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.com",
@@ -83,7 +84,7 @@ func (r *stagedRepo) commit(newVale func(string) (*lint.Vale, error)) (int, stri
 				if errors.As(err, &ee) {
 					return ee.ExitCode()
 				}
-				fmt.Fprintf(stderr, "vcs: %v\n", err)
+				fprintf(stderr, "vcs: %v\n", err)
 				return 1
 			}
 			return 0

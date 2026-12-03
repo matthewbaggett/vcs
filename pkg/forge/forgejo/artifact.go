@@ -3,6 +3,7 @@ package forgejo
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -51,19 +52,7 @@ func (c *Client) CIArtifacts(ctx context.Context, runID int64) ([]forge.Artifact
 	return out, nil
 }
 
-func errorsIsNotFound(err error) bool {
-	for e := err; e != nil; {
-		if e == forge.ErrNotFound {
-			return true
-		}
-		u, ok := e.(interface{ Unwrap() error })
-		if !ok {
-			return false
-		}
-		e = u.Unwrap()
-	}
-	return false
-}
+func errorsIsNotFound(err error) bool { return errors.Is(err, forge.ErrNotFound) }
 
 // isForgejo reads the version. Forgejo says `+gitea-` in it, and Gitea does not.
 func (c *Client) isForgejo(ctx context.Context) bool {
@@ -92,7 +81,7 @@ func (c *Client) CIArtifactGet(ctx context.Context, a forge.Artifact, w io.Write
 	if err != nil {
 		return 0, err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	switch {
 	case resp.StatusCode == http.StatusNotFound:
 		return 0, fmt.Errorf("%s: %w", path, forge.ErrNotFound)

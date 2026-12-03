@@ -14,7 +14,7 @@ func TestRunnerList(t *testing.T) {
 		if r.URL.Path != "/api/v1/admin/actions/runners" {
 			t.Errorf("unexpected %s", r.URL)
 		}
-		w.Write([]byte(`[{"id":9,"name":"b","status":"idle","uuid":"u9","version":"v6","labels":[{"name":"x"},{"name":"y"}]},{"id":2,"name":"a","status":"offline","uuid":"u2","version":"v5","labels":[]}]`))
+		_, _ = w.Write([]byte(`[{"id":9,"name":"b","status":"idle","uuid":"u9","version":"v6","labels":[{"name":"x"},{"name":"y"}]},{"id":2,"name":"a","status":"offline","uuid":"u2","version":"v5","labels":[]}]`))
 	})
 	rs, err := c.RunnerList(context.Background())
 	if err != nil || len(rs) != 2 || rs[0].ID != 2 || rs[1].Labels[1] != "y" || rs[1].UUID != "u9" {
@@ -31,7 +31,7 @@ func TestRunnerListRefused(t *testing.T) {
 			t.Errorf("%d: %v", code, err)
 		}
 	}
-	c := newServer(t, func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(`{}`)) })
+	c := newServer(t, func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write([]byte(`{}`)) })
 	if _, err := c.RunnerList(context.Background()); err == nil {
 		t.Errorf("a non-list body gave no error")
 	}

@@ -14,18 +14,19 @@ import (
 var _ forge.LabelManager = (*Client)(nil)
 
 // sendJSON sends one JSON body to the API and returns the answer.
-func (c *Client) sendJSON(ctx context.Context, method, path string, payload any) ([]byte, error) {
+func (c *Client) sendJSON(ctx context.Context, method, path string, payload any) error {
 	raw, err := json.Marshal(payload)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	req, err := http.NewRequestWithContext(ctx, method, c.cfg.BaseURL+"/api/v1/"+path, bytes.NewReader(raw))
 	if err != nil {
-		return nil, err
+		return err
 	}
 	req.Header.Set("Content-Type", "application/json")
 	c.authorize(req)
-	return c.send(req, path)
+	_, err = c.send(req, path)
+	return err
 }
 
 // LabelList reads every label of the repository.
@@ -57,7 +58,7 @@ func (c *Client) LabelList(ctx context.Context) ([]forge.Label, error) {
 
 // LabelCreate makes one label. The color is six hex digits, with or without a leading #.
 func (c *Client) LabelCreate(ctx context.Context, name, color, description string) error {
-	_, err := c.sendJSON(ctx, http.MethodPost, fmt.Sprintf("repos/%s/labels", c.cfg.Repo), map[string]string{
+	err := c.sendJSON(ctx, http.MethodPost, fmt.Sprintf("repos/%s/labels", c.cfg.Repo), map[string]string{
 		"name": name, "color": "#" + strings.TrimPrefix(color, "#"), "description": description,
 	})
 	return err
@@ -65,7 +66,7 @@ func (c *Client) LabelCreate(ctx context.Context, name, color, description strin
 
 // LabelRename changes the name of one label, found by id.
 func (c *Client) LabelRename(ctx context.Context, id int64, name string) error {
-	_, err := c.sendJSON(ctx, http.MethodPatch, fmt.Sprintf("repos/%s/labels/%d", c.cfg.Repo, id), map[string]string{"name": name})
+	err := c.sendJSON(ctx, http.MethodPatch, fmt.Sprintf("repos/%s/labels/%d", c.cfg.Repo, id), map[string]string{"name": name})
 	return err
 }
 
@@ -74,6 +75,6 @@ var _ forge.BranchRenamer = (*Client)(nil)
 // BranchRename renames a branch on the server. Each slash of the old name is encoded in the path.
 func (c *Client) BranchRename(ctx context.Context, old, name string) error {
 	path := fmt.Sprintf("repos/%s/branches/%s", c.cfg.Repo, strings.ReplaceAll(old, "/", "%2F"))
-	_, err := c.sendJSON(ctx, http.MethodPatch, path, map[string]string{"name": name})
+	err := c.sendJSON(ctx, http.MethodPatch, path, map[string]string{"name": name})
 	return err
 }

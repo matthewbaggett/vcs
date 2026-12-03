@@ -35,11 +35,11 @@ func TestPRStatus(t *testing.T) {
 		auth, accept = r.Header.Get("Authorization"), r.Header.Get("Accept")
 		switch r.URL.Path {
 		case "/repos/o/r/pulls/12":
-			w.Write(fixture(t, "pr12.json"))
+			_, _ = w.Write(fixture(t, "pr12.json"))
 		case "/repos/o/r/commits/" + sha + "/check-runs":
-			w.Write(fixture(t, "checkruns.json"))
+			_, _ = w.Write(fixture(t, "checkruns.json"))
 		case "/repos/o/r/commits/" + sha + "/status":
-			w.Write(fixture(t, "status.json"))
+			_, _ = w.Write(fixture(t, "status.json"))
 		default:
 			http.NotFound(w, r)
 		}
@@ -77,7 +77,7 @@ func TestSummarize(t *testing.T) {
 
 func TestCIRuns(t *testing.T) {
 	c := newServer(t, func(w http.ResponseWriter, r *http.Request) {
-		w.Write(fixture(t, "runs.json"))
+		_, _ = w.Write(fixture(t, "runs.json"))
 	})
 	ctx := context.Background()
 	runs, err := c.CIRuns(ctx, forge.RunFilter{})
@@ -107,7 +107,7 @@ func TestCIJobs(t *testing.T) {
 			http.NotFound(w, r)
 			return
 		}
-		w.Write(fixture(t, "jobs.json"))
+		_, _ = w.Write(fixture(t, "jobs.json"))
 	})
 	jobs, err := c.CIJobs(context.Background(), 103)
 	if err != nil {
@@ -125,7 +125,7 @@ func TestCILogFollowsRedirectWithoutToken(t *testing.T) {
 	var leaked string
 	storage := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		leaked = r.Header.Get("Authorization")
-		w.Write(fixture(t, "log.txt"))
+		_, _ = w.Write(fixture(t, "log.txt"))
 	}))
 	t.Cleanup(storage.Close)
 	c := newServer(t, func(w http.ResponseWriter, r *http.Request) {

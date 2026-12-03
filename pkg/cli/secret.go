@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"fmt"
 	"io"
 	"os"
 	"regexp"
@@ -34,14 +33,14 @@ func secretSetCheck(env Env, v Verb, o *opts) int {
 			raw, err = os.ReadFile(vf)
 		}
 		if err != nil {
-			fmt.Fprintf(env.Stderr, "vcs: cannot read a secret value from %s\n", vf)
+			fprintf(env.Stderr, "vcs: cannot read a secret value from %s\n", vf)
 			return ExitUsage
 		}
 		val = string(raw)
 	}
 	val = strings.TrimRight(val, "\r\n")
 	if val == "" {
-		fmt.Fprintln(env.Stderr, "vcs: the secret value is empty. Nothing was sent")
+		fprintln(env.Stderr, "vcs: the secret value is empty. Nothing was sent")
 		return ExitUsage
 	}
 	o.flags["value"] = val

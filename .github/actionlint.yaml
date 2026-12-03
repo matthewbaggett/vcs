@@ -1,0 +1,6 @@
+# Forgejo runs upload-artifact v3 only, and the gate workflow says so beside the step.
+# Ignore that one message for that one file.
+paths:
+  .forgejo/workflows/gate.yml:
+    ignore:
+      - 'the runner of "actions/upload-artifact@v3" action is too old'

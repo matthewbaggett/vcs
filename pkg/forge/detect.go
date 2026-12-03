@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"strings"
+	"time"
 )
 
 // Kind names a forge.
@@ -32,7 +33,7 @@ func Detect(ctx context.Context, hc *http.Client, host string) (Kind, error) {
 		return KindGitHub, nil
 	}
 	if hc == nil {
-		hc = http.DefaultClient
+		hc = &http.Client{Timeout: 10 * time.Second}
 	}
 	var tried []string
 	get := func(path string) ([]byte, bool) {
@@ -46,7 +47,7 @@ func Detect(ctx context.Context, hc *http.Client, host string) (Kind, error) {
 		if err != nil {
 			return nil, false
 		}
-		defer resp.Body.Close()
+		defer func() { _ = resp.Body.Close() }()
 		if resp.StatusCode != http.StatusOK {
 			return nil, false
 		}

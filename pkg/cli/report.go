@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"fmt"
 	"os"
 
 	"git.grey.ooo/packages/vcs/pkg/scenario"
@@ -15,7 +14,7 @@ func reportVerb(v Verb, o opts, env Env) int {
 		return usage(env, v)
 	}
 	if env.Self == "" {
-		fmt.Fprintln(env.Stderr, "vcs: this build can't find its own file")
+		fprintln(env.Stderr, "vcs: this build can't find its own file")
 		return ExitUnavailable
 	}
 	baseline := ""
@@ -24,24 +23,24 @@ func reportVerb(v Verb, o opts, env Env) int {
 		if b, err := os.ReadFile(o.pos[0]); err == nil {
 			baseline = string(b)
 		} else if !os.IsNotExist(err) {
-			fmt.Fprintf(env.Stderr, "vcs: %v\n", err)
+			fprintf(env.Stderr, "vcs: %v\n", err)
 			return ExitFail
 		}
 	}
 	results, err := scenario.Run(env.Self, scenario.Steps())
 	if err != nil {
-		fmt.Fprintf(env.Stderr, "vcs: the scenario failed: %v\n", err)
+		fprintf(env.Stderr, "vcs: the scenario failed: %v\n", err)
 		return ExitFail
 	}
 	if write {
 		if err := os.WriteFile(o.pos[0], []byte(scenario.Report(results, "")), 0o644); err != nil {
-			fmt.Fprintf(env.Stderr, "vcs: %v\n", err)
+			fprintf(env.Stderr, "vcs: %v\n", err)
 			return ExitFail
 		}
-		fmt.Fprintln(env.Stdout, o.pos[0])
+		fprintln(env.Stdout, o.pos[0])
 		return ExitOK
 	}
-	fmt.Fprint(env.Stdout, scenario.Report(results, baseline))
+	fprint(env.Stdout, scenario.Report(results, baseline))
 	if check && baseline != "" && scenario.Changes(baseline, results) != scenario.NoChange {
 		return ExitFail
 	}

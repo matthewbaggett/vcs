@@ -2,7 +2,6 @@ package cli
 
 import (
 	"context"
-	"fmt"
 	"strconv"
 
 	"git.grey.ooo/packages/vcs/pkg/forge"
@@ -16,7 +15,7 @@ import (
 func tick(ctx context.Context, c forge.Client, env Env, dry bool) int {
 	rd, ok := c.(forge.Reader)
 	if !ok {
-		fmt.Fprintln(env.Stderr, "vcs: this host has no pr list yet")
+		fprintln(env.Stderr, "vcs: this host has no pr list yet")
 		return ExitUnavailable
 	}
 	prs, err := rd.PRList(ctx, forge.ListFilter{State: "open"})
@@ -26,7 +25,7 @@ func tick(ctx context.Context, c forge.Client, env Env, dry bool) int {
 	// A host that can't merge fails before any row prints, so exit 69 never follows a row.
 	m, canMerge := c.(forge.PRMerger)
 	if !canMerge && !dry {
-		fmt.Fprintln(env.Stderr, "vcs: this host has no pr merge yet")
+		fprintln(env.Stderr, "vcs: this host has no pr merge yet")
 		return ExitUnavailable
 	}
 	attention := false
@@ -73,7 +72,7 @@ func tick(ctx context.Context, c forge.Client, env Env, dry bool) int {
 		}
 	}
 	if !attention {
-		fmt.Fprintln(env.Stdout, "QUIET")
+		fprintln(env.Stdout, "QUIET")
 	}
 	return ExitOK
 }

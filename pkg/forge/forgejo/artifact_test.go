@@ -16,7 +16,7 @@ func TestCIArtifactsList(t *testing.T) {
 			http.NotFound(w, r)
 			return
 		}
-		w.Write(fixture(t, "artifacts.json"))
+		_, _ = w.Write(fixture(t, "artifacts.json"))
 	})
 	arts, err := c.CIArtifacts(context.Background(), 7)
 	if err != nil || len(arts) != 2 {
@@ -28,7 +28,9 @@ func TestCIArtifactsList(t *testing.T) {
 }
 
 func TestCIArtifactsEmpty(t *testing.T) {
-	c := newServer(t, func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(`{"artifacts":[],"total_count":0}`)) })
+	c := newServer(t, func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"artifacts":[],"total_count":0}`))
+	})
 	arts, err := c.CIArtifacts(context.Background(), 7)
 	if err != nil || len(arts) != 0 {
 		t.Fatalf("arts=%+v err=%v", arts, err)
@@ -38,7 +40,7 @@ func TestCIArtifactsEmpty(t *testing.T) {
 func TestCIArtifactsNotFoundOnForgejo(t *testing.T) {
 	c := newServer(t, func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/api/v1/version" {
-			w.Write([]byte(`{"version":"16.0.5+gitea-1.22.0"}`))
+			_, _ = w.Write([]byte(`{"version":"16.0.5+gitea-1.22.0"}`))
 			return
 		}
 		http.NotFound(w, r)
@@ -51,7 +53,7 @@ func TestCIArtifactsNotFoundOnForgejo(t *testing.T) {
 func TestCIArtifactsUnsupportedOnGitea(t *testing.T) {
 	c := newServer(t, func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/api/v1/version" {
-			w.Write([]byte(`{"version":"1.22.0"}`))
+			_, _ = w.Write([]byte(`{"version":"1.22.0"}`))
 			return
 		}
 		http.NotFound(w, r)
@@ -69,7 +71,7 @@ func TestCIArtifactGetStreamsZip(t *testing.T) {
 			http.NotFound(w, r)
 			return
 		}
-		w.Write([]byte("PK-zip-bytes"))
+		_, _ = w.Write([]byte("PK-zip-bytes"))
 	})
 	var buf bytes.Buffer
 	n, err := c.CIArtifactGet(context.Background(), forge.Artifact{ID: 31, Name: "coverage"}, &buf)

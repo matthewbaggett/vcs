@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -18,7 +17,7 @@ import (
 // and returns the exit code of git.
 func gitVerb(ctx context.Context, v Verb, args []string, env Env) int {
 	if env.Exec == nil {
-		fmt.Fprintln(env.Stderr, "vcs: this build can't run git")
+		fprintln(env.Stderr, "vcs: this build can't run git")
 		return ExitUnavailable
 	}
 	g := gitRunner{ctx: ctx, env: env}
@@ -30,9 +29,9 @@ func gitVerb(ctx context.Context, v Verb, args []string, env Env) int {
 	}
 	switch v.Name {
 	case "commit":
-		return g.commit(v, args)
+		return g.commit(args)
 	case "push":
-		return g.push(v, args)
+		return g.push(args)
 	case "merge":
 		return g.merge(v, args)
 	case "rebase":
@@ -68,7 +67,7 @@ func (g gitRunner) query(args ...string) (string, int) {
 func (g gitRunner) run(args ...string) int {
 	code := g.env.Exec(g.ctx, "git", g.git(args), g.env.Stdout, g.env.Stderr)
 	if code != 0 && len(args) > 0 {
-		fmt.Fprintf(g.env.Stderr, "vcs: git %s failed with exit %d. Read the output above before the next step.\n", args[0], code)
+		fprintf(g.env.Stderr, "vcs: git %s failed with exit %d. Read the output above before the next step.\n", args[0], code)
 	}
 	return code
 }
@@ -103,7 +102,7 @@ func forgeKind(host string) string {
 // note prints which forge origin is, on stderr, before the git call. The scripts print it too.
 func (g gitRunner) note() {
 	if h, _, ok := g.remote(); ok {
-		fmt.Fprintf(g.env.Stderr, "vcs: host=%s\n", forgeKind(h))
+		fprintf(g.env.Stderr, "vcs: host=%s\n", forgeKind(h))
 	}
 }
 
@@ -134,21 +133,21 @@ func (g gitRunner) prHint(branch string) {
 		return
 	}
 	if forgeKind(h) == "github" {
-		fmt.Fprintf(g.env.Stdout, "vcs: host=github. Open the pull request: vcs pr create --head %s, or open https://%s/%s/compare/%s...%s?expand=1\n", branch, h, repo, base, branch)
+		fprintf(g.env.Stdout, "vcs: host=github. Open the pull request: vcs pr create --head %s, or open https://%s/%s/compare/%s...%s?expand=1\n", branch, h, repo, base, branch)
 		return
 	}
-	fmt.Fprintf(g.env.Stdout, "vcs: host=forgejo. Open the pull request: vcs pr create <title> --body-file <file> --draft, or open https://%s/%s/compare/%s...%s\n", h, repo, base, branch)
+	fprintf(g.env.Stdout, "vcs: host=forgejo. Open the pull request: vcs pr create <title> --body-file <file> --draft, or open https://%s/%s/compare/%s...%s\n", h, repo, base, branch)
 }
 
-func (g gitRunner) ok(check string) { fmt.Fprintf(g.env.Stdout, "vcs: check %s: ok\n", check) }
+func (g gitRunner) ok(check string) { fprintf(g.env.Stdout, "vcs: check %s: ok\n", check) }
 
 func (g gitRunner) refuse(code int, format string, a ...any) int {
-	fmt.Fprintf(g.env.Stderr, "vcs: "+format+"\n", a...)
+	fprintf(g.env.Stderr, "vcs: "+format+"\n", a...)
 	return code
 }
 
 // bypass refuses a flag that skips the git hooks.
-func (g gitRunner) bypass(v Verb, args []string, shortN bool) int {
+func (g gitRunner) bypass(args []string, shortN bool) int {
 	for _, a := range args {
 		if a == "--no-verify" {
 			return g.refuse(ExitUsage, "--no-verify skips the git hooks, which run the same steps as CI. Drop the flag and run the command again. If a hook fails, read what it reports and fix that. To run one hook alone: git hook run pre-commit")
@@ -181,7 +180,7 @@ func (g gitRunner) notDefault(what string) int {
 func (g gitRunner) branchOK() int {
 	b := g.branchName()
 	if b == "" {
-		fmt.Fprintln(g.env.Stdout, "vcs: check branch-name: skipped (detached head)")
+		fprintln(g.env.Stdout, "vcs: check branch-name: skipped (detached head)")
 		return -1
 	}
 	if r := guard.Branch(b); len(r) > 0 {
@@ -196,7 +195,7 @@ func (g gitRunner) lintBranch(b string) int {
 	if s := filepath.Join(top, "scripts", "lint-branch-name.sh"); code == 0 && isExec(s) {
 		var out bytes.Buffer
 		if g.env.Exec(g.ctx, s, []string{b}, &out, &out) != 0 {
-			fmt.Fprint(g.env.Stderr, out.String())
+			fprint(g.env.Stderr, out.String())
 			return g.refuse(ExitFail, "check branch-name failed in scripts/lint-branch-name.sh. Rename the branch")
 		}
 		g.ok("branch-name")
@@ -250,7 +249,7 @@ func (g gitRunner) text(msg, what string) int {
 	}
 	g.ok("attribution")
 	if code := lintText(g.env, msg); code != ExitOK {
-		fmt.Fprintf(g.env.Stderr, "vcs: Rewrite the %s with the fixes above, then run the command again.\n", what)
+		fprintf(g.env.Stderr, "vcs: Rewrite the %s with the fixes above, then run the command again.\n", what)
 		return code
 	}
 	g.ok("prose")
@@ -278,7 +277,7 @@ func wiringScript(top string) string {
 func (g gitRunner) wiring(top string, quiet bool) int {
 	skip := func(why string) int {
 		if !quiet {
-			fmt.Fprintf(g.env.Stdout, "vcs: check wiring: skipped (%s)\n", why)
+			fprintf(g.env.Stdout, "vcs: check wiring: skipped (%s)\n", why)
 		}
 		return 0
 	}
@@ -291,7 +290,7 @@ func (g gitRunner) wiring(top string, quiet bool) int {
 	}
 	var out bytes.Buffer
 	if g.env.Exec(g.ctx, "env", []string{"CLAUDE_PROJECT_DIR=" + top, "bash", s, "--ci"}, &out, &out) != 0 {
-		fmt.Fprint(g.env.Stderr, out.String())
+		fprint(g.env.Stderr, out.String())
 		return 1
 	}
 	return 0
@@ -311,8 +310,8 @@ func (g gitRunner) wiringNotes(top string) {
 		return p
 	}
 	install := filepath.Join(filepath.Dir(filepath.Dir(s)), "bin", "install.sh")
-	fmt.Fprintf(g.env.Stderr, "vcs: To repair the wiring, run from %s: %s\n", top, rel(install))
-	fmt.Fprintf(g.env.Stderr, "vcs: Read what the installer changed, then commit .claude/ with any submodule bump. To run only this check: %s --ci\n", rel(s))
+	fprintf(g.env.Stderr, "vcs: To repair the wiring, run from %s: %s\n", top, rel(install))
+	fprintf(g.env.Stderr, "vcs: Read what the installer changed, then commit .claude/ with any submodule bump. To run only this check: %s --ci\n", rel(s))
 }
 
 func (g gitRunner) wiringOff() bool {
@@ -347,12 +346,12 @@ func (g gitRunner) projectScript(top string, code int, verb string) int {
 	}
 	if s := filepath.Join(top, "scripts", "vcs-checks.sh"); isExec(s) {
 		if g.env.Exec(g.ctx, s, []string{verb}, g.env.Stdout, g.env.Stderr) != 0 {
-			fmt.Fprintf(g.env.Stderr, "vcs: To run only this check, from %s: ./scripts/vcs-checks.sh %s\n", top, verb)
+			fprintf(g.env.Stderr, "vcs: To run only this check, from %s: ./scripts/vcs-checks.sh %s\n", top, verb)
 			return g.refuse(ExitFail, "check project (%s) failed. Fix what the lines above report, run the check alone until it passes, then run the command again", verb)
 		}
 		g.ok("project")
 	} else {
-		fmt.Fprintln(g.env.Stdout, "vcs: check project: skipped (no scripts/vcs-checks.sh)")
+		fprintln(g.env.Stdout, "vcs: check project: skipped (no scripts/vcs-checks.sh)")
 	}
 	return -1
 }
@@ -362,8 +361,8 @@ func isExec(p string) bool {
 	return err == nil && !st.IsDir() && st.Mode()&0o111 != 0
 }
 
-func (g gitRunner) commit(v Verb, args []string) int {
-	if c := g.bypass(v, args, true); c >= 0 {
+func (g gitRunner) commit(args []string) int {
+	if c := g.bypass(args, true); c >= 0 {
 		return c
 	}
 	if c := g.notDefault("commit"); c >= 0 {
@@ -377,8 +376,8 @@ func (g gitRunner) commit(v Verb, args []string) int {
 			return c
 		}
 	} else {
-		fmt.Fprintln(g.env.Stdout, "vcs: check attribution: skipped (no message in the arguments)")
-		fmt.Fprintln(g.env.Stdout, "vcs: check prose: skipped (no message in the arguments)")
+		fprintln(g.env.Stdout, "vcs: check attribution: skipped (no message in the arguments)")
+		fprintln(g.env.Stdout, "vcs: check prose: skipped (no message in the arguments)")
 	}
 	if c := g.stagedMarkdown(); c >= 0 {
 		return c
@@ -402,7 +401,7 @@ func (g gitRunner) stagedMarkdown() int {
 	}
 	ini := filepath.Join(top, ".vale.ini")
 	if !isFile(ini) {
-		fmt.Fprintf(g.env.Stdout, "vcs: %s (no .vale.ini)\n", check)
+		fprintf(g.env.Stdout, "vcs: %s (no .vale.ini)\n", check)
 		return -1
 	}
 	list, code := g.query("diff", "--cached", "--name-only", "--diff-filter=ACM", "-z", "--", "*.md")
@@ -416,11 +415,11 @@ func (g gitRunner) stagedMarkdown() int {
 		}
 	}
 	if len(files) == 0 {
-		fmt.Fprintf(g.env.Stdout, "vcs: %s (no staged Markdown)\n", check)
+		fprintf(g.env.Stdout, "vcs: %s (no staged Markdown)\n", check)
 		return -1
 	}
 	if g.env.NewVale == nil {
-		fmt.Fprintf(g.env.Stdout, "vcs: %s (this build has no Vale)\n", check)
+		fprintf(g.env.Stdout, "vcs: %s (this build has no Vale)\n", check)
 		return -1
 	}
 	v, err := g.env.NewVale(ini)
@@ -438,18 +437,18 @@ func (g gitRunner) stagedMarkdown() int {
 			return g.refuse(ExitLint, "check staged-markdown: Vale failed on %s: %v", f, err)
 		}
 		for _, x := range fs {
-			fmt.Fprintf(g.env.Stderr, "vcs: lint: %s:%d:%d: %s (%s)\n", f, x.Line, x.Column, x.Message, x.Rule)
+			fprintf(g.env.Stderr, "vcs: lint: %s:%d:%d: %s (%s)\n", f, x.Line, x.Column, x.Message, x.Rule)
 		}
 		bad += len(fs)
 	}
 	if bad > 0 {
 		return g.refuse(ExitLint, "check staged-markdown: %d finding(s) in the staged Markdown. Fix each one, stage the file again, then run the command again", bad)
 	}
-	fmt.Fprintf(g.env.Stdout, "vcs: check staged-markdown: ok (%d file(s))\n", len(files))
+	fprintf(g.env.Stdout, "vcs: check staged-markdown: ok (%d file(s))\n", len(files))
 	return -1
 }
 
-func (g gitRunner) push(v Verb, args []string) int {
+func (g gitRunner) push(args []string) int {
 	for _, a := range args {
 		short := strings.HasPrefix(a, "-") && !strings.HasPrefix(a, "--") && strings.Contains(a[1:], "f")
 		if short || a == "--force-if-includes" {
@@ -486,7 +485,7 @@ func (g gitRunner) merge(v Verb, args []string) int {
 	if len(args) == 0 {
 		return usage(g.env, v)
 	}
-	if c := g.bypass(v, args, false); c >= 0 {
+	if c := g.bypass(args, false); c >= 0 {
 		return c
 	}
 	control, cont := false, false
@@ -518,7 +517,7 @@ func (g gitRunner) merge(v Verb, args []string) int {
 			if dirty != "" || inMerge == 0 {
 				return g.refuse(ExitFail, "check wiring failed, and the tree has changes or a merge in progress, so vcs can't try the merge. Commit or set the changes aside first")
 			}
-			fmt.Fprintln(g.env.Stderr, "vcs: check wiring failed before the merge. vcs runs the merge, then checks the wiring on the result")
+			fprintln(g.env.Stderr, "vcs: check wiring failed before the merge. vcs runs the merge, then checks the wiring on the result")
 			heal = true
 		} else if topCode == 0 && wiringScript(top) != "" && !g.wiringOff() {
 			g.ok("wiring")
@@ -551,7 +550,7 @@ func (g gitRunner) rebase(v Verb, args []string) int {
 	if len(args) == 0 {
 		return usage(g.env, v)
 	}
-	if c := g.bypass(v, args, false); c >= 0 {
+	if c := g.bypass(args, false); c >= 0 {
 		return c
 	}
 	control := false
@@ -610,7 +609,7 @@ func (g gitRunner) branch(v Verb, args []string) int {
 		if c := g.lintBranch(names[0]); c >= 0 {
 			return c
 		}
-		start := ""
+		var start string
 		if len(names) == 2 {
 			start = names[1]
 		} else {
@@ -706,27 +705,27 @@ func (g gitRunner) renameRemote(old, next string) int {
 			if c := g.run("push", "origin", "--delete", old); c != ExitOK {
 				return c
 			}
-			fmt.Fprintf(g.env.Stderr, "vcs: origin no longer has %s. A pull request that used %s as its head is closed. Open one for %s with vcs pr create.\n", old, old, next)
+			fprintf(g.env.Stderr, "vcs: origin no longer has %s. A pull request that used %s as its head is closed. Open one for %s with vcs pr create.\n", old, old, next)
 		}
 		return ExitOK
 	}
 	if g.env.RemoteURL == nil || g.env.NewClient == nil {
-		fmt.Fprintln(g.env.Stderr, "vcs: this build can't reach a forge")
+		fprintln(g.env.Stderr, "vcs: this build can't reach a forge")
 		return ExitUnavailable
 	}
 	url, err := g.env.RemoteURL()
 	if err != nil {
-		fmt.Fprintf(g.env.Stderr, "vcs: no home remote. %v\n", err)
+		fprintf(g.env.Stderr, "vcs: no home remote. %v\n", err)
 		return ExitFail
 	}
 	host, repo, err := forge.ParseRemote(url)
 	if err != nil {
-		fmt.Fprintf(g.env.Stderr, "vcs: %v\n", err)
+		fprintf(g.env.Stderr, "vcs: %v\n", err)
 		return ExitFail
 	}
 	c, err := g.env.NewClient(host, repo)
 	if err != nil {
-		fmt.Fprintf(g.env.Stderr, "vcs: %s: %v\n", host, err)
+		fprintf(g.env.Stderr, "vcs: %s: %v\n", host, err)
 		if errors.Is(err, forge.ErrUnsupported) {
 			return ExitUnavailable
 		}
@@ -734,19 +733,19 @@ func (g gitRunner) renameRemote(old, next string) int {
 	}
 	r, ok := c.(forge.BranchRenamer)
 	if !ok {
-		fmt.Fprintf(g.env.Stderr, "vcs: the driver for %s can't rename a branch on the server\n", host)
+		fprintf(g.env.Stderr, "vcs: the driver for %s can't rename a branch on the server\n", host)
 		return ExitUnavailable
 	}
 	if err := r.BranchRename(g.ctx, old, next); err != nil {
-		fmt.Fprintf(g.env.Stderr, "vcs: the host refused to rename %s on origin. Nothing changed locally. %v\n", old, err)
+		fprintf(g.env.Stderr, "vcs: the host refused to rename %s on origin. Nothing changed locally. %v\n", old, err)
 		return ExitFail
 	}
-	fmt.Fprintf(g.env.Stderr, "vcs: origin renamed %s to %s. An open pull request keeps its number.\n", old, next)
+	fprintf(g.env.Stderr, "vcs: origin renamed %s to %s. An open pull request keeps its number.\n", old, next)
 	if c := g.run("branch", "-m", old, next); c != ExitOK {
 		return c
 	}
 	if c := g.run("fetch", "origin"); c != ExitOK {
-		fmt.Fprintf(g.env.Stderr, "vcs: origin renamed. Run git fetch origin, then git branch --set-upstream-to=origin/%s %s\n", next, next)
+		fprintf(g.env.Stderr, "vcs: origin renamed. Run git fetch origin, then git branch --set-upstream-to=origin/%s %s\n", next, next)
 		return ExitOK
 	}
 	return g.run("branch", "--set-upstream-to=origin/"+next, next)

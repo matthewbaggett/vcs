@@ -18,7 +18,7 @@ func TestPRList(t *testing.T) {
 			return
 		}
 		query = r.URL.RawQuery
-		w.Write([]byte(`[
+		_, _ = w.Write([]byte(`[
 		 {"number":5,"title":"Five","mergeable":true,"head":{"ref":"feature/a"},"base":{"ref":"main"},"labels":[{"name":"x"},{"name":"y"}],"milestone":{"title":"v1"}},
 		 {"number":4,"title":"Four","mergeable":false,"head":{"ref":"fix/b"},"base":{"ref":"main"},"labels":[],"milestone":null}
 		]`))
@@ -57,10 +57,10 @@ func TestIssueListReadsEveryPage(t *testing.T) {
 			for i := 0; i < 50; i++ {
 				rows = append(rows, fmt.Sprintf(`{"number":%d,"title":"t","state":"open"}`, 100-i))
 			}
-			w.Write([]byte("[" + strings.Join(rows, ",") + "]"))
+			_, _ = w.Write([]byte("[" + strings.Join(rows, ",") + "]"))
 			return
 		}
-		w.Write([]byte(`[{"number":9,"title":"last","state":"open"}]`))
+		_, _ = w.Write([]byte(`[{"number":9,"title":"last","state":"open"}]`))
 	})
 	got, err := c.IssueList(context.Background(), forge.ListFilter{})
 	if err != nil || len(got) != 51 || got[50].Number != 9 {
@@ -75,7 +75,7 @@ func TestIssueListSendsTheQuery(t *testing.T) {
 	var q string
 	c := newServer(t, func(w http.ResponseWriter, r *http.Request) {
 		q = r.URL.Query().Get("q")
-		w.Write([]byte(`[{"number":3,"title":"hit","state":"open"}]`))
+		_, _ = w.Write([]byte(`[{"number":3,"title":"hit","state":"open"}]`))
 	})
 	got, err := c.IssueList(context.Background(), forge.ListFilter{Query: "retry loop"})
 	if err != nil || len(got) != 1 || q != "retry loop" {
@@ -90,9 +90,9 @@ func TestIssueView(t *testing.T) {
 	c := newServer(t, func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/api/v1/repos/o/r/issues/8":
-			w.Write([]byte(`{"id":3990,"html_url":"https://git.grey.ooo/o/r/issues/8","number":8,"title":"Thin","state":"open","body":"Body","labels":[{"name":"plan"}],"milestone":{"title":"v1"}}`))
+			_, _ = w.Write([]byte(`{"id":3990,"html_url":"https://git.grey.ooo/o/r/issues/8","number":8,"title":"Thin","state":"open","body":"Body","labels":[{"name":"plan"}],"milestone":{"title":"v1"}}`))
 		case "/api/v1/repos/o/r/issues/8/comments":
-			w.Write([]byte(`[{"user":{"login":"ann"},"created_at":"2026-01-02T00:00:00Z","body":"Hi"}]`))
+			_, _ = w.Write([]byte(`[{"user":{"login":"ann"},"created_at":"2026-01-02T00:00:00Z","body":"Hi"}]`))
 		default:
 			http.NotFound(w, r)
 		}

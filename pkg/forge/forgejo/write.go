@@ -31,7 +31,7 @@ func (c *Client) send(req *http.Request, path string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
 		return nil, err
@@ -64,7 +64,7 @@ func (c *Client) webPost(ctx context.Context, path string) error {
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	body, _ := io.ReadAll(resp.Body)
 	switch {
 	case resp.StatusCode == http.StatusSeeOther && strings.Contains(resp.Header.Get("Location"), "/user/login"):
@@ -137,8 +137,12 @@ func (c *Client) Attach(ctx context.Context, n int, files []string) ([]forge.Ass
 		if err != nil {
 			return out, err
 		}
-		part.Write(data)
-		mw.Close()
+		if _, err := part.Write(data); err != nil {
+			return out, err
+		}
+		if err := mw.Close(); err != nil {
+			return out, err
+		}
 		path := fmt.Sprintf("repos/%s/issues/%d/assets?name=%s", c.cfg.Repo, n, url.QueryEscape(name))
 		req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.cfg.BaseURL+"/api/v1/"+path, &buf)
 		if err != nil {
