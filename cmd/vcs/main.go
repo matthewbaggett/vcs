@@ -111,13 +111,13 @@ func main() {
 				if errors.As(err, &ee) {
 					return ee.ExitCode()
 				}
-				fmt.Fprintf(stderr, "vcs: %v\n", err)
+				_, _ = fmt.Fprintf(stderr, "vcs: %v\n", err)
 				return 1
 			}
 			return 0
 		},
 		RemoteURL: func() (string, error) {
-			out, err := exec.Command("git", "remote", "get-url", "origin").Output()
+			out, err := exec.CommandContext(context.Background(), "git", "remote", "get-url", "origin").Output()
 			return strings.TrimSpace(string(out)), err
 		},
 		NewClient: func(host, repo string) (forge.Client, error) {

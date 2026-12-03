@@ -294,7 +294,9 @@ func TestRerunVerb(t *testing.T) {
 func TestAttachVerb(t *testing.T) {
 	var body string
 	file := filepath.Join(t.TempDir(), "a.png")
-	os.WriteFile(file, []byte("x"), 0o600)
+	if err := os.WriteFile(file, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	c := fake{assets: []forge.Asset{{Name: "a.png", URL: "https://x/a"}}, comment: &body}
 	code, out, _ := run(t, c, nil, true, "attach", "5", file, "--comment", "--title", "Proof")
 	if code != 0 || out != "a.png\thttps://x/a\ncomment posted\n" || body != "Proof\n\n![a.png](https://x/a)" {
@@ -302,7 +304,9 @@ func TestAttachVerb(t *testing.T) {
 	}
 	// A symbolic link is not a plain file.
 	link := filepath.Join(t.TempDir(), "l.png")
-	os.Symlink(file, link)
+	if err := os.Symlink(file, link); err != nil {
+		t.Fatal(err)
+	}
 	if code, _, _ := run(t, c, nil, true, "attach", "5", link); code != ExitUsage {
 		t.Errorf("symlink: %d", code)
 	}
@@ -312,7 +316,9 @@ func TestSessionVerbs(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/user/login":
-			r.ParseForm()
+			if err := r.ParseForm(); err != nil {
+				t.Error(err)
+			}
 			http.SetCookie(w, &http.Cookie{Name: "i_like_gitea", Value: "good"})
 			w.Header().Set("Location", "/")
 			w.WriteHeader(http.StatusSeeOther)
@@ -369,7 +375,9 @@ func TestSessionLoginPrompt(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/user/login":
-			r.ParseForm()
+			if err := r.ParseForm(); err != nil {
+				t.Error(err)
+			}
 			if r.Method == http.MethodGet {
 				return
 			}
@@ -455,9 +463,7 @@ func TestCIJobsShowsArtifactRows(t *testing.T) {
 
 func TestCIArtifactGet(t *testing.T) {
 	dir := t.TempDir()
-	cwd, _ := os.Getwd()
-	os.Chdir(dir)
-	defer os.Chdir(cwd)
+	t.Chdir(dir)
 
 	code, out, _ := run(t, artFake(), nil, true, "ci", "artifact", "get", "9", "coverage")
 	if code != 0 || out != "coverage.zip\t3\n" {
@@ -497,9 +503,7 @@ func TestCIArtifactGetAll(t *testing.T) {
 
 func TestCIArtifactGetFailures(t *testing.T) {
 	dir := t.TempDir()
-	cwd, _ := os.Getwd()
-	os.Chdir(dir)
-	defer os.Chdir(cwd)
+	t.Chdir(dir)
 	for name, args := range map[string][]string{
 		"no such name": {"ci", "artifact", "get", "9", "nope"},
 		"expired":      {"ci", "artifact", "get", "9", "old"},
@@ -535,7 +539,9 @@ func (s stubChecker) Check(string) ([]lint.Finding, error) { return s.fs, nil }
 func TestAttachLintStopsSend(t *testing.T) {
 	var body string
 	file := filepath.Join(t.TempDir(), "a.png")
-	os.WriteFile(file, []byte("x"), 0o600)
+	if err := os.WriteFile(file, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	c := fake{assets: []forge.Asset{{Name: "a.png", URL: "u"}}, comment: &body}
 	var out, errb bytes.Buffer
 	env := Env{

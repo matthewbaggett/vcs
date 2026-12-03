@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"fmt"
 	"regexp"
 	"strings"
 
@@ -22,7 +21,7 @@ func labelCreateCheck(env Env, v Verb, o opts) int {
 	}
 	if d := o.flags["desc"]; d != "" {
 		if r := guard.Credit(d); len(r) > 0 {
-			fmt.Fprintf(env.Stderr, "vcs: guard: %s\n", r[0])
+			fprintf(env.Stderr, "vcs: guard: %s\n", r[0])
 			return ExitLint
 		}
 		if code := lintText(env, d); code != ExitOK {

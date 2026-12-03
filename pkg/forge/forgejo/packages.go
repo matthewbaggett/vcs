@@ -77,7 +77,7 @@ func (c *Client) PackageUpload(ctx context.Context, name, version, file string, 
 // that says so. That case is a success, because the wanted state holds.
 func (c *Client) PackageLink(ctx context.Context, name string) error {
 	owner, repo := c.packageOwner()
-	_, err := c.sendJSON(ctx, "POST", fmt.Sprintf("packages/%s/generic/%s/-/link/%s", url.PathEscape(owner), url.PathEscape(name), url.PathEscape(repo)), nil)
+	err := c.sendJSON(ctx, "POST", fmt.Sprintf("packages/%s/generic/%s/-/link/%s", url.PathEscape(owner), url.PathEscape(name), url.PathEscape(repo)), nil)
 	var he *forge.Error
 	if errors.As(err, &he) && he.Status == http.StatusBadRequest && strings.Contains(strings.ToLower(he.Message()), "already") {
 		return nil
@@ -88,6 +88,6 @@ func (c *Client) PackageLink(ctx context.Context, name string) error {
 // PackageDelete removes one version.
 func (c *Client) PackageDelete(ctx context.Context, name, version string) error {
 	owner, _ := c.packageOwner()
-	_, err := c.sendJSON(ctx, "DELETE", fmt.Sprintf("packages/%s/generic/%s/%s", url.PathEscape(owner), url.PathEscape(name), url.PathEscape(version)), nil)
+	err := c.sendJSON(ctx, "DELETE", fmt.Sprintf("packages/%s/generic/%s/%s", url.PathEscape(owner), url.PathEscape(name), url.PathEscape(version)), nil)
 	return err
 }

@@ -79,48 +79,48 @@ func verbLabel(v Verb) string {
 
 // helpTop prints the nouns, each with its purpose.
 func helpTop(w io.Writer) {
-	fmt.Fprintln(w, "vcs: one command for Forgejo, Gitea, and GitHub.")
-	fmt.Fprintln(w, "usage: vcs <noun> <verb> [args]")
-	fmt.Fprintln(w)
+	fprintln(w, "vcs: one command for Forgejo, Gitea, and GitHub.")
+	fprintln(w, "usage: vcs <noun> <verb> [args]")
+	fprintln(w)
 	for _, n := range nouns() {
-		fmt.Fprintf(w, "  %-11s %s\n", n, NounPurpose[n])
+		fprintf(w, "  %-11s %s\n", n, NounPurpose[n])
 	}
-	fmt.Fprintln(w)
-	fmt.Fprintln(w, "More: vcs help <noun>, and vcs help <noun> <verb>.")
+	fprintln(w)
+	fprintln(w, "More: vcs help <noun>, and vcs help <noun> <verb>.")
 }
 
 // helpNoun prints the verbs of one noun, each with one line.
 func helpNoun(w io.Writer, noun string) {
-	fmt.Fprintf(w, "vcs %s: %s\n\n", noun, NounPurpose[noun])
+	fprintf(w, "vcs %s: %s\n\n", noun, NounPurpose[noun])
 	for _, v := range verbsOf(noun) {
-		fmt.Fprintf(w, "  %-22s %s\n", verbLabel(v), firstSentence(v.Summary))
+		fprintf(w, "  %-22s %s\n", verbLabel(v), firstSentence(v.Summary))
 	}
-	fmt.Fprintf(w, "\nMore: vcs help %s <verb>.\n", noun)
+	fprintf(w, "\nMore: vcs help %s <verb>.\n", noun)
 }
 
 // helpVerb prints the page of one verb: usage, flags, exits, and one example.
 func helpVerb(w io.Writer, v Verb) {
-	fmt.Fprintf(w, "usage: %s\n\n%s\n", v.Usage, v.Summary)
+	fprintf(w, "usage: %s\n\n%s\n", v.Usage, v.Summary)
 	if v.Session {
-		fmt.Fprintln(w, "\nThis verb needs a web session. Run: vcs session login")
+		fprintln(w, "\nThis verb needs a web session. Run: vcs session login")
 	}
 	if v.Output != "" {
-		fmt.Fprintf(w, "\nOutput: %s\n", v.Output)
+		fprintf(w, "\nOutput: %s\n", v.Output)
 	}
 	if len(v.Flags) > 0 {
-		fmt.Fprintln(w, "\nFlags:")
+		fprintln(w, "\nFlags:")
 		for _, f := range v.Flags {
-			fmt.Fprintf(w, "  %-14s %s\n", f.Name, f.Help)
+			fprintf(w, "  %-14s %s\n", f.Name, f.Help)
 		}
 	}
 	if len(v.Exits) > 0 {
-		fmt.Fprintln(w, "\nExit codes:")
+		fprintln(w, "\nExit codes:")
 		for _, e := range v.Exits {
-			fmt.Fprintf(w, "  %s\n", e)
+			fprintf(w, "  %s\n", e)
 		}
 	}
 	if ex := Examples[v.Key()]; ex != "" {
-		fmt.Fprintf(w, "\nExample:\n  %s\n", strings.ReplaceAll(ex, "\n", "\n  "))
+		fprintf(w, "\nExample:\n  %s\n", strings.ReplaceAll(ex, "\n", "\n  "))
 	}
 }
 
@@ -135,7 +135,7 @@ func help(args []string, env Env) int {
 		helpTop(env.Stdout)
 	case 1:
 		if len(verbsOf(args[0])) == 0 {
-			fmt.Fprintf(env.Stderr, "vcs: no noun %q. Run: vcs help\n", args[0])
+			fprintf(env.Stderr, "vcs: no noun %q. Run: vcs help\n", args[0])
 			return ExitUsage
 		}
 		helpNoun(env.Stdout, args[0])
@@ -143,12 +143,12 @@ func help(args []string, env Env) int {
 		// ci artifact get has a two-word verb.
 		v, ok := Find(args[0], strings.Join(args[1:], " "))
 		if !ok {
-			fmt.Fprintf(env.Stderr, "vcs: no verb %q. Run: vcs help %s\n", strings.Join(args, " "), args[0])
+			fprintf(env.Stderr, "vcs: no verb %q. Run: vcs help %s\n", strings.Join(args, " "), args[0])
 			return ExitUsage
 		}
 		helpVerb(env.Stdout, v)
 	default:
-		fmt.Fprintln(env.Stderr, "usage: vcs help [<noun> [<verb>]]")
+		fprintln(env.Stderr, "usage: vcs help [<noun> [<verb>]]")
 		return ExitUsage
 	}
 	return ExitOK
@@ -157,12 +157,12 @@ func help(args []string, env Env) int {
 // pick shows a numbered list and reads one choice, a number or a name. It returns -1 on quit or
 // at the end of the input.
 func pick(in *bufio.Reader, w io.Writer, title string, items []string) int {
-	fmt.Fprintf(w, "\n%s\n", title)
+	fprintf(w, "\n%s\n", title)
 	for i, it := range items {
-		fmt.Fprintf(w, "  %2d  %s\n", i+1, it)
+		fprintf(w, "  %2d  %s\n", i+1, it)
 	}
 	for {
-		fmt.Fprint(w, "Pick a number or a name, or q to quit: ")
+		fprint(w, "Pick a number or a name, or q to quit: ")
 		line, err := in.ReadString('\n')
 		line = strings.TrimSpace(line)
 		if line == "" && err != nil || line == "q" {
@@ -179,7 +179,7 @@ func pick(in *bufio.Reader, w io.Writer, title string, items []string) int {
 		if err != nil {
 			return -1
 		}
-		fmt.Fprintf(w, "No such choice: %s\n", line)
+		fprintf(w, "No such choice: %s\n", line)
 	}
 }
 
@@ -191,14 +191,14 @@ func helpMenu(env Env) int {
 	for i, n := range ns {
 		items[i] = fmt.Sprintf("%-11s %s", n, NounPurpose[n])
 	}
-	fmt.Fprintln(env.Stdout, "vcs: one command for Forgejo, Gitea, and GitHub.")
+	fprintln(env.Stdout, "vcs: one command for Forgejo, Gitea, and GitHub.")
 	i := pick(in, env.Stdout, "Nouns:", items)
 	if i < 0 {
 		return ExitOK
 	}
 	vs := verbsOf(ns[i])
 	if len(vs) == 1 {
-		fmt.Fprintln(env.Stdout)
+		fprintln(env.Stdout)
 		helpVerb(env.Stdout, vs[0])
 		return ExitOK
 	}
@@ -210,7 +210,7 @@ func helpMenu(env Env) int {
 	if j < 0 {
 		return ExitOK
 	}
-	fmt.Fprintln(env.Stdout)
+	fprintln(env.Stdout)
 	helpVerb(env.Stdout, vs[j])
 	return ExitOK
 }

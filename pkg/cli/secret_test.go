@@ -70,7 +70,9 @@ func TestSecretSet(t *testing.T) {
 		t.Errorf("env: %d %q", code, c.setVal)
 	}
 	f := filepath.Join(t.TempDir(), "v")
-	os.WriteFile(f, []byte("filed\r\n"), 0o600)
+	if err := os.WriteFile(f, []byte("filed\r\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	if code, _, _ := runIn(t, c, nil, "", "secret", "set", "K", "--value-file", f); code != ExitOK || c.setVal != "filed" {
 		t.Errorf("file: %d %q", code, c.setVal)
 	}

@@ -17,7 +17,7 @@ func TestPRDraftAndClose(t *testing.T) {
 		if r.Method != http.MethodGet {
 			sent = append(sent, r.Method+" "+string(b))
 		}
-		w.Write([]byte(`{"title":"` + title + `","body":""}`))
+		_, _ = w.Write([]byte(`{"title":"` + title + `","body":""}`))
 	})
 	ctx := context.Background()
 	if err := c.PRDraft(ctx, 5); err != nil || len(sent) != 1 || sent[0] != `PATCH {"title":"WIP: Add it"}` {
@@ -41,7 +41,7 @@ func TestPRRebase(t *testing.T) {
 		if r.Method != http.MethodGet {
 			sent = append(sent, string(b))
 		}
-		w.Write([]byte(`{"title":"t","body":"` + body + `"}`))
+		_, _ = w.Write([]byte(`{"title":"t","body":"` + body + `"}`))
 	})
 	ctx := context.Background()
 	ticked, err := c.PRRebase(ctx, 21)

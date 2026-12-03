@@ -16,7 +16,9 @@ func fakeForge(t *testing.T, twoFactor bool) *httptest.Server {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/user/login":
-			r.ParseForm()
+			if err := r.ParseForm(); err != nil {
+				t.Error(err)
+			}
 			if r.PostForm.Get("user_name") != "me" || r.PostForm.Get("password") != "pw" {
 				w.WriteHeader(http.StatusOK)
 				return
@@ -91,9 +93,11 @@ func TestSaveLoadRemove(t *testing.T) {
 func loginForge(t *testing.T, mode, cookie string) *httptest.Server {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		switch {
-		case r.URL.Path == "/user/login":
-			r.ParseForm()
+		switch r.URL.Path {
+		case "/user/login":
+			if err := r.ParseForm(); err != nil {
+				t.Error(err)
+			}
 			if r.Header.Get("Origin") == "" || r.Header.Get("Sec-Fetch-Site") != "same-origin" || mode == "refuse" {
 				w.Header().Set("Location", "/user/login")
 				w.WriteHeader(http.StatusSeeOther)
@@ -105,7 +109,7 @@ func loginForge(t *testing.T, mode, cookie string) *httptest.Server {
 			}
 			w.Header().Set("Location", "/")
 			w.WriteHeader(http.StatusSeeOther)
-		case r.URL.Path == "/user/settings":
+		case "/user/settings":
 			if c, err := r.Cookie(cookie); err == nil && c.Value == "abc123" {
 				return
 			}
@@ -154,7 +158,9 @@ func TestCheckAny(t *testing.T) {
 
 func TestLoadOldFileHasLegacyName(t *testing.T) {
 	dir := t.TempDir()
-	os.WriteFile(Path(dir, "h"), []byte(`{"host":"h","i_like_gitea":"old"}`), 0o600)
+	if err := os.WriteFile(Path(dir, "h"), []byte(`{"host":"h","i_like_gitea":"old"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	if n, v, err := Load(dir, "h"); err != nil || n != CookieName || v != "old" {
 		t.Errorf("n=%q v=%q err=%v", n, v, err)
 	}
@@ -166,14 +172,22 @@ func TestKnownUser(t *testing.T) {
 		t.Errorf("none: %q", got)
 	}
 	fj := filepath.Join(home, ".local", "share", "forgejo-cli", "keys.json")
-	os.MkdirAll(filepath.Dir(fj), 0o755)
-	os.WriteFile(fj, []byte(`{"hosts":{"git.example":{"type":"Application","name":"fjuser","token":"secret"}}}`), 0o600)
+	if err := os.MkdirAll(filepath.Dir(fj), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(fj, []byte(`{"hosts":{"git.example":{"type":"Application","name":"fjuser","token":"secret"}}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	if got := KnownUser(home, "git.example"); got != "fjuser" {
 		t.Errorf("fj: %q", got)
 	}
 	tea := filepath.Join(home, ".config", "tea", "config.yml")
-	os.MkdirAll(filepath.Dir(tea), 0o755)
-	os.WriteFile(tea, []byte("logins:\n  - name: a\n    url: https://other.example\n    user: nope\n  - name: b\n    url: https://git.example\n    user: teauser\n"), 0o600)
+	if err := os.MkdirAll(filepath.Dir(tea), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(tea, []byte("logins:\n  - name: a\n    url: https://other.example\n    user: nope\n  - name: b\n    url: https://git.example\n    user: teauser\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	if got := KnownUser(home, "git.example"); got != "teauser" {
 		t.Errorf("tea: %q", got)
 	}

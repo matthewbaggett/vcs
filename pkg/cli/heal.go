@@ -2,7 +2,6 @@ package cli
 
 import (
 	"context"
-	"fmt"
 	"regexp"
 	"strconv"
 
@@ -48,7 +47,7 @@ func heal(ctx context.Context, c forge.Client, env Env, o opts) int {
 	ed, ok2 := c.(forge.IssueEditor)
 	rd, ok3 := c.(forge.Reader)
 	if !ok1 || !ok2 || !ok3 {
-		fmt.Fprintln(env.Stderr, "vcs: this host has no label, issue edit, or pr list support yet")
+		fprintln(env.Stderr, "vcs: this host has no label, issue edit, or pr list support yet")
 		return ExitUnavailable
 	}
 	name := healLabel

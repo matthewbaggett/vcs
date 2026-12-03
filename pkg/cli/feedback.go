@@ -79,7 +79,7 @@ func loadSeen(path string) map[string]bool {
 	if err != nil {
 		return seen
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	sc := bufio.NewScanner(f)
 	sc.Buffer(make([]byte, 1<<20), 1<<20)
 	for sc.Scan() {
@@ -92,15 +92,15 @@ func loadSeen(path string) map[string]bool {
 func feedbackSeen(ctx context.Context, env Env, repo string) int {
 	path, ok := feedbackSeenPath(ctx, env)
 	if !ok {
-		fmt.Fprintln(env.Stderr, "vcs: not in a git checkout")
+		fprintln(env.Stderr, "vcs: not in a git checkout")
 		return ExitUsage
 	}
 	f, err := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
 	if err != nil {
-		fmt.Fprintf(env.Stderr, "vcs: %v\n", err)
+		fprintf(env.Stderr, "vcs: %v\n", err)
 		return ExitFail
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	seen := loadSeen(path)
 	in := env.Stdin
 	if in == nil {
@@ -119,7 +119,7 @@ func feedbackSeen(ctx context.Context, env Env, repo string) int {
 		}
 		seen[key] = true
 		if _, err := fmt.Fprintln(f, key); err != nil {
-			fmt.Fprintf(env.Stderr, "vcs: %v\n", err)
+			fprintf(env.Stderr, "vcs: %v\n", err)
 			return ExitFail
 		}
 	}
@@ -144,12 +144,12 @@ func ownText(r forge.FeedbackRow, login string) bool {
 func feedbackList(ctx context.Context, c forge.Client, env Env, o opts, repo string) int {
 	fr, ok := c.(forge.FeedbackReader)
 	if !ok {
-		fmt.Fprintln(env.Stderr, "vcs: this host has no feedback support yet")
+		fprintln(env.Stderr, "vcs: this host has no feedback support yet")
 		return ExitUnavailable
 	}
 	seenPath, ok := feedbackSeenPath(ctx, env)
 	if !ok {
-		fmt.Fprintln(env.Stderr, "vcs: not in a git checkout")
+		fprintln(env.Stderr, "vcs: not in a git checkout")
 		return ExitUsage
 	}
 	prs, _ := feedbackPRs(o)
@@ -164,7 +164,7 @@ func feedbackList(ctx context.Context, c forge.Client, env Env, o opts, repo str
 		}
 		all := o.flags["all-authors"] == "true"
 		if !all && who == "" {
-			fmt.Fprintln(env.Stderr, "vcs: cannot tell who is signed in. Pass --author or --pr")
+			fprintln(env.Stderr, "vcs: cannot tell who is signed in. Pass --author or --pr")
 			return ExitFail
 		}
 		if prs, err = fr.FeedbackPRs(ctx, who, all); err != nil {
@@ -188,7 +188,7 @@ func feedbackList(ctx context.Context, c forge.Client, env Env, o opts, repo str
 			if seen != nil && seen[seenKey(repo, strconv.Itoa(r.PR), r.Kind, strconv.FormatInt(r.ID, 10))] {
 				continue
 			}
-			fmt.Fprintf(env.Stdout, "%d\t%s\t%d\t%s\t%s\t%s\t%s\t%s\n", r.PR, r.Kind, r.ID,
+			fprintf(env.Stdout, "%d\t%s\t%d\t%s\t%s\t%s\t%s\t%s\n", r.PR, r.Kind, r.ID,
 				tsvEscape(r.User), tsvEscape(r.Created), tsvEscape(r.State), tsvEscape(r.Location), tsvEscape(r.Body))
 		}
 	}

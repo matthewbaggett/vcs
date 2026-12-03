@@ -20,7 +20,7 @@ func TestBoardTextMatchesTheScript(t *testing.T) {
 		"a\tb\r\nc":                 "a b  c",
 		"A  B":                      "A  B",
 		"\x1b[31mred\x1b[0m":        "red",
-		"⁨bidi⁩ text":               "bidi text",
+		"\u2068bidi\u2069 text":     "bidi text",
 		"&amp;lt; stays one decode": "&lt; stays one decode",
 		"&copy; is not in the five": "&copy; is not in the five",
 		"  edges are kept  ":        "  edges are kept  ",
