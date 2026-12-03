@@ -221,10 +221,12 @@ func maskHashes(s string, hashes func() []string) string {
 	})
 }
 
-// commitHashes lists the full hash of each commit in the work repository. It returns an empty,
-// non-nil list when git fails, so the caller asks once.
+// commitHashes lists the full hash of each object in the work repository, a commit that no
+// branch holds any more included. A step can delete a branch, and then its commit is not in
+// `git log --all`, but the output of that step still names it. The list is empty and non-nil
+// when git fails, so the caller asks once.
 func (r *Rig) commitHashes() []string {
-	cmd := exec.CommandContext(context.Background(), "git", "-C", r.Work, "log", "--all", "--format=%H")
+	cmd := exec.CommandContext(context.Background(), "git", "-C", r.Work, "cat-file", "--batch-all-objects", "--batch-check=%(objectname)")
 	cmd.Env = r.env
 	out, err := cmd.Output()
 	if err != nil {
