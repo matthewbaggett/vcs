@@ -95,6 +95,7 @@ var ansiRe = regexp.MustCompile(`\x1b\[[0-9;]*m`)
 
 // Run runs one command line and returns the exit code.
 func Run(ctx context.Context, args []string, env Env) int {
+	args = expandAlias(args)
 	if len(args) >= 2 && args[0] == "git" {
 		// The git verbs pass their arguments to git. The flag parser would refuse most of them.
 		// A leading -C <dir> works as it does for git, and it comes before the verb.
@@ -727,6 +728,10 @@ func resolveRun(ctx context.Context, c forge.Client, runIndex int64) (int64, err
 	return 0, fmt.Errorf("run number %d is not in the newest 250 runs", runIndex)
 }
 
+// ruleSourceNote tells the reader that a lint rule comes from the config of the project, not from
+// vcs. vcs only runs the checkers and reports what they find.
+const ruleSourceNote = "vcs: note: vcs set none of these rules. Your .vale.ini or .alexrc chose them. To change a rule, edit that config"
+
 // lintText runs the checkers on a text that a verb is about to send. A finding gives exit 65,
 // and so does a checker that cannot run, because a text that no checker saw must not go out.
 func lintText(env Env, text string) int {
@@ -743,6 +748,7 @@ func lintText(env Env, text string) int {
 	}
 	if len(fs) > 0 {
 		fmt.Fprintf(env.Stderr, "vcs: lint: %d finding(s). Nothing was sent\n", len(fs))
+		fmt.Fprintln(env.Stderr, ruleSourceNote)
 		return ExitLint
 	}
 	return ExitOK
