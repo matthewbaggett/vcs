@@ -308,6 +308,10 @@
 <td>0 uploaded; 1 an upload or the comment failed; 64 usage error, or a file isn't a plain file; 65 the comment text fails the prose lint, and the command sends nothing; 69 no usable driver, or no token (set VCS_TOKEN or FORGEJO_TOKEN_FILE, or sign in with tea)</td>
 </tr>
 <tr>
+<td><a href="commands/doctor.html"><code>vcs doctor</code></a></td>
+<td>0 every check is ok; 1 at least one check needs a fix; 64 usage error</td>
+</tr>
+<tr>
 <td><a href="commands/session-login.html"><code>vcs session login</code></a></td>
 <td>0 signed in; 1 the server refused the login, or the account needs a second factor; 64 usage error</td>
 </tr>
@@ -423,6 +427,10 @@
 <ul>
 <li><a href="commands/docs-gen.html">docs gen</a></li>
 <li><a href="commands/docs-report.html">docs report</a></li>
+</ul>
+<h2>vcs doctor</h2>
+<ul>
+<li><a href="commands/doctor.html">doctor</a></li>
 </ul>
 <h2>vcs git</h2>
 <ul>

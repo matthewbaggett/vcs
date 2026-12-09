@@ -1,0 +1,3 @@
+[tools]
+hk = "2.13.0"
+"github:matthewbaggett/vcs" = { version = "0.0.10", rename_exe = "vcs" }
