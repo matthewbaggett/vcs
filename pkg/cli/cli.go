@@ -89,6 +89,7 @@ type opts struct {
 	repo   string
 	host   string
 	caller string
+	inputs []string // each --input value, in order
 }
 
 var ansiRe = regexp.MustCompile(`\x1b\[[0-9;]*m`)
@@ -195,7 +196,7 @@ func hint(v Verb, code int, o opts, env Env) {
 }
 
 // valued flags take a value. Every other flag is an error.
-var valued = map[string]bool{"user": true, "title": true, "repo": true, "host": true, "caller": true, "branch": true, "sha": true, "status": true, "limit": true, "tail": true, "o": true, "interval": true, "timeout": true, "body": true, "body-file": true, "head": true, "base": true, "state": true, "label": true, "milestone": true, "method": true, "due": true, "desc": true, "add-label": true, "rm-label": true, "live": true, "query": true, "trace": true, "remote": true, "kind": true, "value-file": true, "from-env": true, "ref": true, "stale-days": true, "max-mib": true, "sha256": true, "pr": true, "author": true}
+var valued = map[string]bool{"user": true, "title": true, "repo": true, "host": true, "caller": true, "branch": true, "sha": true, "status": true, "limit": true, "tail": true, "o": true, "interval": true, "timeout": true, "body": true, "body-file": true, "head": true, "base": true, "state": true, "label": true, "milestone": true, "method": true, "due": true, "desc": true, "add-label": true, "rm-label": true, "live": true, "query": true, "trace": true, "remote": true, "kind": true, "value-file": true, "from-env": true, "ref": true, "input": true, "stale-days": true, "max-mib": true, "sha256": true, "pr": true, "author": true}
 
 // boolean flags take no value.
 var boolean = map[string]bool{"failed": true, "comment": true, "all": true, "draft": true, "ci": true, "delete-branch": true, "mine": true, "check": true, "dry-run": true, "write": true, "pushed": true, "latest": true, "description": true, "allow-newest": true, "all-authors": true, "new": true, "include-self": true, "json": true}
@@ -232,6 +233,9 @@ func parse(args []string) (opts, error) {
 			val = args[i]
 		}
 		o.flags[name] = val
+		if name == "input" {
+			o.inputs = append(o.inputs, val)
+		}
 	}
 	o.repo, o.host, o.caller = o.flags["repo"], o.flags["host"], o.flags["caller"]
 	return o, nil
@@ -419,6 +423,14 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 		}
 	case "pr bind":
 		if len(o.pos) > 1 || (len(o.pos) == 1 && (o.flags["branch"] != "" || !isNum(o.pos[0]))) {
+			return usage(env, v)
+		}
+	case "ci dispatch":
+		if len(o.pos) != 1 || !workflowFile.MatchString(o.pos[0]) || !refOK(o.flags["ref"]) {
+			return usage(env, v)
+		}
+		if _, err := parseInputs(o.inputs); err != nil {
+			fprintf(env.Stderr, "vcs: %v\n", err)
 			return usage(env, v)
 		}
 	case "workflow dispatch":
@@ -1196,6 +1208,8 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 				return ExitFound
 			}
 		}
+	case "ci dispatch":
+		return ciDispatch(ctx, c, o, env)
 	case "workflow dispatch":
 		wd, ok := c.(forge.WorkflowDispatcher)
 		if !ok {

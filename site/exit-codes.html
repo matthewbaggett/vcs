@@ -164,6 +164,10 @@
 <td>0 printed the rows (an empty list isn't an error); 1 the call failed; 64 usage error; 69 no usable driver</td>
 </tr>
 <tr>
+<td><a href="commands/ci-dispatch.html"><code>vcs ci dispatch</code></a></td>
+<td>0 the server accepted the dispatch; 1 the call failed, the workflow or the ref is missing, or the server has no dispatch route; 64 usage error, or an input name the workflow doesn't list; 69 no usable driver; 77 the server refused the token</td>
+</tr>
+<tr>
 <td><a href="commands/ci-jobs.html"><code>vcs ci jobs</code></a></td>
 <td>0 printed the rows; 1 the call failed or the run isn't found; 64 usage error; 69 no usable driver</td>
 </tr>
@@ -410,6 +414,7 @@
 <ul>
 <li><a href="commands/ci-artifact-get.html">ci artifact get</a></li>
 <li><a href="commands/ci-artifacts.html">ci artifacts</a></li>
+<li><a href="commands/ci-dispatch.html">ci dispatch</a></li>
 <li><a href="commands/ci-failed.html">ci failed</a></li>
 <li><a href="commands/ci-jobs.html">ci jobs</a></li>
 <li><a href="commands/ci-log.html">ci log</a></li>
