@@ -51,7 +51,7 @@ func TestDetect(t *testing.T) {
 	} {
 		srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if body, ok := tc.routes[r.URL.Path]; ok {
-				w.Write([]byte(body))
+				_, _ = w.Write([]byte(body))
 				return
 			}
 			http.NotFound(w, r)

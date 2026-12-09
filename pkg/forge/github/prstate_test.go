@@ -24,13 +24,13 @@ func TestPRDraft(t *testing.T) {
 		switch {
 		case strings.Contains(in.Query, "convertPullRequestToDraft"):
 			mutations++
-			w.Write([]byte(`{"data":{"convertPullRequestToDraft":{"pullRequest":{"id":"PR_1"}}}}`))
+			_, _ = w.Write([]byte(`{"data":{"convertPullRequestToDraft":{"pullRequest":{"id":"PR_1"}}}}`))
 		default:
 			d := "false"
 			if isDraft {
 				d = "true"
 			}
-			w.Write([]byte(`{"data":{"repository":{"pullRequest":{"id":"PR_1","isDraft":` + d + `}}}}`))
+			_, _ = w.Write([]byte(`{"data":{"repository":{"pullRequest":{"id":"PR_1","isDraft":` + d + `}}}}`))
 		}
 	})
 	ctx := context.Background()
@@ -48,7 +48,7 @@ func TestPRCloseAndRebase(t *testing.T) {
 	c := newServer(t, func(w http.ResponseWriter, r *http.Request) {
 		b, _ := io.ReadAll(r.Body)
 		sent = r.Method + " " + r.URL.Path + " " + string(b)
-		w.Write([]byte(`{}`))
+		_, _ = w.Write([]byte(`{}`))
 	})
 	if err := c.PRClose(context.Background(), 7); err != nil || sent != `PATCH /repos/o/r/pulls/7 {"state":"closed"}` {
 		t.Fatalf("close: err=%v sent=%q", err, sent)

@@ -40,3 +40,5 @@ than a minute. The test suite takes about 15 seconds.
 - `core.hooksPath` must be unset. A value there stops hk's hooks, so they never run, and `mise run hooks`
   stops and says so.
 - Don't use `--no-verify`. Fix the finding.
+- `vcs doctor` checks this wiring. It needs a `pre-commit` hook with a lint step, a `pre-push` hook
+  with a test step, and both hooks installed in the checkout. A step in a comment doesn't count.

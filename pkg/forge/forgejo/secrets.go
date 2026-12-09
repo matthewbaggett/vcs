@@ -38,12 +38,12 @@ func (c *Client) SecretList(ctx context.Context) ([]forge.Secret, error) {
 
 // SecretSet creates or replaces one secret. The error text never holds the value.
 func (c *Client) SecretSet(ctx context.Context, name, value string) error {
-	_, err := c.sendJSON(ctx, "PUT", fmt.Sprintf("repos/%s/actions/secrets/%s", c.cfg.Repo, url.PathEscape(name)), map[string]string{"data": value})
+	err := c.sendJSON(ctx, "PUT", fmt.Sprintf("repos/%s/actions/secrets/%s", c.cfg.Repo, url.PathEscape(name)), map[string]string{"data": value})
 	return err
 }
 
 // SecretDelete removes one secret.
 func (c *Client) SecretDelete(ctx context.Context, name string) error {
-	_, err := c.sendJSON(ctx, "DELETE", fmt.Sprintf("repos/%s/actions/secrets/%s", c.cfg.Repo, url.PathEscape(name)), nil)
+	err := c.sendJSON(ctx, "DELETE", fmt.Sprintf("repos/%s/actions/secrets/%s", c.cfg.Repo, url.PathEscape(name)), nil)
 	return err
 }

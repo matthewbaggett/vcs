@@ -65,10 +65,10 @@ type Env struct {
 
 // IsAgent tells whether an agent called vcs.
 func (e Env) IsAgent(flag string) bool {
-	switch {
-	case flag == "agent":
+	switch flag {
+	case "agent":
 		return true
-	case flag == "human":
+	case "human":
 		return false
 	}
 	switch e.Getenv("VCS_CALLER") {
@@ -102,14 +102,14 @@ func Run(ctx context.Context, args []string, env Env) int {
 		rest, dir := args[1:], []string(nil)
 		if rest[0] == "-C" {
 			if len(rest) < 3 || rest[1] == "" {
-				fmt.Fprintln(env.Stderr, "usage: vcs git -C <dir> <verb> [args]")
+				fprintln(env.Stderr, "usage: vcs git -C <dir> <verb> [args]")
 				return ExitUsage
 			}
 			dir, rest = rest[:2], rest[2:]
 		}
 		verb, ok := Find("git", rest[0])
 		if !ok {
-			fmt.Fprintf(env.Stderr, "vcs: no verb %q %q\n", "git", rest[0])
+			fprintf(env.Stderr, "vcs: no verb %q %q\n", "git", rest[0])
 			return ExitUsage
 		}
 		code := gitVerb(ctx, verb, append(dir, rest[1:]...), env)
@@ -130,7 +130,7 @@ func Run(ctx context.Context, args []string, env Env) int {
 		if v == "" {
 			v = "dev"
 		}
-		fmt.Fprintln(env.Stdout, v)
+		fprintln(env.Stdout, v)
 		hint(verb, ExitOK, opts{}, env)
 		return ExitOK
 	}
@@ -139,15 +139,16 @@ func Run(ctx context.Context, args []string, env Env) int {
 	}
 	o, err := parse(feedbackFlagArgs(args))
 	if err != nil {
-		fmt.Fprintf(env.Stderr, "vcs: %v\n", err)
+		fprintf(env.Stderr, "vcs: %v\n", err)
 		return ExitUsage
 	}
-	if len(o.pos) < 2 && !(len(o.pos) == 1 && o.pos[0] == "attach") {
-		fmt.Fprintln(env.Stderr, "usage: vcs <noun> <verb> [args]. Run: vcs help")
+	noVerb := len(o.pos) > 0 && (o.pos[0] == "attach" || o.pos[0] == "doctor")
+	if len(o.pos) < 2 && (len(o.pos) != 1 || !noVerb) {
+		fprintln(env.Stderr, "usage: vcs <noun> <verb> [args]. Run: vcs help")
 		return ExitUsage
 	}
 	noun, name, rest := o.pos[0], "", o.pos[1:]
-	if noun != "attach" { // attach is a noun with no verb
+	if !noVerb { // attach and doctor are nouns with no verb
 		name, rest = o.pos[1], o.pos[2:]
 	}
 	if noun == "ci" && name == "artifact" && len(rest) > 0 && rest[0] == "get" {
@@ -158,7 +159,7 @@ func Run(ctx context.Context, args []string, env Env) int {
 	}
 	verb, ok := Find(noun, name)
 	if !ok {
-		fmt.Fprintf(env.Stderr, "vcs: no verb %q %q\n", noun, name)
+		fprintf(env.Stderr, "vcs: no verb %q %q\n", noun, name)
 		return ExitUsage
 	}
 	o.pos = rest
@@ -189,7 +190,7 @@ func hint(v Verb, code int, o opts, env Env) {
 		}
 	}
 	if h := v.Hints[out]; h != "" {
-		fmt.Fprintf(env.Stderr, "vcs: next: %s\n", h)
+		fprintf(env.Stderr, "vcs: next: %s\n", h)
 	}
 }
 
@@ -197,7 +198,7 @@ func hint(v Verb, code int, o opts, env Env) {
 var valued = map[string]bool{"user": true, "title": true, "repo": true, "host": true, "caller": true, "branch": true, "sha": true, "status": true, "limit": true, "tail": true, "o": true, "interval": true, "timeout": true, "body": true, "body-file": true, "head": true, "base": true, "state": true, "label": true, "milestone": true, "method": true, "due": true, "desc": true, "add-label": true, "rm-label": true, "live": true, "query": true, "trace": true, "remote": true, "kind": true, "value-file": true, "from-env": true, "ref": true, "stale-days": true, "max-mib": true, "sha256": true, "pr": true, "author": true}
 
 // boolean flags take no value.
-var boolean = map[string]bool{"failed": true, "comment": true, "all": true, "draft": true, "ci": true, "delete-branch": true, "mine": true, "check": true, "dry-run": true, "write": true, "pushed": true, "latest": true, "description": true, "allow-newest": true, "all-authors": true, "new": true, "include-self": true}
+var boolean = map[string]bool{"failed": true, "comment": true, "all": true, "draft": true, "ci": true, "delete-branch": true, "mine": true, "check": true, "dry-run": true, "write": true, "pushed": true, "latest": true, "description": true, "allow-newest": true, "all-authors": true, "new": true, "include-self": true, "json": true}
 
 func parse(args []string) (opts, error) {
 	o := opts{flags: map[string]string{}}
@@ -237,7 +238,7 @@ func parse(args []string) (opts, error) {
 }
 
 func usage(env Env, v Verb) int {
-	fmt.Fprintf(env.Stderr, "usage: %s\n", v.Usage)
+	fprintf(env.Stderr, "usage: %s\n", v.Usage)
 	return ExitUsage
 }
 
@@ -251,6 +252,9 @@ func intFlag(o opts, name string, def int) (int, bool) {
 }
 
 func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
+	if v.Noun == "doctor" {
+		return doctorVerb(ctx, v, o, env)
+	}
 	if v.Noun == "docs" && v.Name == "report" {
 		return reportVerb(v, o, env)
 	}
@@ -260,11 +264,11 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 		}
 		names, err := WritePages(o.pos[0])
 		if err != nil {
-			fmt.Fprintf(env.Stderr, "vcs: %v\n", err)
+			fprintf(env.Stderr, "vcs: %v\n", err)
 			return ExitFail
 		}
 		for _, n := range names {
-			fmt.Fprintln(env.Stdout, n)
+			fprintln(env.Stdout, n)
 		}
 		return ExitOK
 	}
@@ -275,11 +279,11 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 		}
 		names, err := WriteSite(o.pos[0], o.pos[1])
 		if err != nil {
-			fmt.Fprintf(env.Stderr, "vcs: %v\n", err)
+			fprintf(env.Stderr, "vcs: %v\n", err)
 			return ExitFail
 		}
 		for _, n := range names {
-			fmt.Fprintln(env.Stdout, n)
+			fprintln(env.Stdout, n)
 		}
 		return ExitOK
 	}
@@ -324,13 +328,13 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 		if f := o.flags["body-file"]; f != "" {
 			raw, err := readText(env, f)
 			if err != nil {
-				fmt.Fprintf(env.Stderr, "vcs: cannot read a body from %s\n", f)
+				fprintf(env.Stderr, "vcs: cannot read a body from %s\n", f)
 				return ExitUsage
 			}
 			o.flags["body"] = raw
 		}
 		if r := guard.Credit(o.pos[0] + "\n" + o.flags["body"]); len(r) > 0 {
-			fmt.Fprintf(env.Stderr, "vcs: guard: %s\n", r[0])
+			fprintf(env.Stderr, "vcs: guard: %s\n", r[0])
 			return ExitLint
 		}
 		if code := lintText(env, o.pos[0]); code != ExitOK {
@@ -485,13 +489,13 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 		if f := o.flags["body-file"]; f != "" {
 			raw, err := readText(env, f)
 			if err != nil {
-				fmt.Fprintf(env.Stderr, "vcs: cannot read a body from %s\n", f)
+				fprintf(env.Stderr, "vcs: cannot read a body from %s\n", f)
 				return ExitUsage
 			}
 			o.flags["body"] = raw
 		}
 		if r := guard.Credit(o.flags["title"] + "\n" + o.flags["body"]); len(r) > 0 {
-			fmt.Fprintf(env.Stderr, "vcs: guard: %s\n", r[0])
+			fprintf(env.Stderr, "vcs: guard: %s\n", r[0])
 			return ExitLint
 		}
 		if o.flags["title"] != "" {
@@ -516,13 +520,13 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 		if f := o.flags["body-file"]; f != "" {
 			raw, err := readText(env, f)
 			if err != nil {
-				fmt.Fprintf(env.Stderr, "vcs: cannot read a body from %s\n", f)
+				fprintf(env.Stderr, "vcs: cannot read a body from %s\n", f)
 				return ExitUsage
 			}
 			o.flags["body"] = raw
 		}
 		if r := guard.Credit(o.flags["title"] + "\n" + o.flags["body"]); len(r) > 0 {
-			fmt.Fprintf(env.Stderr, "vcs: guard: %s\n", r[0])
+			fprintf(env.Stderr, "vcs: guard: %s\n", r[0])
 			return ExitLint
 		}
 		for _, text := range []string{o.flags["title"], o.flags["body"]} {
@@ -541,7 +545,7 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 		if f := o.flags["body-file"]; f != "" {
 			raw, err := readText(env, f)
 			if err != nil {
-				fmt.Fprintf(env.Stderr, "vcs: cannot read a body from %s\n", f)
+				fprintf(env.Stderr, "vcs: cannot read a body from %s\n", f)
 				return ExitUsage
 			}
 			o.flags["body"] = raw
@@ -554,7 +558,7 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 		refuse = append(refuse, guard.Credit(o.pos[0]+"\n"+o.flags["body"])...)
 		if len(refuse) > 0 {
 			for _, r := range refuse {
-				fmt.Fprintf(env.Stderr, "vcs: guard: %s\n", r)
+				fprintf(env.Stderr, "vcs: guard: %s\n", r)
 			}
 			return ExitLint
 		}
@@ -586,7 +590,7 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 				raw, err = os.ReadFile(f)
 			}
 			if err != nil || strings.TrimSpace(string(raw)) == "" {
-				fmt.Fprintf(env.Stderr, "vcs: cannot read a comment text from %s\n", f)
+				fprintf(env.Stderr, "vcs: cannot read a comment text from %s\n", f)
 				return ExitUsage
 			}
 			o.flags["body"] = string(raw)
@@ -612,11 +616,11 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 		runArg = o.pos[0]
 		if o.flags["all"] == "true" {
 			if st, err := os.Stat(o.flags["o"]); o.flags["o"] != "" && (err != nil || !st.IsDir()) {
-				fmt.Fprintf(env.Stderr, "vcs: %s is not a directory\n", o.flags["o"])
+				fprintf(env.Stderr, "vcs: %s is not a directory\n", o.flags["o"])
 				return ExitUsage
 			}
 		} else if name := o.pos[1]; name == "" || name == "." || name == ".." || strings.ContainsAny(name, "/\\") {
-			fmt.Fprintln(env.Stderr, "vcs: an artifact name has no path separator")
+			fprintln(env.Stderr, "vcs: an artifact name has no path separator")
 			return ExitUsage
 		}
 	case "ci jobs", "ci rerun", "ci artifacts":
@@ -638,7 +642,7 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 		for _, f := range o.pos[1:] {
 			st, err := os.Lstat(f)
 			if err != nil || !st.Mode().IsRegular() {
-				fmt.Fprintf(env.Stderr, "vcs: %s is not a plain file\n", f)
+				fprintf(env.Stderr, "vcs: %s is not a plain file\n", f)
 				return ExitUsage
 			}
 		}
@@ -659,7 +663,7 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 	if repo == "" || host == "" {
 		url, err := env.RemoteURL()
 		if err != nil {
-			fmt.Fprintf(env.Stderr, "vcs: no home remote. Pass --repo owner/name and --host. %v\n", err)
+			fprintf(env.Stderr, "vcs: no home remote. Pass --repo owner/name and --host. %v\n", err)
 			if isFeedback {
 				return ExitUsage
 			}
@@ -667,7 +671,7 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 		}
 		h, r, err := forge.ParseRemote(url)
 		if err != nil {
-			fmt.Fprintf(env.Stderr, "vcs: %v\n", err)
+			fprintf(env.Stderr, "vcs: %v\n", err)
 			return ExitFail
 		}
 		if host == "" {
@@ -696,7 +700,7 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 	}
 	c, err := env.NewClient(host, repo)
 	if err != nil {
-		fmt.Fprintf(env.Stderr, "vcs: %s: %v\n", host, err)
+		fprintf(env.Stderr, "vcs: %s: %v\n", host, err)
 		if errors.Is(err, forge.ErrUnsupported) {
 			return ExitUnavailable
 		}
@@ -740,22 +744,22 @@ func lintText(env Env, text string) int {
 	}
 	fs, err := lint.Run(text, env.Checkers...)
 	for _, f := range fs {
-		fmt.Fprintf(env.Stderr, "vcs: lint: %s\n", f)
+		fprintf(env.Stderr, "vcs: lint: %s\n", f)
 	}
 	if err != nil {
-		fmt.Fprintf(env.Stderr, "vcs: lint: %v\n", err)
+		fprintf(env.Stderr, "vcs: lint: %v\n", err)
 		return ExitLint
 	}
 	if len(fs) > 0 {
-		fmt.Fprintf(env.Stderr, "vcs: lint: %d finding(s). Nothing was sent\n", len(fs))
-		fmt.Fprintln(env.Stderr, ruleSourceNote)
+		fprintf(env.Stderr, "vcs: lint: %d finding(s). Nothing was sent\n", len(fs))
+		fprintln(env.Stderr, ruleSourceNote)
 		return ExitLint
 	}
 	return ExitOK
 }
 
 func fail(env Env, err error) int {
-	fmt.Fprintf(env.Stderr, "vcs: %v\n", err)
+	fprintf(env.Stderr, "vcs: %v\n", err)
 	if errors.Is(err, forge.ErrNoSession) {
 		return ExitNoSession
 	}
@@ -783,7 +787,7 @@ func row(env Env, cols ...string) {
 	for i := range cols {
 		cols[i] = field(cols[i])
 	}
-	fmt.Fprintln(env.Stdout, strings.Join(cols, "\t"))
+	fprintln(env.Stdout, strings.Join(cols, "\t"))
 }
 
 // refuseClosed reads the state of a pull request. For a closed or merged one it prints a message
@@ -794,7 +798,7 @@ func refuseClosed(ctx context.Context, c forge.Client, env Env, verb string, n i
 		return fail(env, err)
 	}
 	if s.State == "closed" || s.State == "merged" {
-		fmt.Fprintf(env.Stderr, "vcs: pull request %d is %s, so pr %s changes nothing\n", n, s.State, verb)
+		fprintf(env.Stderr, "vcs: pull request %d is %s, so pr %s changes nothing\n", n, s.State, verb)
 		return ExitFail
 	}
 	return ExitOK
@@ -814,7 +818,7 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 		if o.flags["pushed"] == "true" {
 			ct, ok := c.(forge.CommitTimer)
 			if !ok {
-				fmt.Fprintln(env.Stderr, "vcs: this driver cannot read the commit time")
+				fprintln(env.Stderr, "vcs: this driver cannot read the commit time")
 				return ExitUnavailable
 			}
 			when, err := ct.CommitTime(ctx, s.HeadSHA)
@@ -851,7 +855,7 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 		// The server ties an artifact to the run. A host without artifacts adds no row.
 		arts, err := c.CIArtifacts(ctx, id)
 		if err != nil && !errors.Is(err, forge.ErrUnsupported) {
-			fmt.Fprintf(env.Stderr, "vcs: the artifact list failed: %v\n", err)
+			fprintf(env.Stderr, "vcs: the artifact list failed: %v\n", err)
 		}
 		for _, a := range arts {
 			row(env, append([]string{"artifact"}, artifactCols(a)...)...)
@@ -878,7 +882,7 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 		if err := c.CIRerun(ctx, id, o.flags["failed"] == "true"); err != nil {
 			return fail(env, err)
 		}
-		fmt.Fprintf(env.Stdout, "rerun\t%d\n", id)
+		fprintf(env.Stdout, "rerun\t%d\n", id)
 	case "attach":
 		var text string
 		if o.flags["comment"] == "true" {
@@ -897,7 +901,7 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 		}
 		if err != nil {
 			if i := len(assets); i < len(o.pos[1:]) && !errors.Is(err, forge.ErrUnsupported) {
-				fmt.Fprintf(env.Stderr, "vcs: the upload of %s failed\n", filepath.Base(o.pos[1+i]))
+				fprintf(env.Stderr, "vcs: the upload of %s failed\n", filepath.Base(o.pos[1+i]))
 			}
 			return fail(env, err)
 		}
@@ -908,10 +912,10 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 				fmt.Fprintf(&b, "\n![%s](%s)", a.Name, a.URL)
 			}
 			if _, _, err := c.Comment(ctx, n, b.String()); err != nil {
-				fmt.Fprintf(env.Stderr, "vcs: the comment failed: %v\n", err)
+				fprintf(env.Stderr, "vcs: the comment failed: %v\n", err)
 				return ExitFail
 			}
-			fmt.Fprintln(env.Stdout, "comment posted")
+			fprintln(env.Stdout, "comment posted")
 		}
 	case "issue create":
 		num, addr, err := c.CreateIssue(ctx, o.pos[0], o.flags["body"])
@@ -930,7 +934,7 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 	case "pr draft", "pr close", "pr rebase":
 		sc, ok := c.(forge.PRStateChanger)
 		if !ok {
-			fmt.Fprintf(env.Stderr, "vcs: this host has no pr %s yet\n", v.Name)
+			fprintf(env.Stderr, "vcs: this host has no pr %s yet\n", v.Name)
 			return ExitUnavailable
 		}
 		switch v.Name {
@@ -953,15 +957,15 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 				return fail(env, err)
 			}
 			if ticked {
-				fmt.Fprintln(env.Stdout, "ok")
+				fprintln(env.Stdout, "ok")
 			} else {
-				fmt.Fprintln(env.Stdout, "already")
+				fprintln(env.Stdout, "already")
 			}
 		}
 	case "pr list":
 		rd, ok := c.(forge.Reader)
 		if !ok {
-			fmt.Fprintln(env.Stderr, "vcs: this host has no pr list yet")
+			fprintln(env.Stderr, "vcs: this host has no pr list yet")
 			return ExitUnavailable
 		}
 		prs, err := rd.PRList(ctx, listFilter(o, limit))
@@ -983,7 +987,7 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 	case "issue list":
 		rd, ok := c.(forge.Reader)
 		if !ok {
-			fmt.Fprintln(env.Stderr, "vcs: this host has no issue list yet")
+			fprintln(env.Stderr, "vcs: this host has no issue list yet")
 			return ExitUnavailable
 		}
 		is, err := rd.IssueList(ctx, listFilter(o, limit))
@@ -996,7 +1000,7 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 	case "issue view":
 		rd, ok := c.(forge.Reader)
 		if !ok {
-			fmt.Fprintln(env.Stderr, "vcs: this host has no issue view yet")
+			fprintln(env.Stderr, "vcs: this host has no issue view yet")
 			return ExitUnavailable
 		}
 		i, err := rd.IssueView(ctx, n)
@@ -1009,9 +1013,9 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 		}
 		row(env, strconv.Itoa(i.Number), i.Title, i.State, strings.Join(i.Labels, ","), i.Milestone, id, i.URL)
 		text := func(s string) string { return strings.TrimRight(strings.ReplaceAll(s, "\r", ""), "\n") }
-		fmt.Fprintf(env.Stdout, "\n%s\n", text(i.Body))
+		fprintf(env.Stdout, "\n%s\n", text(i.Body))
 		for _, cm := range i.Comments {
-			fmt.Fprintf(env.Stdout, "\ncomment\t%s\t%s\n%s\n", field(cm.Author), field(cm.Created), text(cm.Body))
+			fprintf(env.Stdout, "\ncomment\t%s\t%s\n%s\n", field(cm.Author), field(cm.Created), text(cm.Body))
 		}
 	case "ci failed":
 		return ciFailed(ctx, c, env, o.pos[0])
@@ -1024,7 +1028,7 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 	case "issue newer", "issue top":
 		nw, ok := c.(forge.Newer)
 		if !ok {
-			fmt.Fprintln(env.Stderr, "vcs: this host has no issue index list yet")
+			fprintln(env.Stderr, "vcs: this host has no issue index list yet")
 			return ExitUnavailable
 		}
 		if v.Name == "top" {
@@ -1050,7 +1054,7 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 	case "issue timeline":
 		t, ok := c.(forge.Timeliner)
 		if !ok {
-			fmt.Fprintln(env.Stderr, "vcs: this host has no issue timeline yet")
+			fprintln(env.Stderr, "vcs: this host has no issue timeline yet")
 			return ExitUnavailable
 		}
 		evs, err := t.IssueTimeline(ctx, n)
@@ -1067,7 +1071,7 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 	case "pr merge":
 		m, ok := c.(forge.PRMerger)
 		if !ok {
-			fmt.Fprintln(env.Stderr, "vcs: this host has no pr merge yet")
+			fprintln(env.Stderr, "vcs: this host has no pr merge yet")
 			return ExitUnavailable
 		}
 		if err := m.PRMerge(ctx, n, forge.PRMerge{Method: o.flags["method"], DeleteBranch: o.flags["delete-branch"] != ""}); err != nil {
@@ -1077,7 +1081,7 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 	case "pr edit":
 		ed, ok := c.(forge.PREditor)
 		if !ok {
-			fmt.Fprintln(env.Stderr, "vcs: this host has no pr edit yet")
+			fprintln(env.Stderr, "vcs: this host has no pr edit yet")
 			return ExitUnavailable
 		}
 		var in forge.PREdit
@@ -1097,7 +1101,7 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 	case "milestone list", "milestone view", "milestone create":
 		mm, ok := c.(forge.MilestoneManager)
 		if !ok {
-			fmt.Fprintln(env.Stderr, "vcs: this host has no milestone support yet")
+			fprintln(env.Stderr, "vcs: this host has no milestone support yet")
 			return ExitUnavailable
 		}
 		switch v.Name {
@@ -1129,7 +1133,7 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 	case "issue edit":
 		ed, ok := c.(forge.IssueEditor)
 		if !ok {
-			fmt.Fprintln(env.Stderr, "vcs: this host has no issue edit yet")
+			fprintln(env.Stderr, "vcs: this host has no issue edit yet")
 			return ExitUnavailable
 		}
 		if err := ed.IssueEdit(ctx, n, issueEditInput(o)); err != nil {
@@ -1139,7 +1143,7 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 	case "time add", "time list", "time total", "stopwatch list":
 		tt, ok := c.(forge.TimeTracker)
 		if !ok {
-			fmt.Fprintln(env.Stderr, "vcs: this host has no time tracking yet")
+			fprintln(env.Stderr, "vcs: this host has no time tracking yet")
 			return ExitUnavailable
 		}
 		switch v.Noun + " " + v.Name {
@@ -1151,7 +1155,7 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 				return fail(env, err)
 			}
 			if total < 0 {
-				fmt.Fprintln(env.Stderr, "vcs: the time is logged, but the new total could not be read")
+				fprintln(env.Stderr, "vcs: the time is logged, but the new total could not be read")
 				row(env, "ok")
 			} else {
 				row(env, "ok", strconv.FormatInt(total, 10), hms(total))
@@ -1195,17 +1199,17 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 	case "workflow dispatch":
 		wd, ok := c.(forge.WorkflowDispatcher)
 		if !ok {
-			fmt.Fprintln(env.Stderr, "vcs: this host has no workflow dispatch yet")
+			fprintln(env.Stderr, "vcs: this host has no workflow dispatch yet")
 			return ExitUnavailable
 		}
 		if err := wd.WorkflowDispatch(ctx, o.pos[0], o.flags["ref"]); err != nil {
 			return fail(env, err)
 		}
-		fmt.Fprintln(env.Stdout, "ok")
+		fprintln(env.Stdout, "ok")
 	case "protection list":
 		pl, ok := c.(forge.ProtectionLister)
 		if !ok {
-			fmt.Fprintln(env.Stderr, "vcs: this host has no protection list yet")
+			fprintln(env.Stderr, "vcs: this host has no protection list yet")
 			return ExitUnavailable
 		}
 		ps, err := pl.ProtectionList(ctx)
@@ -1225,7 +1229,7 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 	case "secret list", "secret set", "secret delete":
 		sm, ok := c.(forge.SecretManager)
 		if !ok {
-			fmt.Fprintln(env.Stderr, "vcs: this host has no secret verbs yet")
+			fprintln(env.Stderr, "vcs: this host has no secret verbs yet")
 			return ExitUnavailable
 		}
 		switch v.Name {
@@ -1241,17 +1245,17 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 			if err := sm.SecretSet(ctx, o.pos[0], o.flags["value"]); err != nil {
 				return fail(env, err)
 			}
-			fmt.Fprintln(env.Stdout, "ok")
+			fprintln(env.Stdout, "ok")
 		default:
 			if err := sm.SecretDelete(ctx, o.pos[0]); err != nil {
 				return fail(env, err)
 			}
-			fmt.Fprintln(env.Stdout, "ok")
+			fprintln(env.Stdout, "ok")
 		}
 	case "runners list":
 		rl, ok := c.(forge.RunnerLister)
 		if !ok {
-			fmt.Fprintln(env.Stderr, "vcs: this host has no runner list yet")
+			fprintln(env.Stderr, "vcs: this host has no runner list yet")
 			return ExitUnavailable
 		}
 		rs, err := rl.RunnerList(ctx)
@@ -1264,7 +1268,7 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 	case "label list", "label create", "label rename":
 		lm, ok := c.(forge.LabelManager)
 		if !ok {
-			fmt.Fprintln(env.Stderr, "vcs: this host has no label support yet")
+			fprintln(env.Stderr, "vcs: this host has no label support yet")
 			return ExitUnavailable
 		}
 		switch v.Name {
@@ -1323,7 +1327,7 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 		if err != nil {
 			return fail(env, err)
 		}
-		fmt.Fprintln(env.Stdout, "ok")
+		fprintln(env.Stdout, "ok")
 	case "pr create":
 		num, addr, err := c.CreatePR(ctx, forge.NewPR{Title: o.pos[0], Body: o.flags["body"], Head: o.flags["head"], Base: o.flags["base"], Draft: o.flags["draft"] == "true"})
 		if err != nil {
@@ -1339,7 +1343,7 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 	case "comment list", "comment edit", "comment delete":
 		cm, ok := c.(forge.CommentManager)
 		if !ok {
-			fmt.Fprintln(env.Stderr, "vcs: this host has no comment support yet")
+			fprintln(env.Stderr, "vcs: this host has no comment support yet")
 			return ExitUnavailable
 		}
 		switch v.Name {
@@ -1355,17 +1359,17 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 			if err := cm.CommentEdit(ctx, int64(n), o.flags["body"]); err != nil {
 				return fail(env, err)
 			}
-			fmt.Fprintln(env.Stdout, "ok")
+			fprintln(env.Stdout, "ok")
 		case "delete":
 			if err := cm.CommentDelete(ctx, int64(n)); err != nil {
 				return fail(env, err)
 			}
-			fmt.Fprintln(env.Stdout, "ok")
+			fprintln(env.Stdout, "ok")
 		}
 	case "ci log":
 		text, err := c.CILog(ctx, int64(n))
 		if errors.Is(err, forge.ErrNoLog) {
-			fmt.Fprintf(env.Stderr, "vcs: job %d has no log. A wrapper job, which calls a reusable workflow, has none. Run vcs ci jobs on the run. A job marked no-log is a wrapper. Read the log of the called job\n", n)
+			fprintf(env.Stderr, "vcs: job %d has no log. A wrapper job, which calls a reusable workflow, has none. Run vcs ci jobs on the run. A job marked no-log is a wrapper. Read the log of the called job\n", n)
 			return ExitFail
 		}
 		if err != nil {
@@ -1380,7 +1384,7 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 		if tail > 0 && len(lines) > tail {
 			lines = lines[len(lines)-tail:]
 		}
-		fmt.Fprintln(env.Stdout, strings.Join(lines, "\n"))
+		fprintln(env.Stdout, strings.Join(lines, "\n"))
 	}
 	return ExitOK
 }
@@ -1404,7 +1408,7 @@ func sessionVerb(ctx context.Context, v Verb, o opts, env Env) int {
 			host, _, err = forge.ParseRemote(url)
 		}
 		if err != nil {
-			fmt.Fprintf(env.Stderr, "vcs: no home remote. Pass --host. %v\n", err)
+			fprintf(env.Stderr, "vcs: no home remote. Pass --host. %v\n", err)
 			return ExitFail
 		}
 	}
@@ -1425,7 +1429,7 @@ func sessionVerb(ctx context.Context, v Verb, o opts, env Env) int {
 		}
 		if user == "" || pass == "" {
 			if !env.IsTerminal || env.ReadPassword == nil {
-				fmt.Fprintln(env.Stderr, "vcs: give --user, and set VCS_PASSWORD")
+				fprintln(env.Stderr, "vcs: give --user, and set VCS_PASSWORD")
 				return usage(env, v)
 			}
 			var ok bool
@@ -1435,11 +1439,11 @@ func sessionVerb(ctx context.Context, v Verb, o opts, env Env) int {
 		}
 		name, val, err := session.Login(ctx, base, user, pass)
 		if err != nil {
-			fmt.Fprintf(env.Stderr, "vcs: %v\n", err)
+			fprintf(env.Stderr, "vcs: %v\n", err)
 			return ExitFail
 		}
 		if err := session.Save(env.ConfigDir, host, name, val); err != nil {
-			fmt.Fprintf(env.Stderr, "vcs: %v\n", err)
+			fprintf(env.Stderr, "vcs: %v\n", err)
 			return ExitFail
 		}
 	case "import":
@@ -1459,11 +1463,11 @@ func sessionVerb(ctx context.Context, v Verb, o opts, env Env) int {
 			err = session.Check(ctx, base, name, val)
 		}
 		if err != nil {
-			fmt.Fprintf(env.Stderr, "vcs: %v\n", err)
+			fprintf(env.Stderr, "vcs: %v\n", err)
 			return ExitFail
 		}
 		if err := session.Save(env.ConfigDir, host, name, val); err != nil {
-			fmt.Fprintf(env.Stderr, "vcs: %v\n", err)
+			fprintf(env.Stderr, "vcs: %v\n", err)
 			return ExitFail
 		}
 	case "status":
@@ -1472,16 +1476,16 @@ func sessionVerb(ctx context.Context, v Verb, o opts, env Env) int {
 			err = session.Check(ctx, base, name, val)
 		}
 		if err != nil {
-			fmt.Fprintf(env.Stderr, "vcs: no good session for %s. %v\n", host, err)
+			fprintf(env.Stderr, "vcs: no good session for %s. %v\n", host, err)
 			return ExitNoSession
 		}
 	case "logout":
 		if err := session.Remove(env.ConfigDir, host); err != nil {
-			fmt.Fprintf(env.Stderr, "vcs: %v\n", err)
+			fprintf(env.Stderr, "vcs: %v\n", err)
 			return ExitFail
 		}
 	}
-	fmt.Fprintln(env.Stdout, "ok")
+	fprintln(env.Stdout, "ok")
 	return ExitOK
 }
 
@@ -1523,7 +1527,7 @@ func artifactGet(ctx context.Context, c forge.Client, env Env, o opts, runIndex 
 			}
 		}
 		if len(want) == 0 {
-			fmt.Fprintf(env.Stderr, "vcs: run %d has no artifact that can be downloaded\n", id)
+			fprintf(env.Stderr, "vcs: run %d has no artifact that can be downloaded\n", id)
 			return ExitFail
 		}
 	} else {
@@ -1538,11 +1542,11 @@ func artifactGet(ctx context.Context, c forge.Client, env Env, o opts, runIndex 
 			for _, a := range arts {
 				names = append(names, a.Name)
 			}
-			fmt.Fprintf(env.Stderr, "vcs: run %d has no artifact named %q. It has: %s\n", id, name, strings.Join(names, ", "))
+			fprintf(env.Stderr, "vcs: run %d has no artifact named %q. It has: %s\n", id, name, strings.Join(names, ", "))
 			return ExitFail
 		}
 		if want[0].Expired {
-			fmt.Fprintf(env.Stderr, "vcs: artifact %q expired and the server removed it\n", name)
+			fprintf(env.Stderr, "vcs: artifact %q expired and the server removed it\n", name)
 			return ExitFail
 		}
 	}
@@ -1560,7 +1564,7 @@ func artifactGet(ctx context.Context, c forge.Client, env Env, o opts, runIndex 
 		}
 		f, err := os.OpenFile(path, flag, 0o644)
 		if err != nil {
-			fmt.Fprintf(env.Stderr, "vcs: %v\n", err)
+			fprintf(env.Stderr, "vcs: %v\n", err)
 			return ExitFail
 		}
 		n, err := c.CIArtifactGet(ctx, a, f)
@@ -1568,7 +1572,7 @@ func artifactGet(ctx context.Context, c forge.Client, env Env, o opts, runIndex 
 			err = cerr
 		}
 		if err != nil {
-			os.Remove(path) // never leave a half file
+			_ = os.Remove(path) // never leave a half file
 			return fail(env, err)
 		}
 		row(env, path, strconv.FormatInt(n, 10))
@@ -1626,7 +1630,7 @@ func ciFailed(ctx context.Context, c forge.Client, env Env, target string) int {
 	}
 	for _, r := range runs {
 		if !strings.HasPrefix(r.SHA, strings.ToLower(sha)) && !strings.HasPrefix(strings.ToLower(sha), strings.ToLower(r.SHA)) {
-			fmt.Fprintf(env.Stderr, "vcs: run %d belongs to commit %s, not %s\n", r.ID, r.SHA, sha)
+			fprintf(env.Stderr, "vcs: run %d belongs to commit %s, not %s\n", r.ID, r.SHA, sha)
 			return ExitFail
 		}
 		if r.Status != "failure" && r.Status != "error" {
@@ -1678,7 +1682,7 @@ func firstError(log string) string {
 func prStatuses(ctx context.Context, c forge.Client, env Env, o opts) int {
 	l, ok := c.(forge.StatusLister)
 	if !ok {
-		fmt.Fprintln(env.Stderr, "vcs: this host has no pr statuses yet")
+		fprintln(env.Stderr, "vcs: this host has no pr statuses yet")
 		return ExitUnavailable
 	}
 	rows, err := l.CommitStatuses(ctx, o.pos[0])
@@ -1711,7 +1715,7 @@ func prStatuses(ctx context.Context, c forge.Client, env Env, o opts) int {
 // promptLogin asks for what a login still lacks. It says what the login is for, offers a known
 // user name, and reads the password without an echo. It never prints the password.
 func promptLogin(env Env, host, user, pass string) (string, string, bool) {
-	fmt.Fprintf(env.Stderr, "This signs in to the Forgejo web interface of %s.\n"+
+	fprintf(env.Stderr, "This signs in to the Forgejo web interface of %s.\n"+
 		"The token API cannot do some verbs, such as `vcs ci rerun`. They need a web session.\n"+
 		"vcs keeps the session cookie, never the password.\n", host)
 	if user == "" {
@@ -1720,9 +1724,9 @@ func promptLogin(env Env, host, user, pass string) (string, string, bool) {
 			def = env.KnownUser(host)
 		}
 		if def != "" {
-			fmt.Fprintf(env.Stderr, "User name [%s]: ", def)
+			fprintf(env.Stderr, "User name [%s]: ", def)
 		} else {
-			fmt.Fprint(env.Stderr, "User name: ")
+			fprint(env.Stderr, "User name: ")
 		}
 		line, _ := bufio.NewReader(env.Stdin).ReadString('\n')
 		user = strings.TrimSpace(line)
@@ -1730,16 +1734,16 @@ func promptLogin(env Env, host, user, pass string) (string, string, bool) {
 			user = def
 		}
 		if user == "" {
-			fmt.Fprintln(env.Stderr, "vcs: no user name given")
+			fprintln(env.Stderr, "vcs: no user name given")
 			return "", "", false
 		}
 	}
 	if pass == "" {
-		fmt.Fprintf(env.Stderr, "Password for %s: ", user)
+		fprintf(env.Stderr, "Password for %s: ", user)
 		p, err := env.ReadPassword()
-		fmt.Fprintln(env.Stderr)
+		fprintln(env.Stderr)
 		if err != nil || p == "" {
-			fmt.Fprintln(env.Stderr, "vcs: no password given")
+			fprintln(env.Stderr, "vcs: no password given")
 			return "", "", false
 		}
 		pass = p

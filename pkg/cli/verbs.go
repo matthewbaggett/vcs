@@ -992,6 +992,23 @@ var Tree = []Verb{
 		},
 	},
 	{
+		Noun: "doctor", Name: "",
+		Usage:   "vcs doctor [<dir>] [--json] [--ci]",
+		Summary: "Check that a project forces its agents to use vcs. It reads the Claude Code settings of the user, the project, and the local file, merged. It reads mise.toml, hk.pkl, and the git hooks too. The deny list must block gh, fj, tea, and each git write verb. Git reads must stay open. A PreToolUse hook with the matcher Bash must run an executable vcs-guard.sh. No env value or permission rule may bypass a guard. The file mise.toml must pin vcs with rename_exe. The file hk.pkl must have a pre-commit lint step and a pre-push test step. The git hooks must exist in the checkout. The command never edits a file and never calls the network.",
+		Output:  "A header, then one line for each check: `[ok]`, `[warn]`, or `[FIX]` with the step to take. A warning doesn't change the exit code. With --json, an object with ok and a list of checks, each with a name, a status, and a message.",
+		Flags: []Flag{
+			{"--json", "Print the report as JSON."},
+			{"--ci", "Print to standard error. Read no user settings, and expect no installed git hooks, because a CI checkout has neither."},
+		},
+		Exits: []string{"0 every check is ok", "1 at least one check needs a fix", "64 usage error"},
+		Hints: map[string]string{
+			OutOK:          "",
+			OutFail:        "make each change that a `[FIX]` line names, in the file it names, then run vcs doctor again. If the step needs the user, ask the user",
+			OutUsage:       "run vcs doctor from a project root, or give one directory",
+			OutUnavailable: "",
+		},
+	},
+	{
 		Noun: "session", Name: "login",
 		Usage:   "vcs session login [--user <name>]",
 		Summary: "Sign in to the Forgejo web interface and keep the session. Some verbs, such as ci rerun, need it because the token API can't do them. In a terminal it asks for the user name and the password, and hides the password. A script sets VCS_PASSWORD and passes --user. The password never goes in an argument.",

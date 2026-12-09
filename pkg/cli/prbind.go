@@ -3,7 +3,6 @@ package cli
 import (
 	"bytes"
 	"context"
-	"fmt"
 	"io"
 	"strconv"
 	"strings"
@@ -23,7 +22,7 @@ func prBind(ctx context.Context, c forge.Client, env Env, o opts) int {
 		branch := o.flags["branch"]
 		if branch == "" {
 			if env.Exec == nil {
-				fmt.Fprintln(env.Stderr, "vcs: no current branch. Give a number or --branch <name>")
+				fprintln(env.Stderr, "vcs: no current branch. Give a number or --branch <name>")
 				return ExitFail
 			}
 			var out bytes.Buffer
@@ -31,12 +30,12 @@ func prBind(ctx context.Context, c forge.Client, env Env, o opts) int {
 			branch = strings.TrimSpace(out.String())
 		}
 		if branch == "" {
-			fmt.Fprintln(env.Stderr, "vcs: no current branch. Give a number or --branch <name>")
+			fprintln(env.Stderr, "vcs: no current branch. Give a number or --branch <name>")
 			return ExitFail
 		}
 		rd, ok := c.(forge.Reader)
 		if !ok {
-			fmt.Fprintln(env.Stderr, "vcs: this host has no pr list yet")
+			fprintln(env.Stderr, "vcs: this host has no pr list yet")
 			return ExitUnavailable
 		}
 		prs, err := rd.PRList(ctx, forge.ListFilter{State: "open"})
@@ -53,11 +52,11 @@ func prBind(ctx context.Context, c forge.Client, env Env, o opts) int {
 			}
 		}
 		if found == 0 {
-			fmt.Fprintf(env.Stderr, "vcs: no open pull request has the head branch %s\n", branch)
+			fprintf(env.Stderr, "vcs: no open pull request has the head branch %s\n", branch)
 			return ExitFail
 		}
 		if found > 1 {
-			fmt.Fprintf(env.Stderr, "vcs: more than one open pull request has the head branch %s. Took the newest, %d\n", branch, n)
+			fprintf(env.Stderr, "vcs: more than one open pull request has the head branch %s. Took the newest, %d\n", branch, n)
 		}
 	}
 	s, err := c.PRStatus(ctx, n)
@@ -74,13 +73,13 @@ func prBind(ctx context.Context, c forge.Client, env Env, o opts) int {
 	}
 	for _, line := range strings.Split(strings.TrimRight(red.String(), "\n"), "\n") {
 		if line != "" {
-			fmt.Fprintf(env.Stdout, "red\t%s\n", line)
+			fprintf(env.Stdout, "red\t%s\n", line)
 		}
 	}
 	sha := s.HeadSHA
 	if len(sha) > 7 {
 		sha = sha[:7]
 	}
-	fmt.Fprintf(env.Stderr, "vcs: bound pull request %d at %s. To wait on it, run vcs pr watch %d\n", n, sha, n)
+	fprintf(env.Stderr, "vcs: bound pull request %d at %s. To wait on it, run vcs pr watch %d\n", n, sha, n)
 	return ExitOK
 }

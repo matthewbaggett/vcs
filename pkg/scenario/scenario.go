@@ -108,14 +108,14 @@ func NewRig(bin string) (*Rig, error) {
 }
 
 // Close removes the scratch space.
-func (r *Rig) Close() { os.RemoveAll(r.Root) }
+func (r *Rig) Close() { _ = os.RemoveAll(r.Root) }
 
 // Git runs plain git in a directory.
 func (r *Rig) Git(dir string, args ...string) error {
-	cmd := exec.Command("git", append([]string{"-C", dir}, args...)...)
+	cmd := exec.CommandContext(context.Background(), "git", append([]string{"-C", dir}, args...)...)
 	cmd.Env = r.env
 	if out, err := cmd.CombinedOutput(); err != nil {
-		return fmt.Errorf("git %s: %v\n%s", strings.Join(args, " "), err, out)
+		return fmt.Errorf("git %s: %w\n%s", strings.Join(args, " "), err, out)
 	}
 	return nil
 }
@@ -221,10 +221,12 @@ func maskHashes(s string, hashes func() []string) string {
 	})
 }
 
-// commitHashes lists the full hash of each commit in the work repository. It returns an empty,
-// non-nil list when git fails, so the caller asks once.
+// commitHashes lists the full hash of each object in the work repository, a commit that no
+// branch holds any more included. A step can delete a branch, and then its commit is not in
+// `git log --all`, but the output of that step still names it. The list is empty and non-nil
+// when git fails, so the caller asks once.
 func (r *Rig) commitHashes() []string {
-	cmd := exec.Command("git", "-C", r.Work, "log", "--all", "--format=%H")
+	cmd := exec.CommandContext(context.Background(), "git", "-C", r.Work, "cat-file", "--batch-all-objects", "--batch-check=%(objectname)")
 	cmd.Env = r.env
 	out, err := cmd.Output()
 	if err != nil {

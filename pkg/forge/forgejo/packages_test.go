@@ -13,7 +13,7 @@ func TestPackageList(t *testing.T) {
 		if r.URL.Path != "/api/v1/packages/o" || r.URL.Query().Get("type") != "generic" || r.URL.Query().Get("q") != "tool" {
 			t.Errorf("unexpected %s", r.URL)
 		}
-		w.Write([]byte(`[{"type":"generic","name":"tool","version":"1","created_at":"2026-01-01T00:00:00Z"},{"type":"generic","name":"tool-x","version":"2","created_at":"t"},{"type":"npm","name":"tool","version":"3","created_at":"t"}]`))
+		_, _ = w.Write([]byte(`[{"type":"generic","name":"tool","version":"1","created_at":"2026-01-01T00:00:00Z"},{"type":"generic","name":"tool-x","version":"2","created_at":"t"},{"type":"npm","name":"tool","version":"3","created_at":"t"}]`))
 	})
 	ps, err := c.PackageList(context.Background(), "tool")
 	if err != nil || len(ps) != 1 || ps[0].Version != "1" {
@@ -23,12 +23,12 @@ func TestPackageList(t *testing.T) {
 		if r.URL.Query().Has("q") {
 			t.Errorf("an empty name sent q: %s", r.URL)
 		}
-		w.Write([]byte(`[{"type":"generic","name":"a","version":"1"},{"type":"generic","name":"b","version":"1"}]`))
+		_, _ = w.Write([]byte(`[{"type":"generic","name":"a","version":"1"},{"type":"generic","name":"b","version":"1"}]`))
 	})
 	if ps, err := all.PackageList(context.Background(), ""); err != nil || len(ps) != 2 {
 		t.Errorf("all: %+v %v", ps, err)
 	}
-	bad := newServer(t, func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(`{}`)) })
+	bad := newServer(t, func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write([]byte(`{}`)) })
 	if _, err := bad.PackageList(context.Background(), ""); err == nil {
 		t.Errorf("a non-list body gave no error")
 	}

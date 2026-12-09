@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"fmt"
 	"regexp"
 	"strings"
 
@@ -27,7 +26,7 @@ func milestoneCheck(env Env, v Verb, o opts) int {
 			return usage(env, v)
 		}
 		if r := guard.Credit(o.pos[0] + "\n" + d); len(r) > 0 {
-			fmt.Fprintf(env.Stderr, "vcs: guard: %s\n", r[0])
+			fprintf(env.Stderr, "vcs: guard: %s\n", r[0])
 			return ExitLint
 		}
 		if code := lintText(env, o.pos[0]); code != ExitOK {

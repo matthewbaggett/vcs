@@ -56,44 +56,44 @@ func recorded(t *testing.T) (*Client, *rec) {
 		switch {
 		case req.URL.Path == "/repos/o/r/pulls" && req.Method == http.MethodPost:
 			w.WriteHeader(http.StatusCreated)
-			w.Write([]byte(`{"number":7,"html_url":"https://github.com/o/r/pull/7"}`))
+			_, _ = w.Write([]byte(`{"number":7,"html_url":"https://github.com/o/r/pull/7"}`))
 		case req.URL.Path == "/repos/o/r/issues" && req.Method == http.MethodPost:
 			w.WriteHeader(http.StatusCreated)
-			w.Write([]byte(`{"number":8,"html_url":"https://github.com/o/r/issues/8"}`))
+			_, _ = w.Write([]byte(`{"number":8,"html_url":"https://github.com/o/r/issues/8"}`))
 		case strings.HasSuffix(req.URL.Path, "/comments"):
 			w.WriteHeader(http.StatusCreated)
-			w.Write([]byte(`{"id":77,"html_url":"https://github.com/o/r/issues/8#issuecomment-77"}`))
+			_, _ = w.Write([]byte(`{"id":77,"html_url":"https://github.com/o/r/issues/8#issuecomment-77"}`))
 		case req.Method == http.MethodPatch && req.URL.Path == "/repos/o/r/pulls/7":
-			w.Write([]byte(`{}`))
+			_, _ = w.Write([]byte(`{}`))
 		case strings.Contains(req.URL.Path, "/rerun"):
 			w.WriteHeader(http.StatusCreated)
-			w.Write([]byte(`{}`))
+			_, _ = w.Write([]byte(`{}`))
 		case req.URL.Path != "/graphql":
 			http.NotFound(w, req)
 		case strings.Contains(in.Query, "projectsV2("):
-			w.Write(fixture(t, "gql_projects.json"))
+			_, _ = w.Write(fixture(t, "gql_projects.json"))
 		case strings.Contains(in.Query, "projectV2(number"):
-			w.Write([]byte(`{"data":{"repository":{"projectV2":{"id":"PVT_1"}}}}`))
+			_, _ = w.Write([]byte(`{"data":{"repository":{"projectV2":{"id":"PVT_1"}}}}`))
 		case strings.Contains(in.Query, "items(first"):
-			w.Write(fixture(t, "gql_items.json"))
+			_, _ = w.Write(fixture(t, "gql_items.json"))
 		case strings.Contains(in.Query, "ProjectV2SingleSelectField"):
-			w.Write(fixture(t, "gql_field.json"))
+			_, _ = w.Write(fixture(t, "gql_field.json"))
 		case strings.Contains(in.Query, "issueOrPullRequest"):
-			w.Write([]byte(`{"data":{"repository":{"issueOrPullRequest":{"id":"I_` + strings.TrimSpace(jsonNum(in.Vars["n"])) + `"}}}}`))
+			_, _ = w.Write([]byte(`{"data":{"repository":{"issueOrPullRequest":{"id":"I_` + strings.TrimSpace(jsonNum(in.Vars["n"])) + `"}}}}`))
 		case strings.Contains(in.Query, "addProjectV2ItemById"):
-			w.Write([]byte(`{"data":{"addProjectV2ItemById":{"item":{"id":"ITEM_NEW"}}}}`))
+			_, _ = w.Write([]byte(`{"data":{"addProjectV2ItemById":{"item":{"id":"ITEM_NEW"}}}}`))
 		case strings.Contains(in.Query, "updateProjectV2ItemFieldValue"):
-			w.Write([]byte(`{"data":{"updateProjectV2ItemFieldValue":{"projectV2Item":{"id":"x"}}}}`))
+			_, _ = w.Write([]byte(`{"data":{"updateProjectV2ItemFieldValue":{"projectV2Item":{"id":"x"}}}}`))
 		case strings.Contains(in.Query, "pullRequest(number"):
 			if jsonNum(in.Vars["n"]) == "99" {
-				w.Write([]byte(`{"data":{"repository":{"pullRequest":null}}}`))
+				_, _ = w.Write([]byte(`{"data":{"repository":{"pullRequest":null}}}`))
 				return
 			}
-			w.Write([]byte(`{"data":{"repository":{"pullRequest":{"id":"PR_1","isDraft":true}}}}`))
+			_, _ = w.Write([]byte(`{"data":{"repository":{"pullRequest":{"id":"PR_1","isDraft":true}}}}`))
 		case strings.Contains(in.Query, "markPullRequestReadyForReview"):
-			w.Write([]byte(`{"data":{"markPullRequestReadyForReview":{"pullRequest":{"id":"PR_1"}}}}`))
+			_, _ = w.Write([]byte(`{"data":{"markPullRequestReadyForReview":{"pullRequest":{"id":"PR_1"}}}}`))
 		default:
-			w.Write([]byte(`{"errors":[{"type":"NOT_FOUND","message":"no route in the test"}]}`))
+			_, _ = w.Write([]byte(`{"errors":[{"type":"NOT_FOUND","message":"no route in the test"}]}`))
 		}
 	}))
 	t.Cleanup(srv.Close)

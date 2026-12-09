@@ -14,7 +14,7 @@ func TestProtectionList(t *testing.T) {
 		if r.URL.Path != "/api/v1/repos/o/r/branch_protections" {
 			t.Errorf("unexpected %s", r.URL)
 		}
-		w.Write([]byte(`[
+		_, _ = w.Write([]byte(`[
 		 {"rule_name":"main","enable_status_check":true,"status_check_contexts":["CI / a (pull_request)","b"],"required_approvals":1,"enable_push":false,"apply_to_admins":true},
 		 {"branch_name":"old","enable_status_check":false,"status_check_contexts":["x"],"enable_push":true,"enable_push_whitelist":true},
 		 {"rule_name":"rel/*","enable_push":true}]`))
@@ -41,7 +41,7 @@ func TestProtectionListRefused(t *testing.T) {
 			t.Errorf("%d: %v", code, err)
 		}
 	}
-	c := newServer(t, func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(`{}`)) })
+	c := newServer(t, func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write([]byte(`{}`)) })
 	if _, err := c.ProtectionList(context.Background()); err == nil {
 		t.Errorf("a non-list body gave no error")
 	}

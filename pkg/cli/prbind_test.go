@@ -19,7 +19,7 @@ func bindEnv(t *testing.T, c forge.Client, branch string, args ...string) (int, 
 		RemoteURL: func() (string, error) { return "https://git.example/o/r.git", nil },
 		NewClient: func(host, repo string) (forge.Client, error) { return c, nil },
 		Exec: func(_ context.Context, name string, a []string, stdout, _ io.Writer) int {
-			io.WriteString(stdout, branch+"\n")
+			_, _ = io.WriteString(stdout, branch+"\n")
 			return 0
 		},
 	}
@@ -66,8 +66,7 @@ func TestPRBind(t *testing.T) {
 	if code, _, _ := bindEnv(t, c, "b", "pr", "bind"); code != ExitFail {
 		t.Errorf("list fails: %d", code)
 	}
-	c.err = nil
-	c.fake.err = forge.ErrNotFound
+	c.err = forge.ErrNotFound
 	c.prs = nil
 	if code, _, _ := bindEnv(t, c, "", "pr", "bind", "5"); code != ExitFail {
 		t.Errorf("status fails: %d", code)

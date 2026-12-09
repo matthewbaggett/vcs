@@ -53,7 +53,7 @@ func TestHelpNounAndVerbPages(t *testing.T) {
 	if code, out, _ = runHelp(false, "", "help", "ci", "artifact", "get"); code != 0 || !strings.Contains(out, "usage: ") {
 		t.Errorf("three words: %d %q", code, out)
 	}
-	if code, out, _ = runHelp(false, "", "help", "pr", "status"); strings.Contains(out, "web session") {
+	if _, out, _ = runHelp(false, "", "help", "pr", "status"); strings.Contains(out, "web session") {
 		t.Errorf("pr status needs no session: %q", out)
 	}
 	if code, _, errs := runHelp(false, "", "help", "nope"); code != ExitUsage || !strings.Contains(errs, "no noun") {

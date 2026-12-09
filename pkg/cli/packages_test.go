@@ -14,13 +14,13 @@ import (
 
 type pkgFake struct {
 	fake
-	pkgs        []forge.Package
-	uploaded    string
-	data        string
-	linkErr     error
-	uploadErr   error
-	deleted     string
-	linked, did bool
+	pkgs      []forge.Package
+	uploaded  string
+	data      string
+	linkErr   error
+	uploadErr error
+	deleted   string
+	linked    bool
 }
 
 func (f *pkgFake) PackageList(_ context.Context, name string) ([]forge.Package, error) {
@@ -54,13 +54,21 @@ const helloSum = "5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be
 func TestPackage(t *testing.T) {
 	dir := t.TempDir()
 	file := filepath.Join(dir, "tool-1.2.tgz")
-	os.WriteFile(file, []byte("hello\n"), 0o644)
+	if err := os.WriteFile(file, []byte("hello\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	empty := filepath.Join(dir, "empty.tgz")
-	os.WriteFile(empty, nil, 0o644)
+	if err := os.WriteFile(empty, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
 	bad := filepath.Join(dir, "-bad.tgz")
-	os.WriteFile(bad, []byte("x"), 0o644)
+	if err := os.WriteFile(bad, []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	link := filepath.Join(dir, "link.tgz")
-	os.Symlink(file, link)
+	if err := os.Symlink(file, link); err != nil {
+		t.Fatal(err)
+	}
 	now := time.Now().UTC()
 	ts := func(days int) string { return now.Add(-time.Duration(days) * 24 * time.Hour).Format(time.RFC3339) }
 	mk := func() *pkgFake {
@@ -124,7 +132,9 @@ func TestPackage(t *testing.T) {
 		t.Errorf("sum code: %d", code)
 	}
 	big := filepath.Join(dir, "big.bin")
-	os.WriteFile(big, make([]byte, 2*1024*1024), 0o644)
+	if err := os.WriteFile(big, make([]byte, 2*1024*1024), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	if code, _, _ := run(t, mk(), nil, false, "package", "upload", "tool", "2.0", big, "--max-mib", "1"); code != ExitUsage {
 		t.Errorf("big: %d", code)
 	}

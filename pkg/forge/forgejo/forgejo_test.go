@@ -36,9 +36,9 @@ func TestPRStatus(t *testing.T) {
 		auth = r.Header.Get("Authorization")
 		switch r.URL.Path {
 		case "/api/v1/repos/o/r/pulls/12":
-			w.Write(fixture(t, "pr12.json"))
+			_, _ = w.Write(fixture(t, "pr12.json"))
 		case "/api/v1/repos/o/r/commits/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/statuses":
-			w.Write(fixture(t, "statuses.json"))
+			_, _ = w.Write(fixture(t, "statuses.json"))
 		default:
 			http.NotFound(w, r)
 		}
@@ -82,10 +82,10 @@ func TestCIRunsFiltersOnThisSide(t *testing.T) {
 		}
 		atomic.AddInt32(&pages, 1)
 		if r.URL.Query().Get("page") == "1" {
-			w.Write(fixture(t, "runs1.json"))
+			_, _ = w.Write(fixture(t, "runs1.json"))
 			return
 		}
-		w.Write([]byte(`{"workflow_runs":[]}`))
+		_, _ = w.Write([]byte(`{"workflow_runs":[]}`))
 	})
 	all, err := c.CIRuns(context.Background(), forge.RunFilter{Limit: 20})
 	if err != nil || len(all) != 3 || all[0].ID != 103 {
@@ -111,7 +111,7 @@ func TestCIRunsFiltersOnThisSide(t *testing.T) {
 
 func TestCIJobsBothShapes(t *testing.T) {
 	for name, wantFirst := range map[string]int64{"jobs_array.json": 501, "jobs_wrapped.json": 601} {
-		c := newServer(t, func(w http.ResponseWriter, r *http.Request) { w.Write(fixture(t, name)) })
+		c := newServer(t, func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write(fixture(t, name)) })
 		jobs, err := c.CIJobs(context.Background(), 7)
 		if err != nil || len(jobs) == 0 || jobs[0].ID != wantFirst {
 			t.Fatalf("%s: %+v, %v", name, jobs, err)
@@ -129,7 +129,7 @@ func TestCILogRetriesOn504(t *testing.T) {
 			http.Error(w, "busy", http.StatusGatewayTimeout)
 			return
 		}
-		w.Write(fixture(t, "log.txt"))
+		_, _ = w.Write(fixture(t, "log.txt"))
 	})
 	text, err := c.CILog(context.Background(), 501)
 	if err != nil || !strings.Contains(text, "TestX") || n != 3 {
@@ -163,7 +163,7 @@ func TestBasicAuthFallback(t *testing.T) {
 	var user, pass string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		user, pass, _ = r.BasicAuth()
-		w.Write([]byte(`{"workflow_runs":[]}`))
+		_, _ = w.Write([]byte(`{"workflow_runs":[]}`))
 	}))
 	defer srv.Close()
 	c := New(Config{BaseURL: srv.URL, Repo: "o/r", Login: "me", Password: "pw"})
@@ -178,7 +178,7 @@ func TestCommitTime(t *testing.T) {
 			http.NotFound(w, r)
 			return
 		}
-		w.Write([]byte(`{"commit":{"committer":{"date":"2026-10-17T12:00:00+02:00"}}}`))
+		_, _ = w.Write([]byte(`{"commit":{"committer":{"date":"2026-10-17T12:00:00+02:00"}}}`))
 	})
 	got, err := c.CommitTime(context.Background(), "abc")
 	if err != nil || got != "2026-10-17T10:00:00Z" {
@@ -196,12 +196,12 @@ func TestPRWatch(t *testing.T) {
 	c := newServer(t, func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/api/v1/repos/o/r/pulls/7":
-			w.Write([]byte(`{"state":"open","merged":false,"head":{"sha":"abc1234def"},"base":{"ref":"main"}}`))
+			_, _ = w.Write([]byte(`{"state":"open","merged":false,"head":{"sha":"abc1234def"},"base":{"ref":"main"}}`))
 		case "/api/v1/repos/o/r/pulls/8":
-			w.Write([]byte(`{"state":"closed","merged":true,"head":{"sha":"abc1234def"},"base":{"ref":"main"}}`))
+			_, _ = w.Write([]byte(`{"state":"closed","merged":true,"head":{"sha":"abc1234def"},"base":{"ref":"main"}}`))
 		case "/api/v1/repos/o/r/commits/abc1234def/statuses":
 			if r.URL.Query().Get("page") == "2" {
-				w.Write([]byte(page(`[{"id":9,"context":"CI / z (pull_request)","status":"failure","target_url":"/run/9"}]`)))
+				_, _ = w.Write([]byte(page(`[{"id":9,"context":"CI / z (pull_request)","status":"failure","target_url":"/run/9"}]`)))
 				return
 			}
 			// 50 rows, so that the driver asks for page 2. The newest row of CI / a wins.
@@ -211,14 +211,14 @@ func TestPRWatch(t *testing.T) {
 			for i := 3; i <= 50; i++ {
 				rows = append(rows, `{"id":`+strings.Repeat("1", 1)+`00`+string(rune('0'+i%10))+`,"context":"CI / p`+string(rune('a'+i%26))+string(rune('a'+i/26))+` (pull_request)","status":"success","target_url":""}`)
 			}
-			w.Write([]byte("[" + strings.Join(rows, ",") + "]"))
+			_, _ = w.Write([]byte("[" + strings.Join(rows, ",") + "]"))
 		case "/api/v1/repos/o/r/branch_protections/main":
 			rule++
 			if rule > 1 {
 				http.Error(w, "no", http.StatusForbidden)
 				return
 			}
-			w.Write([]byte(protection))
+			_, _ = w.Write([]byte(protection))
 		default:
 			http.NotFound(w, r)
 		}
@@ -265,10 +265,10 @@ func TestCommitStatuses(t *testing.T) {
 			return
 		}
 		if r.URL.Query().Get("page") != "1" {
-			w.Write([]byte("[]"))
+			_, _ = w.Write([]byte("[]"))
 			return
 		}
-		w.Write([]byte(`[{"id":9,"context":"ci / test","status":"success","target_url":"/o/r/actions/runs/1","description":"ok"},
+		_, _ = w.Write([]byte(`[{"id":9,"context":"ci / test","status":"success","target_url":"/o/r/actions/runs/1","description":"ok"},
  {"id":7,"context":"ci / lint","status":"failure","target_url":"https://x/y","description":""}]`))
 	})
 	rows, err := c.CommitStatuses(context.Background(), "abc")
@@ -293,10 +293,10 @@ func TestIssueTimeline(t *testing.T) {
 			return
 		}
 		if r.URL.Query().Get("page") != "1" {
-			w.Write([]byte("[]"))
+			_, _ = w.Write([]byte("[]"))
 			return
 		}
-		w.Write([]byte(`[
+		_, _ = w.Write([]byte(`[
  {"id":4,"created_at":"2026-01-02T00:00:00Z","type":"pull_push","body":"{\"is_force_push\":true,\"commit_ids\":[\"aaa\",\"bbb\"]}","user":{"login":"u"}},
  {"id":3,"created_at":"2026-01-01T00:00:00Z","type":"change_title","old_title":"a","new_title":"b","user":{"login":"u"}},
  {"id":2,"created_at":"2026-01-01T00:00:00Z","type":"label","body":"1","label":{"name":"x"},"user":{"login":"u"}},
@@ -328,14 +328,14 @@ func TestIssuesNewer(t *testing.T) {
 		}
 		q := r.URL.Query()
 		if q.Get("limit") == "1" {
-			w.Write([]byte(`[{"number":9}]`))
+			_, _ = w.Write([]byte(`[{"number":9}]`))
 			return
 		}
 		if q.Get("page") != "1" {
-			w.Write([]byte("[]"))
+			_, _ = w.Write([]byte("[]"))
 			return
 		}
-		w.Write([]byte(`[{"number":9,"title":"pr nine","user":{"login":"a"},"pull_request":{}},
+		_, _ = w.Write([]byte(`[{"number":9,"title":"pr nine","user":{"login":"a"},"pull_request":{}},
  {"number":8,"title":"eight","user":{"login":"b"}},
  {"number":5,"title":"old","user":{"login":"c"}}]`))
 	})

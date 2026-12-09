@@ -1,6 +1,7 @@
 package session
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -44,7 +45,7 @@ func TestTheJSONSessionBeatsTheJar(t *testing.T) {
 // No JSON session, no jar, or a jar with no known cookie gives ErrNoSession.
 func TestNoJarGivesNoSession(t *testing.T) {
 	t.Setenv("FORGEJO_SESSION_JAR", filepath.Join(t.TempDir(), "absent.jar"))
-	if _, _, err := Load(t.TempDir(), "git.example"); err != ErrNoSession {
+	if _, _, err := Load(t.TempDir(), "git.example"); !errors.Is(err, ErrNoSession) {
 		t.Errorf("absent jar: %v", err)
 	}
 	p := filepath.Join(t.TempDir(), "other.jar")
@@ -52,7 +53,7 @@ func TestNoJarGivesNoSession(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("FORGEJO_SESSION_JAR", p)
-	if _, _, err := Load(t.TempDir(), "git.example"); err != ErrNoSession {
+	if _, _, err := Load(t.TempDir(), "git.example"); !errors.Is(err, ErrNoSession) {
 		t.Errorf("jar with no known cookie: %v", err)
 	}
 }

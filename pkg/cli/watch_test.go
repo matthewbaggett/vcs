@@ -3,6 +3,7 @@ package cli
 import (
 	"bytes"
 	"context"
+	"errors"
 	"io"
 	"os"
 	"os/exec"
@@ -58,7 +59,9 @@ func watchRepo(t *testing.T, conflict bool) string {
 	root := t.TempDir()
 	origin := filepath.Join(root, "origin")
 	gitIn(t, root, "init", "-q", "-b", "main", origin)
-	os.WriteFile(filepath.Join(origin, "file.txt"), []byte("base\n"), 0o644)
+	if err := os.WriteFile(filepath.Join(origin, "file.txt"), []byte("base\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	gitIn(t, origin, "add", "file.txt")
 	gitIn(t, origin, "commit", "-qm", "base")
 	gitIn(t, origin, "switch", "-qc", "topic")
@@ -66,13 +69,17 @@ func watchRepo(t *testing.T, conflict bool) string {
 	if conflict {
 		name = "file.txt"
 	}
-	os.WriteFile(filepath.Join(origin, name), []byte("topic\n"), 0o644)
+	if err := os.WriteFile(filepath.Join(origin, name), []byte("topic\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	gitIn(t, origin, "add", "-A")
 	gitIn(t, origin, "commit", "-qm", "topic")
 	gitIn(t, origin, "update-ref", "refs/pull/7/head", "topic")
 	gitIn(t, origin, "switch", "-q", "main")
 	if conflict {
-		os.WriteFile(filepath.Join(origin, "file.txt"), []byte("main\n"), 0o644)
+		if err := os.WriteFile(filepath.Join(origin, "file.txt"), []byte("main\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
 		gitIn(t, origin, "commit", "-qam", "main")
 	}
 	clone := filepath.Join(root, "repo")
@@ -85,7 +92,8 @@ func realExec(ctx context.Context, name string, args []string, stdout, stderr io
 	cmd := exec.CommandContext(ctx, name, args...)
 	cmd.Stdout, cmd.Stderr = stdout, stderr
 	if err := cmd.Run(); err != nil {
-		if ee, ok := err.(*exec.ExitError); ok {
+		var ee *exec.ExitError
+		if errors.As(err, &ee) {
 			return ee.ExitCode()
 		}
 		return 1
@@ -298,7 +306,9 @@ func TestWatchPidFile(t *testing.T) {
 	}
 
 	// A stale file, left by a killed watcher: --status says none, and a new watch replaces the file.
-	os.WriteFile(pidPath, []byte("999999\n"), 0o644)
+	if err := os.WriteFile(pidPath, []byte("999999\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	code, out, _, _ := wrun(t, g, "--status")
 	if code != ExitFail || out != "not watching #7\n" {
 		t.Fatalf("dead pid: code=%d out=%q", code, out)
@@ -312,7 +322,9 @@ func TestWatchPidFile(t *testing.T) {
 
 	// A live pid: --status says watching, and a second watcher refuses with exit 5.
 	live := os.Getpid()
-	os.WriteFile(pidPath, []byte(strconv.Itoa(live)+"\n"), 0o644)
+	if err := os.WriteFile(pidPath, []byte(strconv.Itoa(live)+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	code, out, _, _ = wrun(t, g, "--status")
 	if code != ExitOK || out != "watching #7 pid="+strconv.Itoa(live)+"\n" {
 		t.Fatalf("live pid: code=%d out=%q", code, out)

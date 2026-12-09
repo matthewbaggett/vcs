@@ -13,13 +13,13 @@ func TestSecretList(t *testing.T) {
 		if r.URL.Path != "/api/v1/repos/o/r/actions/secrets" {
 			t.Errorf("unexpected %s", r.URL)
 		}
-		w.Write([]byte(`[{"name":"B","created_at":"t2"},{"name":"A","created_at":"t1"}]`))
+		_, _ = w.Write([]byte(`[{"name":"B","created_at":"t2"},{"name":"A","created_at":"t1"}]`))
 	})
 	ss, err := c.SecretList(context.Background())
 	if err != nil || len(ss) != 2 || ss[0].Name != "A" || ss[1].Created != "t2" {
 		t.Fatalf("secrets: %+v %v", ss, err)
 	}
-	bad := newServer(t, func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(`{}`)) })
+	bad := newServer(t, func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write([]byte(`{}`)) })
 	if _, err := bad.SecretList(context.Background()); err == nil {
 		t.Errorf("a non-list body gave no error")
 	}

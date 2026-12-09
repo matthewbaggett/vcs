@@ -55,7 +55,7 @@ func (s *gitSim) exec(_ context.Context, name string, args []string, stdout, _ i
 	switch {
 	case line == "git status --porcelain --untracked-files=no":
 		if s.dirty {
-			io.WriteString(stdout, " M file\n")
+			_, _ = io.WriteString(stdout, " M file\n")
 		}
 		return 0
 	case line == "git rev-parse --verify --quiet MERGE_HEAD":
@@ -64,28 +64,28 @@ func (s *gitSim) exec(_ context.Context, name string, args []string, stdout, _ i
 		}
 		return 1
 	case line == "git rev-parse --verify --quiet HEAD":
-		io.WriteString(stdout, "abc123\n")
+		_, _ = io.WriteString(stdout, "abc123\n")
 		return 0
 	case line == "git symbolic-ref --quiet --short HEAD":
 		if s.branch == "" {
 			return 1
 		}
-		io.WriteString(stdout, s.branch+"\n")
+		_, _ = io.WriteString(stdout, s.branch+"\n")
 		return 0
 	case line == "git rev-parse --show-toplevel":
-		io.WriteString(stdout, s.top+"\n")
+		_, _ = io.WriteString(stdout, s.top+"\n")
 		return 0
 	case strings.HasPrefix(line, "git rev-parse --abbrev-ref"):
 		if s.upstream == "" {
 			return 128
 		}
-		io.WriteString(stdout, s.upstream+"\n")
+		_, _ = io.WriteString(stdout, s.upstream+"\n")
 		return 0
 	case line == "git remote get-url origin":
 		if s.remote == "" {
 			return 1
 		}
-		io.WriteString(stdout, s.remote+"\n")
+		_, _ = io.WriteString(stdout, s.remote+"\n")
 		return 0
 	case line == "git symbolic-ref --quiet --short refs/remotes/origin/HEAD":
 		return 1
@@ -93,13 +93,13 @@ func (s *gitSim) exec(_ context.Context, name string, args []string, stdout, _ i
 		return 0
 	case strings.HasPrefix(line, "git show-ref --verify --quiet "):
 		ref := strings.TrimPrefix(line, "git show-ref --verify --quiet ")
-		switch {
-		case ref == "refs/remotes/origin/main":
+		switch ref {
+		case "refs/remotes/origin/main":
 			if s.hasMain {
 				return 0
 			}
 			return 1
-		case ref == "refs/remotes/origin/"+s.branch:
+		case "refs/remotes/origin/" + s.branch:
 			if s.held {
 				return 0
 			}
@@ -164,7 +164,9 @@ func TestGitCommit(t *testing.T) {
 	}
 	// A message from a file, and an amend with no message at all.
 	f := filepath.Join(t.TempDir(), "msg")
-	os.WriteFile(f, []byte("Fine message\n\n🤖 Generated with Claude\n"), 0o644)
+	if err := os.WriteFile(f, []byte("Fine message\n\n🤖 Generated with Claude\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	s = &gitSim{branch: "feature/x", top: t.TempDir()}
 	if code, _, _ := gitRun(t, s, "commit", "-F", f); code != ExitLint {
 		t.Errorf("file credit: %d", code)
@@ -182,10 +184,18 @@ func TestGitCommit(t *testing.T) {
 
 func TestGitProjectChecks(t *testing.T) {
 	top := t.TempDir()
-	os.MkdirAll(filepath.Join(top, ".claude", "agent-standards", "hooks"), 0o755)
-	os.MkdirAll(filepath.Join(top, "scripts"), 0o755)
-	os.WriteFile(filepath.Join(top, ".claude", "agent-standards", "hooks", "check-wiring.sh"), []byte("#!/bin/sh\n"), 0o644)
-	os.WriteFile(filepath.Join(top, "scripts", "vcs-checks.sh"), []byte("#!/bin/sh\n"), 0o755)
+	if err := os.MkdirAll(filepath.Join(top, ".claude", "agent-standards", "hooks"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(top, "scripts"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(top, ".claude", "agent-standards", "hooks", "check-wiring.sh"), []byte("#!/bin/sh\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(top, "scripts", "vcs-checks.sh"), []byte("#!/bin/sh\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
 	var ran []string
 	var failOn string
 	var out, errb bytes.Buffer
@@ -410,15 +420,23 @@ func TestGitBranchRenameRemote(t *testing.T) {
 func scriptSim(t *testing.T, scripts map[string][]int) *gitSim {
 	t.Helper()
 	top := t.TempDir()
-	os.MkdirAll(filepath.Join(top, ".claude"), 0o755)
-	os.MkdirAll(filepath.Join(top, "scripts"), 0o755)
+	if err := os.MkdirAll(filepath.Join(top, ".claude"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(top, "scripts"), 0o755); err != nil {
+		t.Fatal(err)
+	}
 	for name := range scripts {
 		dir := "scripts"
 		if name == "check-wiring.sh" {
 			dir = filepath.Join(".claude", "agent-standards", "hooks")
-			os.MkdirAll(filepath.Join(top, dir), 0o755)
+			if err := os.MkdirAll(filepath.Join(top, dir), 0o755); err != nil {
+				t.Fatal(err)
+			}
 		}
-		os.WriteFile(filepath.Join(top, dir, name), []byte("#!/bin/sh\n"), 0o755)
+		if err := os.WriteFile(filepath.Join(top, dir, name), []byte("#!/bin/sh\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
 	}
 	return &gitSim{branch: "feature/x", top: top, scripts: scripts}
 }
@@ -555,17 +573,29 @@ func TestGitWiringLookup(t *testing.T) {
 	}
 	// The agent-standards checkout holds the check in hooks/, and has no submodule.
 	top := t.TempDir()
-	os.MkdirAll(filepath.Join(top, "hooks"), 0o755)
-	os.MkdirAll(filepath.Join(top, "bin"), 0o755)
-	os.WriteFile(filepath.Join(top, "hooks", "check-wiring.sh"), []byte("#!/bin/sh\n"), 0o644)
-	os.WriteFile(filepath.Join(top, "bin", "install.sh"), []byte("#!/bin/sh\n"), 0o644)
+	if err := os.MkdirAll(filepath.Join(top, "hooks"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(top, "bin"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(top, "hooks", "check-wiring.sh"), []byte("#!/bin/sh\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(top, "bin", "install.sh"), []byte("#!/bin/sh\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	if got := wiringScript(top); got != filepath.Join(top, "hooks", "check-wiring.sh") {
 		t.Errorf("hooks lookup: %q", got)
 	}
 	// A script in .claude/ alone is not the wiring check.
 	top = t.TempDir()
-	os.MkdirAll(filepath.Join(top, ".claude"), 0o755)
-	os.WriteFile(filepath.Join(top, ".claude", "check-wiring.sh"), []byte("#!/bin/sh\n"), 0o755)
+	if err := os.MkdirAll(filepath.Join(top, ".claude"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(top, ".claude", "check-wiring.sh"), []byte("#!/bin/sh\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
 	if got := wiringScript(top); got != "" {
 		t.Errorf("project script: %q", got)
 	}

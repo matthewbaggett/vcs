@@ -4,6 +4,7 @@ package forgejo
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -61,7 +62,7 @@ func (c *Client) get(ctx context.Context, path string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
 		return nil, err
@@ -509,19 +510,11 @@ func (c *Client) CILog(ctx context.Context, jobID int64) (string, error) {
 		}
 		last = err
 		var fe *forge.Error
-		if asErr(err, &fe) && strings.Contains(fe.Body, "file does not exist") {
+		if errors.As(err, &fe) && strings.Contains(fe.Body, "file does not exist") {
 			return "", forge.ErrNoLog
 		}
 	}
 	return "", last
-}
-
-func asErr(err error, target **forge.Error) bool {
-	e, ok := err.(*forge.Error)
-	if ok {
-		*target = e
-	}
-	return ok
 }
 
 type commitJSON struct {

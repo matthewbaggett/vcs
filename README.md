@@ -169,13 +169,45 @@ mode, so a rule here never replaces the hook.
 
 Bare `git` writes stay denied. That covers `commit`, `push`, `merge`, `rebase`, and each
 `branch`, `switch`, and `checkout` form that makes or changes a branch. The same list denies `gh`,
-every force-push, and `--no-verify`. Use `vcs git commit` and `vcs git push` instead.
+`fj`, `tea`, every force-push, and `--no-verify`. Use `vcs git commit` and `vcs git push` instead.
+Run `vcs doctor` to check the rules. See [Check the agent rules](#check-the-agent-rules).
 
 Keep out of the `allow` list: `rm`, `curl`, `docker`, `sudo`, `chmod`, `find`, `sed -i`, and any
 `git` write. Each one can change or delete data outside the project, or skip a check. A session
 asks for them one at a time.
 
 Put a rule that only suits one machine in `.claude/settings.local.json`. That file isn't shared.
+
+## Check the agent rules
+
+`vcs doctor` checks that a project forces its agents to use `vcs`. Run it from the project root.
+It reads the Claude Code settings of the user (`~/.claude/settings.json`), the project
+(`.claude/settings.json`), and the local file (`.claude/settings.local.json`), merged. It reads
+`mise.toml`, `hk.pkl`, and the git hooks too. It never edits a file, and it never calls the
+network. A `[FIX]` line says which edit to make.
+
+| Check | What must hold |
+|---|---|
+| `deny-gh`, `deny-fj`, `deny-tea` | `permissions.deny` blocks the tool, in the forms `Bash(<tool>)` and `Bash(<tool> *)`. `vcs` covers every read of the tool |
+| `deny-git-writes` | `permissions.deny` blocks `commit`, `push`, `merge`, `rebase`, each `branch` flag that deletes, moves, copies, or sets an upstream, `switch -c`, `checkout -b`, `--force`, and `--no-verify` |
+| `git-reads-open` | No deny rule blocks `status`, `log`, `diff`, `show`, or `fetch` |
+| `guard-hook-registered`, `guard-hook-file` | A `PreToolUse` hook with the matcher `Bash` runs `vcs-guard.sh`. The file exists and is executable |
+| `no-bypass` | No `env` value turns a guard off, such as `AGENT_STANDARDS_BARE_GIT=allow`, and `disableAllHooks` isn't set |
+| `no-allow-conflict` | No `permissions.allow` rule matches a command that the deny list blocks |
+| `mise-pin` | `mise.toml` pins `"github:matthewbaggett/vcs"` with `rename_exe = "vcs"`. A pin below the version of this binary is a warning |
+| `hk-pre-commit`, `hk-pre-push` | `hk.pkl` has a `pre-commit` hook with a lint step, and a `pre-push` hook with a test step. A step in a comment doesn't count |
+| `git-hooks-path`, `git-hooks-installed` | `core.hooksPath` is unset, or its hooks run `hk`. `pre-commit` and `pre-push` exist in the hooks directory of the checkout |
+
+```bash
+vcs doctor                # one line for each check. Exit 1 when any check needs a fix
+vcs doctor --json         # the same report as JSON
+vcs doctor --ci           # print on stderr. Skip the user settings and the installed hooks
+vcs doctor ../other-repo  # check another project
+```
+
+`vcs git commit` runs the settings checks as one more named check, `doctor`. A `[FIX]` in
+those checks stops the commit. A project with no `.claude/settings.json` skips the check. See
+the [`vcs doctor` page](docs/Commands/doctor.md).
 
 ## Contributing
 

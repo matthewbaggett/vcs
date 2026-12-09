@@ -14,14 +14,14 @@ func TestCommentManager(t *testing.T) {
 		b, _ := io.ReadAll(r.Body)
 		sent = append(sent, r.Method+" "+r.URL.Path+" "+string(b))
 		if r.Method == http.MethodGet {
-			w.Write([]byte(`[{"id":501,"user":{"login":"maria"},"created_at":"c1","updated_at":"u1","body":"Hi"}]`))
+			_, _ = w.Write([]byte(`[{"id":501,"user":{"login":"maria"},"created_at":"c1","updated_at":"u1","body":"Hi"}]`))
 			return
 		}
 		if r.Method == http.MethodDelete {
 			w.WriteHeader(http.StatusNoContent)
 			return
 		}
-		w.Write([]byte(`{}`))
+		_, _ = w.Write([]byte(`{}`))
 	})
 	ctx := context.Background()
 	rows, err := c.CommentList(ctx, 14)

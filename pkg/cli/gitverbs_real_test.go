@@ -60,7 +60,7 @@ type bareRenamer struct {
 func (b *bareRenamer) BranchRename(_ context.Context, old, name string) error {
 	*b.log = append(*b.log, old+" "+name)
 	if out, err := exec.Command("git", "-C", b.bare, "branch", "-m", old, name).CombinedOutput(); err != nil {
-		return fmt.Errorf("%v: %s", err, out)
+		return fmt.Errorf("%w: %s", err, out)
 	}
 	return nil
 }
@@ -83,7 +83,9 @@ func newRig(t *testing.T) *rig {
 	}
 	for _, k := range []string{"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX", "GIT_COMMON_DIR"} {
 		t.Setenv(k, "")
-		os.Unsetenv(k)
+		if err := os.Unsetenv(k); err != nil {
+			t.Fatal(err)
+		}
 	}
 	for k, v := range map[string]string{
 		"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.com",
@@ -130,8 +132,12 @@ func (r *rig) appendTo(path, text string) {
 	if err != nil {
 		r.t.Fatal(err)
 	}
-	defer f.Close()
-	f.WriteString(text)
+	if _, err := f.WriteString(text); err != nil {
+		r.t.Fatal(err)
+	}
+	if err := f.Close(); err != nil {
+		r.t.Fatal(err)
+	}
 }
 
 // commitRaw makes a commit with no hooks, for the set-up of a case.
@@ -189,7 +195,7 @@ func (r *rig) run(dir string, args ...string) {
 				if errors.As(err, &ee) {
 					return ee.ExitCode()
 				}
-				fmt.Fprintf(stderr, "vcs: %v\n", err)
+				fprintf(stderr, "vcs: %v\n", err)
 				return 1
 			}
 			return 0
@@ -259,7 +265,9 @@ func TestGitVerbsMatchScripts(t *testing.T) {
 	// --- the host ------------------------------------------------------------
 	hostOf := func(url string) string {
 		d := filepath.Join(r.tmp, "h")
-		os.RemoveAll(d)
+		if err := os.RemoveAll(d); err != nil {
+			t.Fatal(err)
+		}
 		r.git(r.tmp, "init", "-q", "-b", "main", d)
 		r.git(d, "remote", "add", "origin", url)
 		g := gitRunner{ctx: context.Background(), dir: d, env: Env{Exec: func(ctx context.Context, name string, args []string, stdout, stderr io.Writer) int {
@@ -406,7 +414,9 @@ func TestGitVerbsMatchScripts(t *testing.T) {
 	r.wantOut("commit with broken wiring names the installer", "bin/install.sh")
 	r.wantOut("commit with broken wiring names the check", "hooks/check-wiring.sh --ci")
 	r.check("commit with broken wiring: no commit happened", r.head(GH) == before, "a commit happened")
-	os.Remove(filepath.Join(GH, "WIRING_BAD"))
+	if err := os.Remove(filepath.Join(GH, "WIRING_BAD")); err != nil {
+		t.Fatal(err)
+	}
 	r.write(filepath.Join(GH, "scripts", "vcs-checks.sh"), "#!/usr/bin/env bash\necho \"project check $1 runs\"\n[ -f \"$PWD/PROJECT_BAD\" ] && { echo \"project finding\"; exit 1; }\nexit 0\n", 0o755)
 	r.write(filepath.Join(GH, "PROJECT_BAD"), "", 0o644)
 	r.run(GH, "commit", "-m", "Add a line")
@@ -414,7 +424,9 @@ func TestGitVerbsMatchScripts(t *testing.T) {
 	r.wantOut("commit with a failing project check", "project finding")
 	r.wantOut("commit with a failing project check names the re-run", "./scripts/vcs-checks.sh commit")
 	r.check("commit with a failing project check: no commit happened", r.head(GH) == before, "a commit happened")
-	os.Remove(filepath.Join(GH, "PROJECT_BAD"))
+	if err := os.Remove(filepath.Join(GH, "PROJECT_BAD")); err != nil {
+		t.Fatal(err)
+	}
 	r.run(GH, "commit", "-m", "Add a line")
 	r.wantRC("commit ok", 0)
 	r.wantOut("commit ok", "check project: ok")
@@ -462,7 +474,9 @@ func TestGitVerbsMatchScripts(t *testing.T) {
 	r.write(filepath.Join(GH, "WIRING_BAD"), "", 0o644)
 	r.run(GH, "push")
 	r.wantRC("push with broken wiring", 1)
-	os.Remove(filepath.Join(GH, "WIRING_BAD"))
+	if err := os.Remove(filepath.Join(GH, "WIRING_BAD")); err != nil {
+		t.Fatal(err)
+	}
 	r.run(GH, "push")
 	r.wantRC("push on github", 0)
 	r.wantOut("push on github", "host=github")
@@ -532,7 +546,9 @@ func TestGitVerbsMatchScripts(t *testing.T) {
 	r.write(filepath.Join(FG, "WIRING_BAD"), "", 0o644)
 	r.run(FG, "merge", "--abort")
 	r.wantRC("merge --abort skips the checks", 0)
-	os.Remove(filepath.Join(FG, "WIRING_BAD"))
+	if err := os.Remove(filepath.Join(FG, "WIRING_BAD")); err != nil {
+		t.Fatal(err)
+	}
 
 	// The wiring check fails because the branch lacks links that main has gained. The merge of main
 	// is the fix, so the verb runs it, then checks the wiring on the result.
@@ -611,7 +627,9 @@ func TestGitVerbsMatchScripts(t *testing.T) {
 	r.wantOut("merge with a conflict and a failing wiring", "CONFLICT")
 	r.write(filepath.Join(HC, "clash.txt"), "both\n", 0o644)
 	r.git(HC, "add", "clash.txt")
-	os.Remove(filepath.Join(HC, "links", "b"))
+	if err := os.Remove(filepath.Join(HC, "links", "b")); err != nil {
+		t.Fatal(err)
+	}
 	r.run(HC, "merge", "--continue")
 	r.wantRC("--continue refuses a failing wiring", 1)
 	r.wantOut("--continue refuses a failing wiring", "links/b is missing")

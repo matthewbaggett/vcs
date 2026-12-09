@@ -94,7 +94,7 @@ func Check(ctx context.Context, baseURL, name, value string) error {
 	if err != nil {
 		return err
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("%w: the server did not accept the cookie %s (HTTP %d)", ErrNoSession, name, resp.StatusCode)
 	}
@@ -138,7 +138,7 @@ func Login(ctx context.Context, baseURL, user, password string) (string, string,
 	if err != nil {
 		return "", "", err
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 	loc := resp.Header.Get("Location")
 	var set []*http.Cookie
 	var names []string
