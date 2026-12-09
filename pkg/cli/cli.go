@@ -141,12 +141,13 @@ func Run(ctx context.Context, args []string, env Env) int {
 		fprintf(env.Stderr, "vcs: %v\n", err)
 		return ExitUsage
 	}
-	if len(o.pos) < 2 && (len(o.pos) != 1 || o.pos[0] != "attach") {
+	noVerb := len(o.pos) > 0 && (o.pos[0] == "attach" || o.pos[0] == "doctor")
+	if len(o.pos) < 2 && (len(o.pos) != 1 || !noVerb) {
 		fprintln(env.Stderr, "usage: vcs <noun> <verb> [args]. Run: vcs help")
 		return ExitUsage
 	}
 	noun, name, rest := o.pos[0], "", o.pos[1:]
-	if noun != "attach" { // attach is a noun with no verb
+	if !noVerb { // attach and doctor are nouns with no verb
 		name, rest = o.pos[1], o.pos[2:]
 	}
 	if noun == "ci" && name == "artifact" && len(rest) > 0 && rest[0] == "get" {
@@ -196,7 +197,7 @@ func hint(v Verb, code int, o opts, env Env) {
 var valued = map[string]bool{"user": true, "title": true, "repo": true, "host": true, "caller": true, "branch": true, "sha": true, "status": true, "limit": true, "tail": true, "o": true, "interval": true, "timeout": true, "body": true, "body-file": true, "head": true, "base": true, "state": true, "label": true, "milestone": true, "method": true, "due": true, "desc": true, "add-label": true, "rm-label": true, "live": true, "query": true, "trace": true, "remote": true, "kind": true, "value-file": true, "from-env": true, "ref": true, "stale-days": true, "max-mib": true, "sha256": true, "pr": true, "author": true}
 
 // boolean flags take no value.
-var boolean = map[string]bool{"failed": true, "comment": true, "all": true, "draft": true, "ci": true, "delete-branch": true, "mine": true, "check": true, "dry-run": true, "write": true, "pushed": true, "latest": true, "description": true, "allow-newest": true, "all-authors": true, "new": true, "include-self": true}
+var boolean = map[string]bool{"failed": true, "comment": true, "all": true, "draft": true, "ci": true, "delete-branch": true, "mine": true, "check": true, "dry-run": true, "write": true, "pushed": true, "latest": true, "description": true, "allow-newest": true, "all-authors": true, "new": true, "include-self": true, "json": true}
 
 func parse(args []string) (opts, error) {
 	o := opts{flags: map[string]string{}}
@@ -250,6 +251,9 @@ func intFlag(o opts, name string, def int) (int, bool) {
 }
 
 func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
+	if v.Noun == "doctor" {
+		return doctorVerb(ctx, v, o, env)
+	}
 	if v.Noun == "docs" && v.Name == "report" {
 		return reportVerb(v, o, env)
 	}

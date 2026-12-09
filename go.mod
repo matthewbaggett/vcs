@@ -3,6 +3,7 @@ module git.grey.ooo/packages/vcs
 go 1.27.3
 
 require (
+	github.com/BurntSushi/toml v0.3.1
 	git.grey.ooo/grey.ooo/lexi v0.2.1-0.20261126194215-111074718fb8
 	github.com/matthewbaggett/vale/v3 v3.28.2-fork.1.0.20261130113154-313ebeac4799
 	github.com/yuin/goldmark v1.8.6
@@ -12,7 +13,6 @@ require (
 
 require (
 	dario.cat/mergo v1.0.1 // indirect
-	github.com/BurntSushi/toml v0.3.1 // indirect
 	github.com/Masterminds/goutils v1.1.1 // indirect
 	github.com/Masterminds/semver/v3 v3.3.1 // indirect
 	github.com/Masterminds/sprig/v3 v3.3.0 // indirect

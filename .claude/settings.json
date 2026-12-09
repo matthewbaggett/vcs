@@ -210,7 +210,12 @@
       "Skill(pr-patrol)"
     ],
     "deny": [
+      "Bash(gh)",
       "Bash(gh *)",
+      "Bash(fj)",
+      "Bash(fj *)",
+      "Bash(tea)",
+      "Bash(tea *)",
       "Bash(git push --force*)",
       "Bash(git push -f*)",
       "Bash(git push --no-verify*)",

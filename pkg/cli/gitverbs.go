@@ -371,6 +371,9 @@ func (g gitRunner) commit(args []string) int {
 	if c := g.branchOK(); c >= 0 {
 		return c
 	}
+	if c := g.doctor(); c >= 0 {
+		return c
+	}
 	if msg, found := message(args); found {
 		if c := g.text(msg, "commit message"); c >= 0 {
 			return c

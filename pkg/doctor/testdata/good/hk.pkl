@@ -1,0 +1,26 @@
+// Git hooks for the fixture project.
+amends "package://github.com/jdx/hk/releases/download/v2.1.0/hk@2.1.0#/Config.pkl"
+
+local lint = new Mapping<String, Step> {
+    ["vcs-installed"] {
+        check = "command -v vcs >/dev/null"
+    }
+    ["shellcheck"] {
+        glob = "*.sh"
+        check = "shellcheck {{files}}"
+    }
+}
+
+hooks {
+    ["pre-commit"] {
+        steps = lint
+    }
+    ["pre-push"] {
+        steps {
+            ["tests"] {
+                // The address below holds two slashes. It is not a comment.
+                check = "curl https://example.invalid >/dev/null; scripts/tests-for-changed.sh {{files}}"
+            }
+        }
+    }
+}
