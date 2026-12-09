@@ -445,6 +445,7 @@ func (g gitRunner) stagedMarkdown() int {
 		bad += len(fs)
 	}
 	if bad > 0 {
+		fprintln(g.env.Stderr, ruleSourceNote)
 		return g.refuse(ExitLint, "check staged-markdown: %d finding(s) in the staged Markdown. Fix each one, stage the file again, then run the command again", bad)
 	}
 	fprintf(g.env.Stdout, "vcs: check staged-markdown: ok (%d file(s))\n", len(files))

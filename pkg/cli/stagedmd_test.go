@@ -109,6 +109,9 @@ func TestStagedMarkdownWithAFindingExits65(t *testing.T) {
 	if !strings.Contains(out, "vcs: lint: doc.md:1:") || !strings.Contains(out, "Avoid 'foobar'") {
 		t.Errorf("the finding is missing from the output:\n%s", out)
 	}
+	if !strings.Contains(out, "vcs set none of these rules") {
+		t.Errorf("the note about the source of the rules is missing:\n%s", out)
+	}
 }
 
 func TestStagedMarkdownThatIsCleanPasses(t *testing.T) {
