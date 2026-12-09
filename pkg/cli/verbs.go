@@ -462,6 +462,24 @@ var Tree = []Verb{
 		},
 	},
 	{
+		Noun: "ci", Name: "dispatch",
+		Usage:   "vcs ci dispatch <workflow-file> --ref <branch|tag> [--input key=value]...",
+		Summary: "Start one run of a workflow that has a workflow_dispatch trigger. Each --input sets one workflow input. When the workflow file lists inputs, the command refuses a name that the file doesn't list. The caller decides whether a manual run is safe.",
+		Output:  "ok, then one line: the run address when the server gives one, else the vcs ci runs command that finds the run.",
+		Flags: []Flag{
+			{"--ref <branch|tag>", "The branch or tag to run the workflow at. Required."},
+			{"--input key=value", "One workflow input. Repeat the flag for more inputs."},
+		},
+		Exits: []string{"0 the server accepted the dispatch", "1 the call failed, the workflow or the ref is missing, or the server has no dispatch route", "64 usage error, or an input name the workflow doesn't list", "69 no usable driver", "77 the server refused the token"},
+		Hints: map[string]string{
+			OutOK:          "find the run with vcs ci runs --branch <ref> --limit 1",
+			OutFail:        "check the file name, the ref, and that the workflow has a workflow_dispatch trigger",
+			OutUsage:       "give a file name such as deploy.yml, a --ref, and inputs as key=value",
+			OutUnavailable: "stop and ask the user. This host has no workflow dispatch yet",
+			OutNoSession:   "stop and ask the user for a token with the write:repository scope",
+		},
+	},
+	{
 		Noun: "ci", Name: "jobs",
 		Usage:   "vcs ci jobs <run-id|run-address>",
 		Summary: "List the jobs of one CI run.",
