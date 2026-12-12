@@ -657,7 +657,7 @@ var Tree = []Verb{
 			OutFail:        "run vcs milestone list --state all to see if the title exists",
 			OutUsage:       "give a one-line title, and a date like 2027-01-31 if you use --due",
 			OutLint:        "fix each finding that vcs printed, then run the command again",
-			OutUnavailable: "stop and ask the user. This host has no milestone support yet",
+			OutUnavailable: "stop and ask the user. This host lacks milestones",
 		},
 	},
 	{
