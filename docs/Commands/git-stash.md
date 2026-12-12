@@ -1,6 +1,6 @@
 # The `vcs git stash` command
 
-Set work aside and bring it back. push needs a message, and -u also stashes untracked files. show prints the patch of one stash, stash@{0} by default. apply, drop, and pop take one stash named as stash@{n}. vcs refuses a bare stash, a sha, or a branch name. drop and pop print the message, branch, and sha of the stash first, and then act, so the line stays in the output as a record. Git keeps no copy of a dropped stash, and the printed sha is how to get it back. There is no clear: vcs never drops every stash at once.
+Set work aside and bring it back. push needs a message, and -u also stashes untracked files. show prints the patch of one stash, stash@{0} by default. apply, drop, and the verb that applies and drops take one stash named as stash@{n}. vcs refuses a bare stash, a sha, or a branch name. drop and that verb print the message, branch, and sha of the stash first, and then act, so the line stays in the output as a record. Git keeps no copy of a dropped stash, and the printed sha is how to get it back. There is no clear: vcs never drops every stash at once.
 
 The command tree generates this page. Don't edit it by hand.
 
@@ -12,7 +12,7 @@ vcs git [-C <dir>] stash push -m <message> [-u] | list | show [stash@{n}] | appl
 
 ## Output
 
-The whole output of the git command. drop and pop first print one line: the ref, the message, and the sha.
+The whole output of the git command. drop and that verb first print one line: the ref, the message, and the sha.
 
 ## Example
 

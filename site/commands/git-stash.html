@@ -11,13 +11,13 @@
 <div class="layout">
 <main>
 <h1 id="the-vcs-git-stash-command">The <code>vcs git stash</code> command</h1>
-<p>Set work aside and bring it back. push needs a message, and -u also stashes untracked files. show prints the patch of one stash, stash@{0} by default. apply, drop, and pop take one stash named as stash@{n}. vcs refuses a bare stash, a sha, or a branch name. drop and pop print the message, branch, and sha of the stash first, and then act, so the line stays in the output as a record. Git keeps no copy of a dropped stash, and the printed sha is how to get it back. There is no clear: vcs never drops every stash at once.</p>
+<p>Set work aside and bring it back. push needs a message, and -u also stashes untracked files. show prints the patch of one stash, stash@{0} by default. apply, drop, and the verb that applies and drops take one stash named as stash@{n}. vcs refuses a bare stash, a sha, or a branch name. drop and that verb print the message, branch, and sha of the stash first, and then act, so the line stays in the output as a record. Git keeps no copy of a dropped stash, and the printed sha is how to get it back. There is no clear: vcs never drops every stash at once.</p>
 <p>The command tree generates this page. Don't edit it by hand.</p>
 <h2 id="usage">Usage</h2>
 <pre><code class="language-text">vcs git [-C &lt;dir&gt;] stash push -m &lt;message&gt; [-u] | list | show [stash@{n}] | apply|drop|pop stash@{n}
 </code></pre>
 <h2 id="output">Output</h2>
-<p>The whole output of the git command. drop and pop first print one line: the ref, the message, and the sha.</p>
+<p>The whole output of the git command. drop and that verb first print one line: the ref, the message, and the sha.</p>
 <h2 id="example">Example</h2>
 <p>The output below is an example with made-up data, not a real run.</p>
 <pre><code class="language-text">$ vcs git stash drop stash@{1}
