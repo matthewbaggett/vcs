@@ -64,6 +64,7 @@ var Examples = map[string]string{
 	"git push":          "$ vcs git push\nvcs: check not-default-branch: ok\nTo forge.example:acme/app.git\n * [new branch]      fix/retry -> fix/retry",
 	"git merge":         "$ vcs git merge origin/main\nvcs: check not-default-branch: ok\nAlready up to date.",
 	"git rebase":        "$ vcs git rebase origin/main\nvcs: check not-default-branch: ok\nSuccessfully rebased and updated refs/heads/fix/retry.",
+	"git stash":         "$ vcs git stash drop stash@{1}\nvcs: stash stash@{1}: On fix/retry: old idea (sha 2e9a41c0b7d35f1a8c6e4b2d90a7f3c15e8b6d42)\nvcs: this drops the stash. Recover it from the sha above with: git stash store -m <message> <sha>\nDropped stash@{1} (2e9a41c0b7d35f1a8c6e4b2d90a7f3c15e8b6d42)",
 	"git branch":        "$ vcs git branch create fix/retry origin/main\nSwitched to a new branch 'fix/retry'",
 	"doctor":            "$ vcs doctor\nVCS DOCTOR: 12 ok, 2 to fix.\n  [ok]  deny-gh: gh is blocked\n  [FIX] deny-fj: add to permissions.deny in .claude/settings.json: Bash(fj), Bash(fj *). Use vcs for every fj read and write\n  [FIX] hk-pre-push: hk.pkl has no pre-push hook with a test step. Uncomment the pre-push hook in hk.pkl, and set a test command. Comments do not count",
 	"attach":            "$ vcs attach 14 trace.png --comment\ntrace.png\thttps://forge.example/attachments/6f1c2a\ncomment posted",

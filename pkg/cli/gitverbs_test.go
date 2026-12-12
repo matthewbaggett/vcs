@@ -29,6 +29,7 @@ type gitSim struct {
 	merging  bool             // a merge is in progress
 	scripts  map[string][]int // a project script to its successive exit codes. The last one repeats
 	ran      []string         // each project script that ran, with its arguments
+	stashes  []string         // each stash as ref<TAB>sha<TAB>subject, newest first
 }
 
 func (s *gitSim) exec(_ context.Context, name string, args []string, stdout, _ io.Writer) int {
@@ -56,6 +57,11 @@ func (s *gitSim) exec(_ context.Context, name string, args []string, stdout, _ i
 	case line == "git status --porcelain --untracked-files=no":
 		if s.dirty {
 			_, _ = io.WriteString(stdout, " M file\n")
+		}
+		return 0
+	case line == "git stash list --format=%gd%x09%H%x09%gs":
+		for _, l := range s.stashes {
+			_, _ = io.WriteString(stdout, l+"\n")
 		}
 		return 0
 	case line == "git rev-parse --verify --quiet MERGE_HEAD":
