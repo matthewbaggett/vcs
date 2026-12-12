@@ -47,5 +47,5 @@ A person never sees these. An agent sees one as a `vcs: next:` line on stderr.
 | fail | run vcs milestone list --state all to see if the title exists |
 | lint | fix each finding that vcs printed, then run the command again |
 | ok | run vcs milestone view <title> to check it |
-| unavailable | stop and ask the user. This host has no milestone support yet |
+| unavailable | stop and ask the user. This host lacks milestones |
 | usage | give a one-line title, and a date like 2027-01-31 if you use --due |
