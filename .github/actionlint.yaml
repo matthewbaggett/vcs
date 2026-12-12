@@ -1,6 +1,7 @@
-# Forgejo runs upload-artifact v3 only, and the gate workflow says so beside the step.
-# Ignore that one message for that one file.
+# Forgejo supports upload-artifact and download-artifact v3 only. actionlint knows the GitHub
+# runner, which rejects v3, so it reports those lines. Ignore that one message, in the Forgejo
+# workflows only. Every other finding still fails.
 paths:
-  .forgejo/workflows/gate.yml:
+  .forgejo/workflows/**/*.yml:
     ignore:
-      - 'the runner of "actions/upload-artifact@v3" action is too old'
+      - 'the runner of "actions/(upload|download)-artifact@v3" action is too old'
