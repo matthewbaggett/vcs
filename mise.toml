@@ -2,6 +2,7 @@
 hk = "2.13.0"
 pkl = "0.33.1"
 go = "latest"
+golangci-lint = "latest"
 vale = "latest"
 shellcheck = "latest"
 actionlint = "latest"
