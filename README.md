@@ -1,4 +1,4 @@
-# vcs
+# The vcs command
 
 [![Release](https://img.shields.io/github/v/release/matthewbaggett/vcs?sort=semver)](https://github.com/matthewbaggett/vcs/releases/latest)
 
@@ -101,7 +101,7 @@ Every command has the form `vcs <noun> <verb> [arguments]`.
 | `board` | `list`, `view`, `add`, `move` |
 | `time` | `add`, `list`, `total` |
 | `stopwatch` | `list` |
-| `git` | `branch`, `commit`, `push`, `merge`, `rebase` |
+| `git` | `branch`, `commit`, `push`, `merge`, `rebase`, `stash` |
 | `attach` | upload files to an issue or a pull request |
 | `session` | `login`, `import`, `status`, `logout` |
 | `version`, `docs gen`, `site gen` | print the version, and build the generated pages |

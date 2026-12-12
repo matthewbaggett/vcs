@@ -20,6 +20,7 @@ because the prose lint is a PHP script.
 |---|---|---|
 | `pre-commit` | `gofmt` | `gofmt -l` prints nothing for the staged Go files |
 | `pre-commit` | `govet` | `go vet ./...` |
+| `pre-commit` | `golangci-lint` | `golangci-lint run ./...` |
 | `pre-commit` | `gobuild` | `go build ./...` |
 | `pre-commit` | `shellcheck` | The staged shell scripts |
 | `pre-commit` | `actionlint` | The staged workflow files |
