@@ -17,6 +17,11 @@ local precommit = new Mapping<String, Step> {
         // go vet works on packages, not on files, so it takes the whole module.
         check = "go vet ./..."
     }
+    ["golangci-lint"] {
+        glob = "*.go"
+        // Like go vet, it works on packages. It takes the whole module, with the .golangci.yml baseline.
+        check = "golangci-lint run ./..."
+    }
     ["gobuild"] {
         glob = "*.go"
         check = "go build ./..."
