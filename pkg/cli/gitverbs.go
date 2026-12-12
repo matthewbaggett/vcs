@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"git.grey.ooo/packages/vcs/pkg/forge"
@@ -38,6 +39,8 @@ func gitVerb(ctx context.Context, v Verb, args []string, env Env) int {
 		return g.rebase(v, args)
 	case "branch":
 		return g.branch(v, args)
+	case "stash":
+		return g.stash(v, args)
 	}
 	return usage(env, v)
 }
@@ -777,4 +780,95 @@ func (g gitRunner) forgeOf() string {
 		}
 	}
 	return "forgejo"
+}
+
+// stashRef matches a stash named by position, as git prints it. A bare stash, a sha, or a branch
+// name is not a stash reference, so a destructive verb never guesses which stash to touch.
+var stashRef = regexp.MustCompile(`^stash@\{[0-9]+\}$`)
+
+// stash runs the checked stash verbs: push, list, show, apply, drop, pop. Apply, drop, and pop take
+// one explicit stash@{n}. Drop and pop print the stash before they act. There is no clear.
+func (g gitRunner) stash(v Verb, args []string) int {
+	if len(args) == 0 {
+		return usage(g.env, v)
+	}
+	act, rest := args[0], args[1:]
+	switch act {
+	case "push":
+		var msg string
+		var haveMsg, untracked bool
+		for i := 0; i < len(rest); i++ {
+			switch rest[i] {
+			case "-m", "--message":
+				if i+1 >= len(rest) || haveMsg {
+					return usage(g.env, v)
+				}
+				msg, haveMsg = rest[i+1], true
+				i++
+			case "-u", "--include-untracked":
+				untracked = true
+			default:
+				return usage(g.env, v)
+			}
+		}
+		if !haveMsg || strings.TrimSpace(msg) == "" {
+			return usage(g.env, v)
+		}
+		if r := guard.Credit(msg); len(r) > 0 {
+			return g.refuse(ExitLint, "guard: %s. Delete that line from the stash message, then run the command again", r[0])
+		}
+		call := []string{"stash", "push"}
+		if untracked {
+			call = append(call, "--include-untracked")
+		}
+		return g.run(append(call, "-m", msg)...)
+	case "list":
+		if len(rest) != 0 {
+			return usage(g.env, v)
+		}
+		return g.run("stash", "list")
+	case "show":
+		ref := "stash@{0}"
+		switch {
+		case len(rest) == 1 && stashRef.MatchString(rest[0]):
+			ref = rest[0]
+		case len(rest) != 0:
+			return usage(g.env, v)
+		}
+		return g.run("stash", "show", "--patch", ref)
+	case "apply", "drop", "pop":
+		if len(rest) != 1 || !stashRef.MatchString(rest[0]) {
+			return usage(g.env, v)
+		}
+		ref := rest[0]
+		line, ok := g.stashLine(ref)
+		if !ok {
+			return g.refuse(ExitFail, "no stash %s. List them with: vcs git stash list", ref)
+		}
+		if act != "apply" {
+			fprintf(g.env.Stdout, "vcs: stash %s: %s\n", ref, line)
+			if act == "drop" {
+				fprintln(g.env.Stdout, "vcs: this drops the stash. Recover it from the sha above with: git stash store -m <message> <sha>")
+			}
+		}
+		return g.run("stash", act, ref)
+	case "clear":
+		return g.refuse(ExitUsage, "vcs git stash never offers clear, because it drops every stash at once. Drop one stash by name: vcs git stash drop stash@{<n>}")
+	}
+	return usage(g.env, v)
+}
+
+// stashLine describes one stash as "<subject> (sha <sha>)". It reads the stash list.
+func (g gitRunner) stashLine(ref string) (string, bool) {
+	out, code := g.query("stash", "list", "--format=%gd%x09%H%x09%gs")
+	if code != 0 {
+		return "", false
+	}
+	for _, l := range strings.Split(out, "\n") {
+		f := strings.SplitN(l, "\t", 3)
+		if len(f) == 3 && f[0] == ref {
+			return f[2] + " (sha " + f[1] + ")", true
+		}
+	}
+	return "", false
 }
