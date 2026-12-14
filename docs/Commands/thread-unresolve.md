@@ -25,7 +25,7 @@ ok
 
 ## Exit codes
 
-- 0 opened, or it was open already
+- 0 opened, or the thread had that state already
 - 1 the call failed or the thread isn't found
 - 64 usage error
 - 69 no usable driver, or this host can't resolve a review thread

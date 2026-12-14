@@ -34,7 +34,7 @@ $ vcs comment reply 70 --body "Fixed in the pull request."
 ## Exit codes
 
 - 0 posted
-- 1 the call failed, or the id is not an inline comment
+- 1 the call failed, or the id isn't an inline comment
 - 64 usage error, or both or neither of the body flags
 - 65 the text fails the prose lint, and the command sends nothing
 - 69 no usable driver, or this host can't reply inside a review thread

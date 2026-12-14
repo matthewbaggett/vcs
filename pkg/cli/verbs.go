@@ -580,7 +580,7 @@ var Tree = []Verb{
 			{"--body-file", "A file that holds the reply text. Use - for standard input."},
 			{"--trace", traceHelp},
 		},
-		Exits: []string{"0 posted", "1 the call failed, or the id is not an inline comment", "64 usage error, or both or neither of the body flags", "65 the text fails the prose lint, and the command sends nothing", "69 no usable driver, or this host can't reply inside a review thread"},
+		Exits: []string{"0 posted", "1 the call failed, or the id isn't an inline comment", "64 usage error, or both or neither of the body flags", "65 the text fails the prose lint, and the command sends nothing", "69 no usable driver, or this host can't reply inside a review thread"},
 		Hints: map[string]string{
 			OutOK:          "",
 			OutFail:        "run vcs pr feedback list, and use an id with the kind inline",
@@ -594,7 +594,7 @@ var Tree = []Verb{
 		Usage:   "vcs thread resolve <thread-id>",
 		Summary: "Mark one review thread as resolved. Take the thread id from vcs pr feedback list. GitHub has this call, through GraphQL. Forgejo and Gitea have no API call for it, so the command exits 69 there.",
 		Output:  "One line: `ok`.",
-		Exits:   []string{"0 resolved, or it was resolved already", "1 the call failed or the thread isn't found", "64 usage error", "69 no usable driver, or this host can't resolve a review thread"},
+		Exits:   []string{"0 resolved, or the thread had that state already", "1 the call failed or the thread isn't found", "64 usage error", "69 no usable driver, or this host can't resolve a review thread"},
 		Hints: map[string]string{
 			OutOK:          "run vcs pr feedback list to check the thread",
 			OutFail:        "get the thread id again with vcs pr feedback list",
@@ -607,7 +607,7 @@ var Tree = []Verb{
 		Usage:   "vcs thread unresolve <thread-id>",
 		Summary: "Open one resolved review thread again. Take the thread id from vcs pr feedback list. GitHub has this call, through GraphQL. Forgejo and Gitea have no API call for it, so the command exits 69 there.",
 		Output:  "One line: `ok`.",
-		Exits:   []string{"0 opened, or it was open already", "1 the call failed or the thread isn't found", "64 usage error", "69 no usable driver, or this host can't resolve a review thread"},
+		Exits:   []string{"0 opened, or the thread had that state already", "1 the call failed or the thread isn't found", "64 usage error", "69 no usable driver, or this host can't resolve a review thread"},
 		Hints: map[string]string{
 			OutOK:          "run vcs pr feedback list to check the thread",
 			OutFail:        "get the thread id again with vcs pr feedback list",
