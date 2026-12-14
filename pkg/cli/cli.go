@@ -50,6 +50,9 @@ type Env struct {
 	Hostname func() string
 	// Checkers lint each text that a write verb sends. A finding stops the send.
 	Checkers []lint.Checker
+	// Advisory tells whether a finding is advisory. An advisory finding prints, but it doesn't
+	// stop a send. A nil value makes every finding a stop.
+	Advisory func(lint.Finding) bool
 	// NewVale builds a Vale checker from a .vale.ini path. `vcs git commit` uses it to lint the
 	// staged Markdown. A nil value turns that step off.
 	NewVale func(config string) (*lint.Vale, error)
@@ -197,10 +200,10 @@ func hint(v Verb, code int, o opts, env Env) {
 }
 
 // valued flags take a value. Every other flag is an error.
-var valued = map[string]bool{"user": true, "title": true, "repo": true, "host": true, "caller": true, "branch": true, "sha": true, "status": true, "limit": true, "tail": true, "o": true, "interval": true, "timeout": true, "body": true, "body-file": true, "head": true, "base": true, "state": true, "label": true, "milestone": true, "method": true, "due": true, "desc": true, "add-label": true, "rm-label": true, "live": true, "query": true, "trace": true, "remote": true, "kind": true, "value-file": true, "from-env": true, "ref": true, "input": true, "stale-days": true, "max-mib": true, "sha256": true, "pr": true, "author": true}
+var valued = map[string]bool{"vale-config": true, "user": true, "title": true, "repo": true, "host": true, "caller": true, "branch": true, "sha": true, "status": true, "limit": true, "tail": true, "o": true, "interval": true, "timeout": true, "body": true, "body-file": true, "head": true, "base": true, "state": true, "label": true, "milestone": true, "method": true, "due": true, "desc": true, "add-label": true, "rm-label": true, "live": true, "query": true, "trace": true, "remote": true, "kind": true, "value-file": true, "from-env": true, "ref": true, "input": true, "stale-days": true, "max-mib": true, "sha256": true, "pr": true, "author": true}
 
 // boolean flags take no value.
-var boolean = map[string]bool{"failed": true, "comment": true, "all": true, "draft": true, "ci": true, "delete-branch": true, "mine": true, "check": true, "dry-run": true, "write": true, "pushed": true, "latest": true, "description": true, "allow-newest": true, "all-authors": true, "new": true, "include-self": true, "json": true, "header": true}
+var boolean = map[string]bool{"failed": true, "comment": true, "all": true, "draft": true, "ci": true, "delete-branch": true, "mine": true, "check": true, "dry-run": true, "write": true, "pushed": true, "latest": true, "description": true, "allow-newest": true, "all-authors": true, "new": true, "include-self": true, "json": true, "inline": true, "header": true}
 
 func parse(args []string) (opts, error) {
 	o := opts{flags: map[string]string{}}
@@ -590,7 +593,11 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 			return usage(env, v)
 		}
 		n, _ = strconv.Atoi(o.pos[0])
-	case "comment add", "comment edit":
+	case "thread resolve", "thread unresolve":
+		if len(o.pos) != 1 || strings.TrimSpace(o.pos[0]) == "" {
+			return usage(env, v)
+		}
+	case "comment add", "comment edit", "comment reply":
 		if len(o.pos) != 1 || (o.flags["body"] == "") == (o.flags["body-file"] == "") {
 			return usage(env, v)
 		}
@@ -759,17 +766,27 @@ func lintText(env Env, text string) int {
 		return ExitOK
 	}
 	fs, err := lint.Run(text, env.Checkers...)
+	stops, advice := 0, 0
 	for _, f := range fs {
+		if env.Advisory != nil && env.Advisory(f) {
+			advice++
+			fprintf(env.Stderr, "vcs: lint: advisory: %s\n", f)
+			continue
+		}
+		stops++
 		fprintf(env.Stderr, "vcs: lint: %s\n", f)
 	}
 	if err != nil {
 		fprintf(env.Stderr, "vcs: lint: %v\n", err)
 		return ExitLint
 	}
-	if len(fs) > 0 {
-		fprintf(env.Stderr, "vcs: lint: %d finding(s). Nothing was sent\n", len(fs))
+	if stops > 0 {
+		fprintf(env.Stderr, "vcs: lint: %d finding(s). Nothing was sent\n", stops)
 		fprintln(env.Stderr, ruleSourceNote)
 		return ExitLint
+	}
+	if advice > 0 {
+		fprintf(env.Stderr, "vcs: lint: %d advisory finding(s). They don't stop the send\n", advice)
 	}
 	return ExitOK
 }
@@ -1387,6 +1404,27 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 			return fail(env, err)
 		}
 		row(env, strconv.FormatInt(id, 10), addr)
+	case "comment reply":
+		tr, ok := c.(forge.ThreadReplier)
+		if !ok {
+			fprintln(env.Stderr, "vcs: this host can't reply inside a review thread")
+			return ExitUnavailable
+		}
+		id, addr, err := tr.ReplyInline(ctx, int64(n), o.flags["body"])
+		if err != nil {
+			return fail(env, err)
+		}
+		row(env, strconv.FormatInt(id, 10), addr)
+	case "thread resolve", "thread unresolve":
+		tm, ok := c.(forge.ThreadManager)
+		if !ok {
+			fprintln(env.Stderr, "vcs: this host can't resolve a review thread")
+			return ExitUnavailable
+		}
+		if err := tm.ThreadResolve(ctx, o.pos[0], v.Name == "resolve"); err != nil {
+			return fail(env, err)
+		}
+		fprintln(env.Stdout, "ok")
 	case "comment list", "comment edit", "comment delete":
 		cm, ok := c.(forge.CommentManager)
 		if !ok {
@@ -1403,12 +1441,18 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 				row(env, strconv.FormatInt(r.ID, 10), r.Author, r.Created, commentLine(r.Body), r.Updated)
 			}
 		case "edit":
-			if err := cm.CommentEdit(ctx, int64(n), o.flags["body"]); err != nil {
+			err := changeComment(c, cm, o.flags["inline"] == "true",
+				func(m forge.CommentManager) error { return m.CommentEdit(ctx, int64(n), o.flags["body"]) },
+				func(m forge.InlineCommentManager) error { return m.InlineEdit(ctx, int64(n), o.flags["body"]) })
+			if err != nil {
 				return fail(env, err)
 			}
 			fprintln(env.Stdout, "ok")
 		case "delete":
-			if err := cm.CommentDelete(ctx, int64(n)); err != nil {
+			err := changeComment(c, cm, o.flags["inline"] == "true",
+				func(m forge.CommentManager) error { return m.CommentDelete(ctx, int64(n)) },
+				func(m forge.InlineCommentManager) error { return m.InlineDelete(ctx, int64(n)) })
+			if err != nil {
 				return fail(env, err)
 			}
 			fprintln(env.Stdout, "ok")
@@ -1796,4 +1840,30 @@ func promptLogin(env Env, host, user, pass string) (string, string, bool) {
 		pass = p
 	}
 	return user, pass, true
+}
+
+// changeComment edits or deletes one comment. A host that keeps inline comments apart from
+// thread comments gets the thread route first. When that says not found, it gets the inline
+// route. With inline set, it gets the inline route only. A comment that neither route finds
+// returns an error that names both routes.
+func changeComment(c forge.Client, cm forge.CommentManager, inline bool,
+	thread func(forge.CommentManager) error, onLine func(forge.InlineCommentManager) error) error {
+	im, split := c.(forge.InlineCommentManager)
+	if inline {
+		if !split {
+			return fmt.Errorf("this host keeps no inline comments apart: %w", forge.ErrUnsupported)
+		}
+		return onLine(im)
+	}
+	err := thread(cm)
+	if err == nil || !split || !errors.Is(err, forge.ErrNotFound) {
+		return err
+	}
+	if err2 := onLine(im); err2 != nil {
+		if errors.Is(err2, forge.ErrNotFound) {
+			return fmt.Errorf("no comment has this id, as a thread comment or as an inline comment: %w", forge.ErrNotFound)
+		}
+		return err2
+	}
+	return nil
 }

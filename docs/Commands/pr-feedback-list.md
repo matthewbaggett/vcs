@@ -12,7 +12,7 @@ vcs pr feedback list [--pr <n>]... [--author <login>|--all-authors] [--new] [--i
 
 ## Output
 
-One row for each item, with no header. The rows are tab-separated, and oldest first within each pull request. The columns are: the pull request, the kind (comment, review, or inline), the id, the user, the time, the state, the location, and the body. The state is for a review only: approved, changes_requested, or commented. The location is for an inline comment only: path:line. An empty column shows -. The body sits on one line. A newline shows as the two characters \n, and a tab shows as \t.
+One row for each item, with no header. The rows are tab-separated, and oldest first within each pull request. The columns are: the pull request, the kind (comment, review, or inline), the id, the user, the time, the state, the location, the body, the thread, and resolved. The state is for a review only: approved, changes_requested, or commented. The location is for an inline comment only: path:line. The thread is the id of the review thread, and resolved is true or false. Both are for an inline comment on a host that has review threads, which is GitHub. Pass the thread to vcs thread resolve. An empty column shows -. The body sits on one line. A newline shows as the two characters \n, and a tab shows as \t.
 
 ## Example
 
@@ -22,7 +22,7 @@ The output below is an example with made-up data, not a real run.
 $ vcs pr feedback list --pr 14
 14	comment	501	maria	2026-11-24T10:00:00Z	-	-	Looks fine.\nOne nit.
 14	review	9	ben	2026-11-24T12:00:00Z	changes_requested	-	Fix it.
-14	inline	70	ben	2026-11-24T12:01:00Z	-	a.go:4	Rename.
+14	inline	70	ben	2026-11-24T12:01:00Z	-	a.go:4	Rename.	-	-
 ```
 
 ## Flags

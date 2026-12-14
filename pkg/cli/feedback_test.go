@@ -100,7 +100,7 @@ var feedbackRows = map[int][]forge.FeedbackRow{
 		{PR: 5, Kind: "comment", ID: 4, User: "bot", Created: "2026-11-24T10:03:00Z", State: "-", Location: "-", Body: "patrol: parked for now"},
 		{PR: 5, Kind: "comment", ID: 5, User: "bot", Created: "2026-11-24T10:04:00Z", State: "-", Location: "-", Body: "feedback-fetcher: ran"},
 		{PR: 5, Kind: "review", ID: 6, User: "ben", Created: "2026-11-24T11:00:00Z", State: "changes_requested", Location: "-", Body: "Fix it."},
-		{PR: 5, Kind: "inline", ID: 7, User: "ben", Created: "2026-11-24T11:01:00Z", State: "-", Location: "a.go:4", Body: "Rename."},
+		{PR: 5, Kind: "inline", ID: 7, User: "ben", Created: "2026-11-24T11:01:00Z", State: "-", Location: "a.go:4", Body: "Rename.", Thread: "PRRT_9", Resolved: "false"},
 	},
 	6: {
 		{PR: 6, Kind: "comment", ID: 1, User: "dana", Created: "2026-11-25T10:00:00Z", State: "-", Location: "-", Body: "Hello"},
@@ -114,9 +114,9 @@ func TestFeedbackListHidesOwnTextAndEscapesTheBody(t *testing.T) {
 		t.Fatalf("exit %d\n%s", code, errOut)
 	}
 	want := []string{
-		"5\tcomment\t1\tmaria\t2026-11-24T10:00:00Z\t-\t-\tTwo\\nlines\\tand a tab and a \\\\ slash",
-		"5\treview\t6\tben\t2026-11-24T11:00:00Z\tchanges_requested\t-\tFix it.",
-		"5\tinline\t7\tben\t2026-11-24T11:01:00Z\t-\ta.go:4\tRename.",
+		"5\tcomment\t1\tmaria\t2026-11-24T10:00:00Z\t-\t-\tTwo\\nlines\\tand a tab and a \\\\ slash\t-\t-",
+		"5\treview\t6\tben\t2026-11-24T11:00:00Z\tchanges_requested\t-\tFix it.\t-\t-",
+		"5\tinline\t7\tben\t2026-11-24T11:01:00Z\t-\ta.go:4\tRename.\tPRRT_9\tfalse",
 	}
 	if got := strings.Split(strings.TrimSuffix(out, "\n"), "\n"); !reflect.DeepEqual(got, want) {
 		t.Errorf("rows differ\n got  %q\n want %q", got, want)

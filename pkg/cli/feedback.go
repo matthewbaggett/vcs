@@ -188,9 +188,17 @@ func feedbackList(ctx context.Context, c forge.Client, env Env, o opts, repo str
 			if seen != nil && seen[seenKey(repo, strconv.Itoa(r.PR), r.Kind, strconv.FormatInt(r.ID, 10))] {
 				continue
 			}
-			fprintf(env.Stdout, "%d\t%s\t%d\t%s\t%s\t%s\t%s\t%s\n", r.PR, r.Kind, r.ID,
-				tsvEscape(r.User), tsvEscape(r.Created), tsvEscape(r.State), tsvEscape(r.Location), tsvEscape(r.Body))
+			fprintf(env.Stdout, "%d\t%s\t%d\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", r.PR, r.Kind, r.ID,
+				tsvEscape(r.User), tsvEscape(r.Created), tsvEscape(r.State), tsvEscape(r.Location), tsvEscape(r.Body),
+				tsvEscape(orDashStr(r.Thread)), tsvEscape(orDashStr(r.Resolved)))
 		}
 	}
 	return ExitOK
+}
+
+func orDashStr(s string) string {
+	if s == "" {
+		return "-"
+	}
+	return s
 }

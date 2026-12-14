@@ -11,7 +11,8 @@
 <div class="layout">
 <main>
 <h1 id="configuration">Configuration</h1>
-<p><code>vcs</code> reads its settings from flags and from environment variables. It has no config file.</p>
+<p><code>vcs</code> reads its settings from flags and from environment variables. The prose lint also reads a
+<code>.vcs.yml</code> file. See <a href="language-enforcement.html#advisory-findings">Language enforcement</a>.</p>
 <h2 id="global-flags">Global flags</h2>
 <table>
 <thead>
@@ -36,6 +37,10 @@
 <tr>
 <td><code>--host &lt;host&gt;</code></td>
 <td>Use this forge host, not the one of <code>origin</code></td>
+</tr>
+<tr>
+<td><code>--vale-config &lt;path&gt;</code></td>
+<td>Use this Vale config for the prose lint, and read the <code>.alexrc</code> and <code>.vcs.yml</code> from its folder</td>
 </tr>
 </tbody>
 </table>
@@ -88,6 +93,11 @@
 <td><code>VCS_HEAL_LABEL</code></td>
 <td>The label of <code>vcs pr heal</code></td>
 <td><code>➕healing</code></td>
+</tr>
+<tr>
+<td><code>VCS_VALE_CONFIG</code></td>
+<td>The same as <code>--vale-config</code>. The flag wins</td>
+<td>none</td>
 </tr>
 <tr>
 <td><code>VCS_CALLER</code></td>
@@ -166,6 +176,7 @@
 <li><a href="commands/comment-delete.html">comment delete</a></li>
 <li><a href="commands/comment-edit.html">comment edit</a></li>
 <li><a href="commands/comment-list.html">comment list</a></li>
+<li><a href="commands/comment-reply.html">comment reply</a></li>
 </ul>
 <h2>vcs docs</h2>
 <ul>
@@ -268,6 +279,11 @@
 <h2>vcs stopwatch</h2>
 <ul>
 <li><a href="commands/stopwatch-list.html">stopwatch list</a></li>
+</ul>
+<h2>vcs thread</h2>
+<ul>
+<li><a href="commands/thread-resolve.html">thread resolve</a></li>
+<li><a href="commands/thread-unresolve.html">thread unresolve</a></li>
 </ul>
 <h2>vcs time</h2>
 <ul>

@@ -443,9 +443,13 @@ func (g gitRunner) stagedMarkdown() int {
 			return g.refuse(ExitLint, "check staged-markdown: Vale failed on %s: %v", f, err)
 		}
 		for _, x := range fs {
+			if g.env.Advisory != nil && g.env.Advisory(x) {
+				fprintf(g.env.Stderr, "vcs: lint: advisory: %s:%d:%d: %s (%s)\n", f, x.Line, x.Column, x.Message, x.Rule)
+				continue
+			}
 			fprintf(g.env.Stderr, "vcs: lint: %s:%d:%d: %s (%s)\n", f, x.Line, x.Column, x.Message, x.Rule)
+			bad++
 		}
-		bad += len(fs)
 	}
 	if bad > 0 {
 		fprintln(g.env.Stderr, ruleSourceNote)
