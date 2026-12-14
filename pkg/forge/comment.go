@@ -21,3 +21,27 @@ type CommentManager interface {
 	// CommentDelete removes one comment, found by id.
 	CommentDelete(ctx context.Context, id int64) error
 }
+
+// InlineCommentManager is the optional interface of a driver whose comments on a line of the
+// diff live apart from the thread comments. GitHub is one. Forgejo keeps both in one route, so
+// CommentEdit and CommentDelete reach an inline comment there.
+type InlineCommentManager interface {
+	// InlineEdit replaces the text of one comment on a line of the diff.
+	InlineEdit(ctx context.Context, id int64, body string) error
+	// InlineDelete removes one comment on a line of the diff.
+	InlineDelete(ctx context.Context, id int64) error
+}
+
+// ThreadReplier is the optional interface of a driver that answers inside a review thread.
+type ThreadReplier interface {
+	// ReplyInline posts a reply to the inline comment with this id. It returns the id and the web
+	// address of the new comment.
+	ReplyInline(ctx context.Context, id int64, body string) (int64, string, error)
+}
+
+// ThreadManager is the optional interface of a driver that resolves review threads.
+type ThreadManager interface {
+	// ThreadResolve marks a review thread resolved, or open again when resolved is false. The
+	// thread id is the one that `vcs pr feedback list` prints.
+	ThreadResolve(ctx context.Context, thread string, resolved bool) error
+}
