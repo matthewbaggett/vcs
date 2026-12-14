@@ -49,6 +49,9 @@ type Env struct {
 	Hostname func() string
 	// Checkers lint each text that a write verb sends. A finding stops the send.
 	Checkers []lint.Checker
+	// Advisory tells whether a finding is advisory. An advisory finding prints, but it doesn't
+	// stop a send. A nil value makes every finding a stop.
+	Advisory func(lint.Finding) bool
 	// NewVale builds a Vale checker from a .vale.ini path. `vcs git commit` uses it to lint the
 	// staged Markdown. A nil value turns that step off.
 	NewVale func(config string) (*lint.Vale, error)
@@ -196,7 +199,7 @@ func hint(v Verb, code int, o opts, env Env) {
 }
 
 // valued flags take a value. Every other flag is an error.
-var valued = map[string]bool{"user": true, "title": true, "repo": true, "host": true, "caller": true, "branch": true, "sha": true, "status": true, "limit": true, "tail": true, "o": true, "interval": true, "timeout": true, "body": true, "body-file": true, "head": true, "base": true, "state": true, "label": true, "milestone": true, "method": true, "due": true, "desc": true, "add-label": true, "rm-label": true, "live": true, "query": true, "trace": true, "remote": true, "kind": true, "value-file": true, "from-env": true, "ref": true, "input": true, "stale-days": true, "max-mib": true, "sha256": true, "pr": true, "author": true}
+var valued = map[string]bool{"vale-config": true, "user": true, "title": true, "repo": true, "host": true, "caller": true, "branch": true, "sha": true, "status": true, "limit": true, "tail": true, "o": true, "interval": true, "timeout": true, "body": true, "body-file": true, "head": true, "base": true, "state": true, "label": true, "milestone": true, "method": true, "due": true, "desc": true, "add-label": true, "rm-label": true, "live": true, "query": true, "trace": true, "remote": true, "kind": true, "value-file": true, "from-env": true, "ref": true, "input": true, "stale-days": true, "max-mib": true, "sha256": true, "pr": true, "author": true}
 
 // boolean flags take no value.
 var boolean = map[string]bool{"failed": true, "comment": true, "all": true, "draft": true, "ci": true, "delete-branch": true, "mine": true, "check": true, "dry-run": true, "write": true, "pushed": true, "latest": true, "description": true, "allow-newest": true, "all-authors": true, "new": true, "include-self": true, "json": true}
@@ -755,17 +758,27 @@ func lintText(env Env, text string) int {
 		return ExitOK
 	}
 	fs, err := lint.Run(text, env.Checkers...)
+	stops, advice := 0, 0
 	for _, f := range fs {
+		if env.Advisory != nil && env.Advisory(f) {
+			advice++
+			fprintf(env.Stderr, "vcs: lint: advisory: %s\n", f)
+			continue
+		}
+		stops++
 		fprintf(env.Stderr, "vcs: lint: %s\n", f)
 	}
 	if err != nil {
 		fprintf(env.Stderr, "vcs: lint: %v\n", err)
 		return ExitLint
 	}
-	if len(fs) > 0 {
-		fprintf(env.Stderr, "vcs: lint: %d finding(s). Nothing was sent\n", len(fs))
+	if stops > 0 {
+		fprintf(env.Stderr, "vcs: lint: %d finding(s). Nothing was sent\n", stops)
 		fprintln(env.Stderr, ruleSourceNote)
 		return ExitLint
+	}
+	if advice > 0 {
+		fprintf(env.Stderr, "vcs: lint: %d advisory finding(s). They don't stop the send\n", advice)
 	}
 	return ExitOK
 }
