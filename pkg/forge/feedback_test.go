@@ -46,13 +46,13 @@ func TestFeedbackOfForgejo(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []FeedbackRow{
-		{5, "comment", 7, "maria", "2026-11-24T10:00:00Z", "-", "-", "Looks fine.\nOne nit."},
-		{5, "comment", 8, "-", "-", "-", "-", "x"},
-		{5, "review", 7, "ben", "2026-11-24T11:00:00Z", "approved", "-", ""},
-		{5, "review", 9, "ben", "2026-11-24T12:00:00Z", "changes_requested", "-", "Fix it."},
-		{5, "review", 10, "ben", "2026-11-24T13:00:00Z", "commented", "-", "A note."},
-		{5, "inline", 70, "ben", "2026-11-24T12:01:00Z", "-", "a.go:4", "Rename."},
-		{5, "inline", 71, "ben", "2026-11-24T12:02:00Z", "-", "b.go:3", "Why?"},
+		{5, "comment", 7, "maria", "2026-11-24T10:00:00Z", "-", "-", "Looks fine.\nOne nit.", "-", "-"},
+		{5, "comment", 8, "-", "-", "-", "-", "x", "-", "-"},
+		{5, "review", 7, "ben", "2026-11-24T11:00:00Z", "approved", "-", "", "-", "-"},
+		{5, "review", 9, "ben", "2026-11-24T12:00:00Z", "changes_requested", "-", "Fix it.", "-", "-"},
+		{5, "review", 10, "ben", "2026-11-24T13:00:00Z", "commented", "-", "A note.", "-", "-"},
+		{5, "inline", 70, "ben", "2026-11-24T12:01:00Z", "-", "a.go:4", "Rename.", "-", "-"},
+		{5, "inline", 71, "ben", "2026-11-24T12:02:00Z", "-", "b.go:3", "Why?", "-", "-"},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("rows differ\n got  %+v\n want %+v", got, want)
@@ -70,10 +70,10 @@ func TestFeedbackOfGitHub(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []FeedbackRow{
-		{5, "comment", 1, "maria", "2026-11-24T10:00:00Z", "-", "-", "Hi"},
-		{5, "review", 2, "ben", "2026-11-24T11:00:00Z", "changes_requested", "-", ""},
-		{5, "inline", 3, "ben", "2026-11-24T11:01:00Z", "-", "a.go:12", "Here."},
-		{5, "inline", 4, "ben", "2026-11-24T11:02:00Z", "-", "b.go:7", "There."},
+		{5, "comment", 1, "maria", "2026-11-24T10:00:00Z", "-", "-", "Hi", "-", "-"},
+		{5, "review", 2, "ben", "2026-11-24T11:00:00Z", "changes_requested", "-", "", "-", "-"},
+		{5, "inline", 3, "ben", "2026-11-24T11:01:00Z", "-", "a.go:12", "Here.", "-", "-"},
+		{5, "inline", 4, "ben", "2026-11-24T11:02:00Z", "-", "b.go:7", "There.", "-", "-"},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("rows differ\n got  %+v\n want %+v", got, want)
