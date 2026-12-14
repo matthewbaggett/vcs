@@ -32,7 +32,8 @@ vcs: lint: 1 finding(s). Nothing was sent
 
 - A checker that fails to run makes the verb exit 65. A text that no checker saw never goes out.
 - A checker that can't start stops `vcs` with exit 69, before the verb runs.
-- There is no warning tier. Vale reports each match, whatever its severity. Each match is a finding.
+- By default there is no warning tier. Vale reports each match, whatever its severity. Each match
+  is a finding. A project can change this for a named style. See [Advisory findings](#advisory-findings).
 - An agent can't skip the check. The lint runs inside the verb, not in a separate script that an
   agent can turn off.
 
@@ -53,3 +54,72 @@ Agents and people read the text that `vcs` sends. A short, plain sentence leaves
 wrong guess. The [ASD-STE100](dependencies.md#the-writing-standard) standard gives a clear rule set for such
 text. The Vale styles turn those rules into checks. The checks run on every send, so the rules
 hold without a person to remind the writer.
+
+## Advisory findings
+
+The default is strict. Each finding stops the send. One project can need a softer rule for one
+style. Two rule sets can also disagree. For example, `Microsoft.Contractions` says to write
+`doesn't`, and a house rule can say to write no contraction. Both can't hold.
+
+`vcs` doesn't pick between style rules. The project that owns the rules decides, and it has two
+ways to say so:
+
+| You want | Do this |
+|---|---|
+| A rule gone | Turn it off in the `.vale.ini`, for example `Microsoft.Contractions = NO` |
+| A rule to warn only | List it as advisory in `.vcs.yml` |
+
+An advisory finding prints with the word `advisory`. It doesn't change the exit code. The verb sends
+the text and exits 0. Any other finding in the same text still stops the send.
+
+```yaml
+# .vcs.yml, next to the .vale.ini
+lint:
+  advisory:
+    - Microsoft            # a whole Vale style
+    - Vale.Spelling        # one check
+    - lexi                 # a whole checker
+```
+
+An entry names a checker (`lexi`, `vale`), a Vale style, or one check. The match ignores case.
+`vcs` reads the first `.vcs.yml` that it finds, from the folder of the Vale config up through each
+parent. A file that doesn't parse stops `vcs` with exit 69.
+
+The staged Markdown check of `vcs git commit` follows the same list.
+
+## Words and tokens to skip
+
+| Problem | Fix |
+|---|---|
+| lexi flags a normal word, such as `failed` | Add the rule id to `allow` in `.alexrc.json`, for example `{"allow": ["failed"]}`. The id is the rule that the finding names, which is the word itself for a profanity |
+| Vale flags an issue key, such as the `APP` in `APP-1640` | Add a pattern to `lint.ignore` in `.vcs.yml` |
+
+```yaml
+lint:
+  ignore:
+    - '[A-Z]+-[0-9]+'
+```
+
+Each match of a pattern goes into a code span before Vale reads the text, so no Vale rule fires on
+it. The columns in the findings stay those of your text. The patterns apply to Vale only. They
+don't change lexi. A match that sits in a link address can break the link for Vale, so keep a
+pattern narrow.
+
+## Use the rules of another repo
+
+By default, `vcs` reads the `.vale.ini`, the `.alexrc`, and the `.vcs.yml` of the working directory.
+To send text with the rules of another repo, name its Vale config. You don't need to change
+directory.
+
+```bash
+vcs comment add 5 --body-file body.md --repo owner/name --vale-config ../rules/.vale.ini
+```
+
+| Way | Detail |
+|---|---|
+| `--vale-config <path>` | A flag of any verb that sends text |
+| `VCS_VALE_CONFIG` | The same, as a variable. The flag wins |
+
+Vale then runs even when the working directory has no `.vale.ini`. The `.alexrc` and the `.vcs.yml`
+come from the folder of that Vale config. A path that isn't a file stops `vcs` with exit 69.
+`vcs vale`, `vcs lexi`, and `vcs alex` ignore the flag, because they pass their arguments on.

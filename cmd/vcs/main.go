@@ -13,7 +13,6 @@ import (
 	"strings"
 	"time"
 
-	"git.grey.ooo/grey.ooo/lexi"
 	"git.grey.ooo/packages/vcs/pkg/cli"
 	"git.grey.ooo/packages/vcs/pkg/forge"
 	"git.grey.ooo/packages/vcs/pkg/forge/forgejo"
@@ -144,29 +143,26 @@ func main() {
 		},
 	}
 	env.NewVale = func(config string) (*lint.Vale, error) {
-		return lint.NewVale(vale.Options{ConfigPath: config})
+		v, err := lint.NewVale(vale.Options{ConfigPath: config})
+		if err != nil {
+			return nil, err
+		}
+		// The .vcs.yml next to the Vale config gives the ignore patterns of the staged check.
+		cfg, err := lint.LoadConfig(filepath.Dir(config))
+		if err != nil {
+			return nil, err
+		}
+		v.SetIgnore(cfg.IgnoreExprs())
+		return v, nil
 	}
-	// lexi reads the .alexrc of the working directory, as alex does.
+	// lexi reads the .alexrc, and Vale reads the .vale.ini, of the working directory. A
+	// --vale-config flag, or VCS_VALE_CONFIG, names another Vale config and its directory.
 	wd, _ := os.Getwd()
-	opts, err := lexi.LoadOptions(wd)
-	if err == nil {
-		var x *lint.Lexi
-		if x, err = lint.NewLexi(opts); err == nil {
-			env.Checkers = append(env.Checkers, x)
-		}
-	}
-	// Vale runs only when the working directory holds a .vale.ini.
-	if err == nil {
-		if _, serr := os.Stat(filepath.Join(wd, ".vale.ini")); serr == nil {
-			var v *lint.Vale
-			if v, err = lint.NewVale(vale.Options{ConfigPath: filepath.Join(wd, ".vale.ini")}); err == nil {
-				env.Checkers = append(env.Checkers, v)
-			}
-		}
-	}
+	checkers, cfg, err := lint.Setup(wd, cli.ValeConfigArg(os.Args[1:], os.Getenv))
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "vcs: the prose linter cannot start: %v\n", err)
 		os.Exit(cli.ExitUnavailable)
 	}
+	env.Checkers, env.Advisory = checkers, cfg.IsAdvisory
 	os.Exit(cli.Run(context.Background(), os.Args[1:], env))
 }

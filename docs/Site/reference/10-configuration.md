@@ -1,6 +1,7 @@
 # Configuration
 
-`vcs` reads its settings from flags and from environment variables. It has no config file.
+`vcs` reads its settings from flags and from environment variables. The prose lint also reads a
+`.vcs.yml` file. See [Language enforcement](language-enforcement.md#advisory-findings).
 
 ## Global flags
 
@@ -10,6 +11,7 @@
 | `--human` | Treat the caller as a person. Print no hint line |
 | `--repo <owner/name>` | Use this repository, not the one of `origin` |
 | `--host <host>` | Use this forge host, not the one of `origin` |
+| `--vale-config <path>` | Use this Vale config for the prose lint, and read the `.alexrc` and `.vcs.yml` from its folder |
 
 ## Environment variables
 
@@ -23,6 +25,7 @@
 | `VCS_PASSWORD` | The password for `vcs session login` | none |
 | `VCS_CONFIG_DIR` | Where `vcs` keeps sessions and the forge cache | `os.UserConfigDir()/vcs` |
 | `VCS_HEAL_LABEL` | The label of `vcs pr heal` | `➕healing` |
+| `VCS_VALE_CONFIG` | The same as `--vale-config`. The flag wins | none |
 | `VCS_CALLER` | Set to `agent` or `human` | detected |
 | `CLAUDECODE` | When `1`, the caller is an agent | none |
 | `CLAUDE_CODE_ENTRYPOINT` | When set, the caller is an agent | none |

@@ -21,8 +21,9 @@ It needs no Node, no Vale install, and no extra program on the path.
 | Staged Markdown | The Vale findings of each staged `.md` file, read from the index | In `vcs git commit`, when the repo holds a `.vale.ini` |
 
 A text with one finding goes nowhere. The verb exits 65 and prints each finding on stderr. A
-checker that fails to run also exits 65, so a text that no checker saw never goes out. There is no
-warning tier. An agent can't skip the check, because it runs inside the verb.
+checker that fails to run also exits 65, so a text that no checker saw never goes out. By default
+there is no warning tier. A project can mark a style as advisory in `.vcs.yml`. An agent can't skip
+the check, because it runs inside the verb.
 
 ```bash
 vcs issue create "Fix the thing" --body-file body.md   # exit 65 if the body has a finding
