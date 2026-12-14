@@ -4,6 +4,7 @@ package cli
 // Each text is made-up fixture output. It shows the shape of the output, not a real run.
 // A test fails when a verb has no example.
 var Examples = map[string]string{
+	"pr review":         "$ vcs pr review 14 --body \"Two notes.\" --path a.go --line 4 --inline-body \"Rename this.\"\n9 https://forge.example/acme/app/pulls/14#issuecomment-9",
 	"pr statuses":       "$ vcs pr statuses 5888000a1bc3 --latest\nci / lint\tsuccess\thttps://forge.example/acme/app/actions/runs/9/jobs/1\nci / test\tpending\thttps://forge.example/acme/app/actions/runs/9/jobs/0",
 	"issue newer":       "$ vcs issue newer 180 --kind any\n183\tpr\tmatt\tAdd the board\n181\tissue\tbot\tFix the retry",
 	"issue top":         "$ vcs issue top\n183",

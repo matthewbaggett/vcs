@@ -14,6 +14,7 @@ real repository.
 | `TestGitAndPullRequests` | `git branch/commit/push/merge`, `pr create/ready/draft/edit/status/statuses/bind/tick/heal/merge/close` |
 | `TestCI` | `workflow dispatch`, `ci runs/jobs/log/artifacts/rerun/failed`, `pr watch` |
 | `TestSecretsAndPackages` | `secret set/list/delete`, `package upload/list/delete` |
+| `TestReviewVerbs` | `pr review`, `pr feedback list`, `comment edit/delete` on an inline comment, and the exit 69 of `comment reply` and `thread resolve` on Forgejo |
 | `TestReadOnlyVerbs` | `protection list`, `board list`, `stopwatch list`, `session status`, `runners list` |
 
 Not covered: `session login`, `session import`, `board add`, `board move`, `pr rebase`, and the
@@ -33,6 +34,18 @@ VCS_TOKEN=<token> go test -tags live ./live/ -count=1 -timeout 15m -v
 | `VCS_TOKEN` | none | A token that can write to the test repository |
 | `VCS_LIVE_HOST` | `git.grey.ooo` | The forge host |
 | `VCS_LIVE_REPO` | `geusebio/vcs-scratch` | The throwaway repository |
+
+## Scratch repositories
+
+| Forge | Repository | State |
+|---|---|---|
+| Forgejo | `geusebio/vcs-scratch` on `git.grey.ooo` | Exists. The live suite uses it |
+| GitHub | none yet | Create a private repository, then set `VCS_LIVE_GITHUB_REPO` to its name |
+
+The GitHub scratch repository is for the verbs that only GitHub supports: `comment reply`,
+`thread resolve`, `thread unresolve`, and the inline fallback of `comment edit` and `comment
+delete`. Until a repository exists, those verbs have unit tests only. Use a token that can write
+to the scratch repository and nothing else. Never push the `vcs` source to it.
 
 Never point `VCS_LIVE_REPO` at a real project. The suite opens and merges pull requests, and it
 pushes to `main` of that repository.

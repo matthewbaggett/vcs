@@ -394,6 +394,50 @@ func TestGitAndPullRequests(t *testing.T) {
 	git(t, "pull", "-q", "--ff-only")
 }
 
+// TestReviewVerbs covers the review verbs on a real pull request: a review with an inline
+// comment, the edit and the delete of that comment, and the verbs that Forgejo has no call for.
+func TestReviewVerbs(t *testing.T) {
+	file := "review-" + stamp + ".txt"
+	n := landChange(t, "fix/live-review-"+stamp, file, "one\n", false)
+	defer ok(t, "pr", "close", n)
+
+	review := ok(t, "pr", "review", n, "--body", "A live review.", "--path", file, "--line", "1", "--inline-body", "A live inline note.")
+	if firstField(t, review.out) == "" {
+		t.Fatal("no review id")
+	}
+	inline := func() (id string, found bool) {
+		for _, r := range rows(ok(t, "pr", "feedback", "list", "--pr", n, "--include-self").out) {
+			if len(r) > 2 && r[1] == "inline" {
+				return r[2], true
+			}
+		}
+		return "", false
+	}
+	id, found := inline()
+	if !found {
+		t.Fatal("pr feedback list shows no inline comment")
+	}
+	t.Run("edit", func(t *testing.T) {
+		ok(t, "comment", "edit", id, "--body", "A live inline note, edited.")
+		contains(t, "feedback", ok(t, "pr", "feedback", "list", "--pr", n, "--include-self").out, "edited")
+	})
+	t.Run("forgejo has no reply and no resolve", func(t *testing.T) {
+		exits(t, 69, "comment", "reply", id, "--body", "A live reply.")
+		exits(t, 69, "thread", "resolve", id)
+		exits(t, 69, "thread", "unresolve", id)
+	})
+	t.Run("delete needs the pull request", func(t *testing.T) {
+		exits(t, 1, "comment", "delete", id, "--inline")
+		if _, still := inline(); !still {
+			t.Fatal("a delete with no --pr removed the comment")
+		}
+		ok(t, "comment", "delete", id, "--inline", "--pr", n)
+		if _, still := inline(); still {
+			t.Error("the inline comment is still there after the delete")
+		}
+	})
+}
+
 const workflow = `name: live
 on:
   push:

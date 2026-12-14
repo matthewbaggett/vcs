@@ -200,7 +200,7 @@ func hint(v Verb, code int, o opts, env Env) {
 }
 
 // valued flags take a value. Every other flag is an error.
-var valued = map[string]bool{"vale-config": true, "user": true, "title": true, "repo": true, "host": true, "caller": true, "branch": true, "sha": true, "status": true, "limit": true, "tail": true, "o": true, "interval": true, "timeout": true, "body": true, "body-file": true, "head": true, "base": true, "state": true, "label": true, "milestone": true, "method": true, "due": true, "desc": true, "add-label": true, "rm-label": true, "live": true, "query": true, "trace": true, "remote": true, "kind": true, "value-file": true, "from-env": true, "ref": true, "input": true, "stale-days": true, "max-mib": true, "sha256": true, "pr": true, "author": true}
+var valued = map[string]bool{"vale-config": true, "event": true, "path": true, "line": true, "inline-body": true, "user": true, "title": true, "repo": true, "host": true, "caller": true, "branch": true, "sha": true, "status": true, "limit": true, "tail": true, "o": true, "interval": true, "timeout": true, "body": true, "body-file": true, "head": true, "base": true, "state": true, "label": true, "milestone": true, "method": true, "due": true, "desc": true, "add-label": true, "rm-label": true, "live": true, "query": true, "trace": true, "remote": true, "kind": true, "value-file": true, "from-env": true, "ref": true, "input": true, "stale-days": true, "max-mib": true, "sha256": true, "pr": true, "author": true}
 
 // boolean flags take no value.
 var boolean = map[string]bool{"failed": true, "comment": true, "all": true, "draft": true, "ci": true, "delete-branch": true, "mine": true, "check": true, "dry-run": true, "write": true, "pushed": true, "latest": true, "description": true, "allow-newest": true, "all-authors": true, "new": true, "include-self": true, "json": true, "inline": true, "header": true}
@@ -591,6 +591,12 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 	case "comment list", "comment delete":
 		if len(o.pos) != 1 || !isNum(o.pos[0]) {
 			return usage(env, v)
+		}
+		n, _ = strconv.Atoi(o.pos[0])
+	case "pr review":
+		code, ok := reviewArgs(env, v, &o)
+		if !ok {
+			return code
 		}
 		n, _ = strconv.Atoi(o.pos[0])
 	case "thread resolve", "thread unresolve":
@@ -1404,6 +1410,19 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 			return fail(env, err)
 		}
 		row(env, strconv.FormatInt(id, 10), addr)
+	case "pr review":
+		rv, ok := c.(forge.Reviewer)
+		if !ok {
+			fprintln(env.Stderr, "vcs: this host has no review support yet")
+			return ExitUnavailable
+		}
+		line, _ := strconv.Atoi(o.flags["line"])
+		id, addr, err := rv.PRReview(ctx, n, forge.NewReview{Event: o.flags["event"], Body: o.flags["body"],
+			Path: o.flags["path"], Line: line, InlineBody: o.flags["inline-body"]})
+		if err != nil {
+			return fail(env, err)
+		}
+		row(env, strconv.FormatInt(id, 10), addr)
 	case "comment reply":
 		tr, ok := c.(forge.ThreadReplier)
 		if !ok {
@@ -1451,7 +1470,7 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 		case "delete":
 			err := changeComment(c, cm, o.flags["inline"] == "true",
 				func(m forge.CommentManager) error { return m.CommentDelete(ctx, int64(n)) },
-				func(m forge.InlineCommentManager) error { return m.InlineDelete(ctx, int64(n)) })
+				func(m forge.InlineCommentManager) error { return m.InlineDelete(ctx, prFlag(o), int64(n)) })
 			if err != nil {
 				return fail(env, err)
 			}
@@ -1866,4 +1885,13 @@ func changeComment(c forge.Client, cm forge.CommentManager, inline bool,
 		return err2
 	}
 	return nil
+}
+
+// prFlag reads the --pr flag as a number. It returns 0 when the flag is absent or bad.
+func prFlag(o opts) int {
+	n, err := strconv.Atoi(o.flags["pr"])
+	if err != nil || n < 1 {
+		return 0
+	}
+	return n
 }

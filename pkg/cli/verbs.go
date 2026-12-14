@@ -73,6 +73,29 @@ var Tree = []Verb{
 		},
 	},
 	{
+		Noun: "pr", Name: "review", Sends: true,
+		Usage:   "vcs pr review <n> (--body <text> | --body-file <path>) [--event comment|approve|request-changes] [--path <file> --line <n> --inline-body <text>]",
+		Summary: "Post one review on a pull request. A review can hold one comment on a line of the new version of a file. The prose lint runs on each text first.",
+		Output:  "One row: the id of the review and its web address.",
+		Flags: []Flag{
+			{"--body", "The text of the review."},
+			{"--body-file", "A file that holds the text of the review. Use - for standard input."},
+			{"--event", "comment, approve, or request-changes. The default is comment."},
+			{"--path", "The file of the inline comment. Give it with --line and --inline-body."},
+			{"--line", "The line of the new version of the file."},
+			{"--inline-body", "The text of the inline comment."},
+			{"--trace", traceHelp},
+		},
+		Exits: []string{"0 posted", "1 the call failed, or the line isn't in the diff", "64 usage error, both or neither of the body flags, or a partial inline comment", "65 a text fails the prose lint, and the command sends nothing", "69 no usable driver, or the driver has no review support"},
+		Hints: map[string]string{
+			OutOK:          "run vcs pr feedback list --pr <n> to find the id of the inline comment",
+			OutFail:        "check the number, the path, and that the line is part of the diff, then run the command again",
+			OutUsage:       "give the number, one of --body or --body-file, and all three of --path, --line, and --inline-body or none",
+			OutLint:        "fix each finding that vcs printed, then run the command again",
+			OutUnavailable: "stop and ask the user. This host has no review support yet",
+		},
+	},
+	{
 		Noun: "pr", Name: "statuses",
 		Usage:   "vcs pr statuses <sha> [--latest] [--description]",
 		Summary: "Print the status rows of one commit, one line for each row.",
@@ -622,7 +645,7 @@ var Tree = []Verb{
 	{
 		Noun: "comment", Name: "list",
 		Usage:   "vcs comment list <n>",
-		Summary: "List the comments of an issue or a pull request.",
+		Summary: "List the thread comments of an issue or a pull request. It doesn't list the comments on a line of the diff. Find those with vcs pr feedback list, where the kind is inline.",
 		Output:  "One row for each comment, tab-separated: id, user, created, body, updated. The body is on one line, and each newline is the two characters \\n.",
 		Exits:   []string{"0 listed", "1 the call failed", "64 usage error", "69 no usable driver, or the driver has no comment support"},
 		Hints: map[string]string{
@@ -635,12 +658,12 @@ var Tree = []Verb{
 	{
 		Noun: "comment", Name: "edit", Sends: true,
 		Usage:   "vcs comment edit <id> (--body <text> | --body-file <path>)",
-		Summary: "Replace the text of one comment. Find the id with vcs comment list, or with vcs pr feedback list for an inline comment. On GitHub, an id that no thread comment has falls back to the inline comments. The prose lint runs first.",
+		Summary: "Replace the text of one comment. Find the id with vcs comment list, or with vcs pr feedback list for an inline comment. On GitHub, an id that no thread comment has falls back to the inline comments. On Forgejo, the same route reaches an inline comment. The prose lint runs first.",
 		Output:  "One line: `ok`.",
 		Flags: []Flag{
 			{"--body", "The new comment text."},
 			{"--body-file", "A file that holds the new comment text. Use - for standard input."},
-			{"--inline", "Go straight to the inline comments of GitHub. Without it, a thread comment with this id wins."},
+			{"--inline", "Go straight to the inline comments. Without it, a thread comment with this id wins."},
 			{"--trace", traceHelp},
 		},
 		Exits: []string{"0 edited", "1 the call failed or the comment isn't found", "64 usage error, or both or neither of the body flags", "65 the text fails the prose lint, and the command sends nothing", "69 no usable driver, or the driver has no comment support"},
@@ -654,7 +677,7 @@ var Tree = []Verb{
 	},
 	{
 		Noun: "comment", Name: "delete",
-		Usage:   "vcs comment delete <id>",
+		Usage:   "vcs comment delete <id> [--inline] [--pr <n>]",
 		Summary: "Delete one comment. Find the id with vcs comment list, or with vcs pr feedback list for an inline comment. On GitHub, an id that no thread comment has falls back to the inline comments. A deleted comment can't come back.",
 		Output:  "One line: `ok`.",
 		Flags:   []Flag{{"--inline", "Go straight to the inline comments of GitHub. Without it, a thread comment with this id wins."}},

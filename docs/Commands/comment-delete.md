@@ -7,7 +7,7 @@ The command tree generates this page. Don't edit it by hand.
 ## Usage
 
 ```text
-vcs comment delete <id>
+vcs comment delete <id> [--inline] [--pr <n>]
 ```
 
 ## Output

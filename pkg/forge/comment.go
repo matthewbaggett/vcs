@@ -23,13 +23,14 @@ type CommentManager interface {
 }
 
 // InlineCommentManager is the optional interface of a driver whose comments on a line of the
-// diff live apart from the thread comments. GitHub is one. Forgejo keeps both in one route, so
-// CommentEdit and CommentDelete reach an inline comment there.
+// diff live apart from the thread comments. GitHub and Forgejo are such hosts. On Forgejo,
+// CommentEdit reaches an inline comment, but CommentDelete says ok and removes nothing.
 type InlineCommentManager interface {
 	// InlineEdit replaces the text of one comment on a line of the diff.
 	InlineEdit(ctx context.Context, id int64, body string) error
-	// InlineDelete removes one comment on a line of the diff.
-	InlineDelete(ctx context.Context, id int64) error
+	// InlineDelete removes one comment on a line of the diff. A host that deletes it through its
+	// pull request needs the number in pr. A host that doesn't ignores it.
+	InlineDelete(ctx context.Context, pr int, id int64) error
 }
 
 // ThreadReplier is the optional interface of a driver that answers inside a review thread.
