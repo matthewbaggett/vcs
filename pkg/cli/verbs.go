@@ -56,11 +56,15 @@ type Flag struct {
 var Tree = []Verb{
 	{
 		Noun: "pr", Name: "status",
-		Usage:   "vcs pr status <n> [--pushed]",
+		Usage:   "vcs pr status <n> [--pushed] [--header | --json]",
 		Summary: "Print the state of one pull request on one line.",
-		Output:  "One row, tab-separated: state, draft, mergeable, conflicted files, ci, head sha, url. With --pushed, an eighth column holds the commit time of the head commit, as Zulu time.",
-		Flags:   []Flag{{"--pushed", "Add the commit time of the head commit as the last column. It costs one more request."}},
-		Exits:   []string{"0 printed the row", "1 the call failed or the pull request isn't found", "64 usage error", "69 no usable driver"},
+		Output:  "One row, tab-separated, with no header by default: state, draft, mergeable, conflicted files, ci, head sha, url. With --pushed, an eighth column holds the commit time of the head commit, as Zulu time. With --header, a first row names each column: state, draft, mergeable, conflicted_files, ci, head_sha, url, and pushed. With --json, one line of JSON holds the same fields, and conflicted_files is a list.",
+		Flags: []Flag{
+			{"--pushed", "Add the commit time of the head commit as the last column. It costs one more request."},
+			{"--header", "Print a row of column names before the row of values."},
+			{"--json", "Print one line of JSON, not a tab-separated row. It can't go with --header."},
+		},
+		Exits: []string{"0 printed the row", "1 the call failed or the pull request isn't found", "64 usage error, or both --header and --json", "69 no usable driver"},
 		Hints: map[string]string{
 			OutOK:          "if ci is failure, run vcs ci runs --sha <head sha> --limit 3, then vcs ci jobs <run-id>",
 			OutFail:        "check the number with vcs pr list, then run the command again",

@@ -953,3 +953,41 @@ func TestVersion(t *testing.T) {
 		t.Errorf("version with an argument: code %d", code)
 	}
 }
+
+func TestPRStatusHeader(t *testing.T) {
+	c := fake{pr: forge.PRStatus{State: "open", Draft: false, Mergeable: true, CI: "success", HeadSHA: "abc", URL: "u"}}
+	code, out, _ := run(t, c, nil, true, "pr", "status", "12", "--header")
+	want := "state\tdraft\tmergeable\tconflicted_files\tci\thead_sha\turl\nopen\tfalse\ttrue\t\tsuccess\tabc\tu\n"
+	if code != 0 || out != want {
+		t.Fatalf("code=%d out=%q", code, out)
+	}
+	code, out, _ = run(t, c, nil, true, "pr", "status", "12", "--header", "--pushed")
+	if code != 0 || !strings.HasPrefix(out, "state\tdraft\tmergeable\tconflicted_files\tci\thead_sha\turl\tpushed\n") || !strings.HasSuffix(out, "\t2026-10-17T10:00:00Z\n") {
+		t.Fatalf("with --pushed: code=%d out=%q", code, out)
+	}
+}
+
+func TestPRStatusJSON(t *testing.T) {
+	c := fake{pr: forge.PRStatus{State: "open", Draft: true, CI: "failure", HeadSHA: "abc", URL: "u", ConflictedFiles: []string{"a", "b"}}}
+	code, out, _ := run(t, c, nil, true, "pr", "status", "12", "--json")
+	want := `{"state":"open","draft":true,"mergeable":false,"conflicted_files":["a","b"],"ci":"failure","head_sha":"abc","url":"u"}` + "\n"
+	if code != 0 || out != want {
+		t.Fatalf("code=%d out=%q", code, out)
+	}
+	// No conflict is an empty list, not null.
+	c = fake{pr: forge.PRStatus{State: "open", CI: "success", HeadSHA: "abc", URL: "u"}}
+	if _, out, _ = run(t, c, nil, true, "pr", "status", "12", "--json", "--pushed"); !strings.Contains(out, `"conflicted_files":[]`) || !strings.Contains(out, `"pushed":"2026-10-17T10:00:00Z"`) {
+		t.Fatalf("empty list and pushed: %q", out)
+	}
+	if code, _, _ := run(t, c, nil, true, "pr", "status", "12", "--json", "--header"); code != ExitUsage {
+		t.Errorf("--json with --header: code=%d, want usage", code)
+	}
+}
+
+func TestPRStatusDefaultStaysHeaderless(t *testing.T) {
+	c := fake{pr: forge.PRStatus{State: "open", CI: "success", HeadSHA: "abc", URL: "u"}}
+	_, out, _ := run(t, c, nil, true, "pr", "status", "12")
+	if strings.Contains(out, "state\t") || strings.Count(out, "\n") != 1 {
+		t.Fatalf("default output changed: %q", out)
+	}
+}

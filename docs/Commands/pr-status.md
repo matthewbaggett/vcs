@@ -7,12 +7,12 @@ The command tree generates this page. Don't edit it by hand.
 ## Usage
 
 ```text
-vcs pr status <n> [--pushed]
+vcs pr status <n> [--pushed] [--header | --json]
 ```
 
 ## Output
 
-One row, tab-separated: state, draft, mergeable, conflicted files, ci, head sha, url. With --pushed, an eighth column holds the commit time of the head commit, as Zulu time.
+One row, tab-separated, with no header by default: state, draft, mergeable, conflicted files, ci, head sha, url. With --pushed, an eighth column holds the commit time of the head commit, as Zulu time. With --header, a first row names each column: state, draft, mergeable, conflicted_files, ci, head_sha, url, and pushed. With --json, one line of JSON holds the same fields, and conflicted_files is a list.
 
 ## Example
 
@@ -28,12 +28,14 @@ open	false	true	0	success	5888000a1bc3	https://forge.example/acme/app/pulls/12
 | Flag | Meaning |
 |---|---|
 | `--pushed` | Add the commit time of the head commit as the last column. It costs one more request. |
+| `--header` | Print a row of column names before the row of values. |
+| `--json` | Print one line of JSON, not a tab-separated row. It can't go with --header. |
 
 ## Exit codes
 
 - 0 printed the row
 - 1 the call failed or the pull request isn't found
-- 64 usage error
+- 64 usage error, or both --header and --json
 - 69 no usable driver
 
 ## Agent hints

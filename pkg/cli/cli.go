@@ -4,6 +4,7 @@ package cli
 import (
 	"bufio"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -199,7 +200,7 @@ func hint(v Verb, code int, o opts, env Env) {
 var valued = map[string]bool{"user": true, "title": true, "repo": true, "host": true, "caller": true, "branch": true, "sha": true, "status": true, "limit": true, "tail": true, "o": true, "interval": true, "timeout": true, "body": true, "body-file": true, "head": true, "base": true, "state": true, "label": true, "milestone": true, "method": true, "due": true, "desc": true, "add-label": true, "rm-label": true, "live": true, "query": true, "trace": true, "remote": true, "kind": true, "value-file": true, "from-env": true, "ref": true, "input": true, "stale-days": true, "max-mib": true, "sha256": true, "pr": true, "author": true}
 
 // boolean flags take no value.
-var boolean = map[string]bool{"failed": true, "comment": true, "all": true, "draft": true, "ci": true, "delete-branch": true, "mine": true, "check": true, "dry-run": true, "write": true, "pushed": true, "latest": true, "description": true, "allow-newest": true, "all-authors": true, "new": true, "include-self": true, "json": true}
+var boolean = map[string]bool{"failed": true, "comment": true, "all": true, "draft": true, "ci": true, "delete-branch": true, "mine": true, "check": true, "dry-run": true, "write": true, "pushed": true, "latest": true, "description": true, "allow-newest": true, "all-authors": true, "new": true, "include-self": true, "json": true, "header": true}
 
 func parse(args []string) (opts, error) {
 	o := opts{flags: map[string]string{}}
@@ -315,6 +316,9 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 		}
 		var err error
 		if n, err = strconv.Atoi(o.pos[0]); err != nil || n < 1 {
+			return usage(env, v)
+		}
+		if v.Name == "status" && o.flags["header"] == "true" && o.flags["json"] == "true" {
 			return usage(env, v)
 		}
 		if v.Name == "watch" {
@@ -839,7 +843,36 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 			}
 			cols = append(cols, when)
 		}
-		row(env, cols...)
+		switch {
+		case o.flags["json"] == "true":
+			obj := struct {
+				State          string   `json:"state"`
+				Draft          bool     `json:"draft"`
+				Mergeable      bool     `json:"mergeable"`
+				ConflictedFile []string `json:"conflicted_files"`
+				CI             string   `json:"ci"`
+				HeadSHA        string   `json:"head_sha"`
+				URL            string   `json:"url"`
+				Pushed         string   `json:"pushed,omitempty"`
+			}{s.State, s.Draft, s.Mergeable, append([]string{}, s.ConflictedFiles...), s.CI, s.HeadSHA, s.URL, ""}
+			if len(cols) > 7 {
+				obj.Pushed = cols[7]
+			}
+			b, err := json.Marshal(obj)
+			if err != nil {
+				return fail(env, err)
+			}
+			fprintln(env.Stdout, string(b))
+		case o.flags["header"] == "true":
+			names := []string{"state", "draft", "mergeable", "conflicted_files", "ci", "head_sha", "url"}
+			if len(cols) > 7 {
+				names = append(names, "pushed")
+			}
+			row(env, names...)
+			row(env, cols...)
+		default:
+			row(env, cols...)
+		}
 	case "ci runs":
 		runs, err := c.CIRuns(ctx, forge.RunFilter{Branch: o.flags["branch"], SHA: o.flags["sha"], Status: o.flags["status"], Limit: limit})
 		if err != nil {
