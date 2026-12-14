@@ -1,6 +1,6 @@
 # The `vcs comment edit` command
 
-Replace the text of one comment. Find the id with vcs comment list, or with vcs pr feedback list for an inline comment. On GitHub, an id that no thread comment has falls back to the inline comments. The prose lint runs first.
+Replace the text of one comment. Find the id with vcs comment list, or with vcs pr feedback list for an inline comment. On GitHub, an id that no thread comment has falls back to the inline comments. On Forgejo, the same route reaches an inline comment. The prose lint runs first.
 
 The command tree generates this page. Don't edit it by hand.
 
@@ -29,7 +29,7 @@ ok
 |---|---|
 | `--body` | The new comment text. |
 | `--body-file` | A file that holds the new comment text. Use - for standard input. |
-| `--inline` | Go straight to the inline comments of GitHub. Without it, a thread comment with this id wins. |
+| `--inline` | Go straight to the inline comments. Without it, a thread comment with this id wins. |
 | `--trace` | Name the skill and step that sent the text, as skill or skill:step. $VCS_TRACE is the fallback. The command adds a hidden trace line to the end of the body. |
 
 ## Exit codes

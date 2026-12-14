@@ -31,7 +31,7 @@ func TestInlineComments(t *testing.T) {
 	if err := c.InlineEdit(ctx, 70, "New"); err != nil {
 		t.Fatal(err)
 	}
-	if err := c.InlineDelete(ctx, 70); err != nil {
+	if err := c.InlineDelete(ctx, 0, 70); err != nil {
 		t.Fatal(err)
 	}
 	id, addr, err := c.ReplyInline(ctx, 70, "Done")

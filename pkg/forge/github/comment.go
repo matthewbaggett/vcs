@@ -68,7 +68,7 @@ func (c *Client) InlineEdit(ctx context.Context, id int64, body string) error {
 }
 
 // InlineDelete removes one comment on a line of the diff.
-func (c *Client) InlineDelete(ctx context.Context, id int64) error {
+func (c *Client) InlineDelete(ctx context.Context, _ int, id int64) error {
 	_, err := c.send(ctx, http.MethodDelete, fmt.Sprintf("%s/repos/%s/pulls/comments/%d", c.cfg.BaseURL, c.cfg.Repo, id), nil)
 	return err
 }
