@@ -14,10 +14,10 @@
 <p>Print the state of one pull request on one line.</p>
 <p>The command tree generates this page. Don't edit it by hand.</p>
 <h2 id="usage">Usage</h2>
-<pre><code class="language-text">vcs pr status &lt;n&gt; [--pushed]
+<pre><code class="language-text">vcs pr status &lt;n&gt; [--pushed] [--header | --json]
 </code></pre>
 <h2 id="output">Output</h2>
-<p>One row, tab-separated: state, draft, mergeable, conflicted files, ci, head sha, url. With --pushed, an eighth column holds the commit time of the head commit, as Zulu time.</p>
+<p>One row, tab-separated, with no header by default: state, draft, mergeable, conflicted files, ci, head sha, url. With --pushed, an eighth column holds the commit time of the head commit, as Zulu time. With --header, a first row names each column: state, draft, mergeable, conflicted_files, ci, head_sha, url, and pushed. With --json, one line of JSON holds the same fields, and conflicted_files is a list.</p>
 <h2 id="example">Example</h2>
 <p>The output below is an example with made-up data, not a real run.</p>
 <pre><code class="language-text">$ vcs pr status 12
@@ -36,13 +36,21 @@ open	false	true	0	success	5888000a1bc3	https://forge.example/acme/app/pulls/12
 <td><code>--pushed</code></td>
 <td>Add the commit time of the head commit as the last column. It costs one more request.</td>
 </tr>
+<tr>
+<td><code>--header</code></td>
+<td>Print a row of column names before the row of values.</td>
+</tr>
+<tr>
+<td><code>--json</code></td>
+<td>Print one line of JSON, not a tab-separated row. It can't go with --header.</td>
+</tr>
 </tbody>
 </table>
 <h2 id="exit-codes">Exit codes</h2>
 <ul>
 <li>0 printed the row</li>
 <li>1 the call failed or the pull request isn't found</li>
-<li>64 usage error</li>
+<li>64 usage error, or both --header and --json</li>
 <li>69 no usable driver</li>
 </ul>
 <h2 id="agent-hints">Agent hints</h2>
