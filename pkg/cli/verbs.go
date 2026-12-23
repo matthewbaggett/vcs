@@ -1130,6 +1130,20 @@ var Tree = []Verb{
 		},
 	},
 	{
+		Noun: "hooks", Name: "check",
+		Usage:   "vcs hooks check [<dir>] [--json]",
+		Summary: "Report an installed git hook that is missing or stale. It asks hk which of pre-commit, commit-msg, and pre-push hk.pkl declares. Then it reads the hooks that git would run. These come from the hooks directory or the git configuration. It writes nothing and installs nothing. A project with no hk.pkl has no hook to install.",
+		Output:  "One row for each stage: the stage, `ok`, `missing`, or `stale`, and the reason. With --json, a list holds the same data.",
+		Flags:   []Flag{{"--json", "Print the result as JSON."}},
+		Exits:   []string{"0 each declared stage has its hook", "1 a hook is missing or stale", "64 usage error", "69 hk did not read hk.pkl"},
+		Hints: map[string]string{
+			OutOK:          "",
+			OutFail:        "run hk install, then run vcs hooks check again",
+			OutUsage:       "give at most one directory",
+			OutUnavailable: "run mise install, then run vcs hooks check again",
+		},
+	},
+	{
 		Noun: "hooks", Name: "run",
 		Usage:   "vcs hooks run <stage> [<message-file>] [--all] [--json]",
 		Summary: "Run one stage of hk.pkl with hk, on what changed. A commit stage takes the staged files. A push stage takes the commits since the upstream. It runs the check of each step, never the fix. It never calls git with a write. With no hk.pkl, it runs the common set of vcs, which .vcs.toml switches.",

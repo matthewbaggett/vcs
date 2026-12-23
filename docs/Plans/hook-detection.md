@@ -5,8 +5,8 @@ pre-commit and pre-push checks itself. This makes the checks work when a develop
 hook installed, or when the developer skips the hooks. When `vcs` then calls git, it tells git
 to skip the hooks. The checks do not run twice.
 
-This plan is part of the plan in [vcs-go-cli.md](vcs-go-cli.md#enforcement). No Go code exists
-for it yet.
+This plan is part of the plan in [vcs-go-cli.md](vcs-go-cli.md#enforcement). The command pages
+in `docs/Commands` describe what `vcs` does today.
 
 ## Why
 
