@@ -24,7 +24,7 @@ linter. `vcs` calls lexi in process, in place of Node alex. The binary needs no 
   7.2.2. A corpus of more than 30,000 recorded cases checks the match.
 - **Gaps.** lexi reads `.alexrc` as JSON or YAML only. It does not run `.alexrc.js`.
 
-Source: [github.com/matthewbaggett/lexi](https://github.com/matthewbaggett/lexi). Upstream:
+GitHub mirror: [github.com/matthewbaggett/lexi](https://github.com/matthewbaggett/lexi). Upstream:
 [github.com/get-alex/alex](https://github.com/get-alex/alex).
 
 ## Vale

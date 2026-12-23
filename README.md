@@ -15,7 +15,7 @@ It needs no Node, no Vale install, and no extra program on the path.
 
 | Checker | What it finds | Runs |
 |---|---|---|
-| [lexi](https://github.com/matthewbaggett/lexi) | Insensitive words and profanity. lexi is a Go port of [alex](https://github.com/get-alex/alex) | On every send |
+| [lexi](https://git.grey.ooo/grey.ooo/lexi) | Insensitive words and profanity. lexi is a Go port of [alex](https://github.com/get-alex/alex) | On every send |
 | [Vale](https://github.com/vale-cli/vale) | Prose that breaks the style rules, such as [ASD-STE100](https://www.asd-ste100.org/) | When the working directory holds a `.vale.ini` |
 | Credit guard | An AI credit line in a commit message or a pull request body | On every send |
 | Staged Markdown | The Vale findings of each staged `.md` file, read from the index | In `vcs git commit`, when the repo holds a `.vale.ini` |
@@ -33,7 +33,7 @@ vcs issue create "Fix the thing" --body-file body.md   # exit 65 if the body has
 
 | Project | What it does in `vcs` |
 |---|---|
-| [lexi](https://github.com/matthewbaggett/lexi) | The inclusive-language check. It matches alex 11.0.1 and reads the same `.alexrc` options, in JSON or YAML |
+| [lexi](https://git.grey.ooo/grey.ooo/lexi) | The inclusive-language check. It matches alex 11.0.1 and reads the same `.alexrc` options, in JSON or YAML. The source is `git.grey.ooo/grey.ooo/lexi`, with a [GitHub mirror](https://github.com/matthewbaggett/lexi) |
 | [Vale](https://github.com/matthewbaggett/vale), a fork of [vale-cli/vale](https://github.com/vale-cli/vale) | The style check. The fork adds a Go package that lints a string in process. `vcs` loads your `.vale.ini` |
 | [goldmark](https://github.com/yuin/goldmark) | The Markdown renderer. `vcs site gen` builds the HTML pages of the site with it. It plays no part in the language check |
 | [ASD-STE100](https://www.asd-ste100.org/) | The controlled-English standard. The Vale styles of a project turn its rules into checks |
