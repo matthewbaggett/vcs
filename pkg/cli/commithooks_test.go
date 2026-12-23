@@ -16,11 +16,12 @@ type commitSim struct {
 	log      string
 	hooksDir string
 	tree     []string // the successive answers of write-tree. The last one repeats
+	heads    []string // the successive answers for HEAD. The last one repeats
 }
 
 func newCommitSim(t *testing.T, status string) *commitSim {
 	t.Helper()
-	s := &commitSim{git: &gitSim{branch: "feature/x", top: t.TempDir()}, log: filepath.Join(t.TempDir(), "log"), hooksDir: t.TempDir(), tree: []string{"one"}}
+	s := &commitSim{git: &gitSim{branch: "feature/x", top: t.TempDir()}, log: filepath.Join(t.TempDir(), "log"), hooksDir: t.TempDir(), tree: []string{"one"}, heads: []string{"a", "b"}}
 	writeFile(t, filepath.Join(s.git.top, "hk.pkl"), "hooks {}\n", 0o644)
 	bin := t.TempDir()
 	writeFile(t, filepath.Join(bin, "hk"), `#!/bin/sh
@@ -46,6 +47,15 @@ func (s *commitSim) run(t *testing.T, args ...string) (int, string) {
 			if len(s.tree) > 1 {
 				s.tree = s.tree[1:]
 			}
+			return 0
+		case strings.HasSuffix(line, "rev-parse --verify --quiet HEAD"):
+			_, _ = io.WriteString(stdout, s.heads[0]+"\n")
+			if len(s.heads) > 1 {
+				s.heads = s.heads[1:]
+			}
+			return 0
+		case strings.HasSuffix(line, "log -1 --format=%B"):
+			_, _ = io.WriteString(stdout, "Typed\n")
 			return 0
 		case strings.HasSuffix(line, "--git-path hooks"):
 			_, _ = io.WriteString(stdout, s.hooksDir+"\n")
@@ -79,9 +89,10 @@ func TestCommitRunsEachStageOnce(t *testing.T) {
 		{"no hook", "", true, []string{"-m", "Add"}, both},
 		{"hk hook", hk, true, []string{"-m", "Add"}, both},
 		{"own hook", "#!/bin/sh\ntrue\n", false, []string{"-m", "Add"}, both},
-		{"editor", hk, false, nil, nil},
+		{"editor", hk, false, nil, []string{"commit-msg", "Typed"}},
+		{"editor, no hook", "", false, nil, []string{"pre-commit", "commit-msg", "Typed"}},
 		{"all files", hk, false, []string{"-a", "-m", "Add"}, []string{"commit-msg", "Add"}},
-		{"edit", "", false, []string{"-e", "-m", "Add"}, []string{"pre-commit"}},
+		{"edit", "", false, []string{"-e", "-m", "Add"}, []string{"pre-commit", "commit-msg", "Typed"}},
 	} {
 		s := newCommitSim(t, "passed")
 		if c.hook != "" {
@@ -121,5 +132,20 @@ func TestCommitRunsAgainWhenTheTreeChanges(t *testing.T) {
 	s.tree = []string{"one", "two", "three"}
 	if code, out := s.run(t, "-m", "Add"); code != ExitFail || len(s.git.calls) != 0 {
 		t.Fatalf("code %d, calls %q, out %s", code, s.git.calls, out)
+	}
+}
+
+func TestCommitReportsABadMessageAfterTheEditor(t *testing.T) {
+	s := newCommitSim(t, "failed")
+	writeFile(t, filepath.Join(s.hooksDir, "pre-commit"), "#!/bin/sh\nexec hk run pre-commit\n", 0o755)
+	if code, out := s.run(t); code != ExitLint || len(s.git.calls) != 1 || !strings.Contains(out, "--amend") {
+		t.Fatalf("code %d, calls %q, out %s", code, s.git.calls, out)
+	}
+	// Git made no commit, so there is no new message to check.
+	s = newCommitSim(t, "failed")
+	s.heads = []string{"a"}
+	writeFile(t, filepath.Join(s.hooksDir, "pre-commit"), "#!/bin/sh\nexec hk run pre-commit\n", 0o755)
+	if code, out := s.run(t); code != ExitOK || len(s.runs(t)) != 0 {
+		t.Fatalf("no commit: code %d, out %s", code, out)
 	}
 }

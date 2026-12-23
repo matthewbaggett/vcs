@@ -18,26 +18,27 @@ const (
 )
 
 // commitHooks runs the pre-commit and commit-msg stages that hk.pkl declares, before git commit.
-// It reports whether git must then skip its own hooks, so that each stage runs once. It returns a
-// code of -1 to continue.
-func (g gitRunner) commitHooks(top string, args []string, msg string, hasMsg bool) (skip bool, code int) {
+// skip says that git must skip its own hooks, so that each stage runs once. later says that
+// commit-msg must run on the message of the new commit, because no run can read it before. It
+// gives a negative code to continue.
+func (g gitRunner) commitHooks(top string, args []string, msg string, hasMsg bool) (skip, later bool, code int) {
 	h, err := hooks.LoadHK(g.ctx, top, preCommit, commitMsg)
 	if err != nil {
 		code = ExitFail
 		if errors.Is(err, hooks.ErrNotRun) {
 			code = ExitUnavailable
 		}
-		return false, g.refuse(code, "%v", err)
+		return false, false, g.refuse(code, "%v", err)
 	}
 	if h == nil {
-		return false, -1
+		return false, false, -1
 	}
 	var declared []string
 	for _, k := range h.Hooks {
 		declared = append(declared, k.Name)
 	}
 	if len(declared) == 0 {
-		return false, -1
+		return false, false, -1
 	}
 
 	staged, final := commitShape(args)
@@ -57,10 +58,12 @@ func (g gitRunner) commitHooks(top string, args []string, msg string, hasMsg boo
 		case !skip && mine[stage]:
 			fprintf(g.env.Stdout, "vcs: check %s: the git hook runs it\n", stage)
 		case stage == commitMsg && !final:
-			fprintf(g.env.Stdout, "vcs: check %s: skipped (the message is not final yet)\n", stage)
+			// An installed hook of another kind reads the message itself. With none, run after git.
+			later = !other[stage]
+			fprintf(g.env.Stdout, "vcs: check %s: not before git (the message is not final yet)\n", stage)
 		default:
 			if code := g.stage(top, stage, msg, !staged); code != -1 {
-				return false, code
+				return false, false, code
 			}
 		}
 	}
@@ -70,16 +73,33 @@ func (g gitRunner) commitHooks(top string, args []string, msg string, hasMsg boo
 	if after, _ := g.query("write-tree"); ranPre && after != before {
 		fprintln(g.env.Stderr, "vcs: the staged tree changed during the run. Run pre-commit again.")
 		if code := g.stage(top, preCommit, msg, !staged); code != -1 {
-			return false, code
+			return false, false, code
 		}
 		if again, _ := g.query("write-tree"); again != after {
-			return false, g.refuse(ExitFail, "the staged tree changed again. A step of pre-commit rewrites files. Make it check only")
+			return false, false, g.refuse(ExitFail, "the staged tree changed again. A step of pre-commit rewrites files. Make it check only")
 		}
 	}
-	return skip, -1
+	return skip, later, -1
 }
 
-// stage runs one stage and prints its steps. It returns -1 when every step passed or skipped.
+// checkNewMessage runs commit-msg on the message of the commit that git just made. before is the
+// head from ahead of the call. It returns the exit code of the whole verb.
+func (g gitRunner) checkNewMessage(top, before string) int {
+	if head, code := g.query("rev-parse", "--verify", "--quiet", "HEAD"); code != 0 || head == before {
+		return ExitOK
+	}
+	msg, code := g.query("log", "-1", "--format=%B")
+	if code != 0 {
+		return g.refuse(ExitFail, "git made the commit, but vcs cannot read its message")
+	}
+	if code := g.stage(top, commitMsg, msg, false); code >= 0 {
+		fprintln(g.env.Stderr, "vcs: git already made the commit. Correct the message: vcs git commit --amend")
+		return code
+	}
+	return ExitOK
+}
+
+// stage runs one stage and prints its steps. It gives a negative code when every step passed or skipped.
 func (g gitRunner) stage(top, stage, msg string, all bool) int {
 	req := hooks.StageRequest{Root: top, Stage: stage, All: all}
 	if stage == commitMsg {
@@ -100,7 +120,7 @@ func (g gitRunner) stage(top, stage, msg string, all bool) int {
 	}
 	printReport(g.env, rep)
 	if code := reportCode(rep); code != ExitOK {
-		return g.refuse(code, "%s did not pass, so git did not run. Read the output above", stage)
+		return g.refuse(code, "%s did not pass. Read the output above", stage)
 	}
 	return -1
 }
@@ -137,8 +157,8 @@ func commitShape(args []string) (staged, final bool) {
 	return staged, final
 }
 
-// installedHooks finds the commit hooks that git would run. mine holds the stages whose hook calls
-// hk. other holds the stages with any other hook.
+// installedHooks finds the commit hooks that git would run. The first result holds the stages whose hook calls
+// hk. The second holds the stages with any other hook.
 func (g gitRunner) installedHooks() (mine, other map[string]bool) {
 	mine, other = map[string]bool{}, map[string]bool{}
 	add := func(stage, command string) {

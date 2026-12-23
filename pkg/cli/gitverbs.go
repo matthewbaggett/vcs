@@ -392,18 +392,27 @@ func (g gitRunner) commit(args []string) int {
 		return c
 	}
 	call := []string{"commit"}
-	if top, code := g.query("rev-parse", "--show-toplevel"); code == 0 && top != "" {
+	var top, head string
+	var later bool
+	if t, code := g.query("rev-parse", "--show-toplevel"); code == 0 && t != "" {
+		top = t
 		msg, found := message(args)
-		skip, c := g.commitHooks(top, args, msg, found)
+		skip, after, c := g.commitHooks(top, args, msg, found)
 		if c >= 0 {
 			return c
 		}
 		if skip {
 			call = append(call, noVerify)
 		}
+		if later = after; later {
+			head, _ = g.query("rev-parse", "--verify", "--quiet", "HEAD")
+		}
 	}
 	g.note()
-	return g.run(append(call, args...)...)
+	if code := g.run(append(call, args...)...); code != 0 || !later {
+		return code
+	}
+	return g.checkNewMessage(top, head)
 }
 
 // stagedMarkdown lints the Markdown of the index with Vale. It reads the staged content, not the
