@@ -193,6 +193,9 @@ func main() {
 		NewClient:   client(os.Stderr),
 		QuietClient: client(io.Discard),
 		WatchDir:    updater("").CacheDir,
+		NotifyClient: func(server, repo, token string) forge.Client {
+			return forgejo.New(forgejo.Config{BaseURL: server, Repo: repo, Token: token})
+		},
 	}
 	env.NewVale = func(config string) (*lint.Vale, error) {
 		v, err := lint.NewVale(vale.Options{ConfigPath: config})

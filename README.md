@@ -97,7 +97,7 @@ Every command has the form `vcs <noun> <verb> [arguments]`.
 | `pr` | `create`, `draft`, `ready`, `close`, `edit`, `merge`, `rebase`, `heal`, `tick`, `watch`, `list`, `status`, `statuses` |
 | `issue` | `create`, `edit`, `list`, `view`, `timeline` |
 | `comment` | `add`, `list`, `edit`, `delete` |
-| `ci` | `runs`, `jobs`, `log`, `failed`, `artifacts`, `artifact get`, `rerun`, `watch` |
+| `ci` | `runs`, `jobs`, `log`, `failed`, `artifacts`, `artifact get`, `rerun`, `watch`, `dispatch`, `notify` |
 | `label` | `list`, `create`, `rename` |
 | `milestone` | `list`, `view`, `create` |
 | `board` | `list`, `view`, `add`, `move` |

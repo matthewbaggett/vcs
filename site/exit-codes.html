@@ -172,6 +172,10 @@
 <td>0 the server accepted the dispatch; 1 the call failed, the workflow or the ref is missing, or the server has no dispatch route; 64 usage error, or an input name the workflow does not list; 69 no usable driver; 77 the server refused the token</td>
 </tr>
 <tr>
+<td><a href="commands/ci-notify.html"><code>vcs ci notify</code></a></td>
+<td>0 the tracker matches the result, or there was nothing to do; 1 a call failed; 64 usage error, or no token; 69 the host is not Forgejo or Gitea</td>
+</tr>
+<tr>
 <td><a href="commands/ci-watch.html"><code>vcs ci watch</code></a></td>
 <td>0 every run passed; 1 a run did not pass, the ref has no commit, or a read failed; 4 the timeout came first, or no run started; 64 usage error; 69 no usable driver, or the forge cannot list jobs</td>
 </tr>
@@ -497,6 +501,7 @@
 <li><a href="commands/ci-failed.html">ci failed</a></li>
 <li><a href="commands/ci-jobs.html">ci jobs</a></li>
 <li><a href="commands/ci-log.html">ci log</a></li>
+<li><a href="commands/ci-notify.html">ci notify</a></li>
 <li><a href="commands/ci-rerun.html">ci rerun</a></li>
 <li><a href="commands/ci-runs.html">ci runs</a></li>
 <li><a href="commands/ci-watch.html">ci watch</a></li>
