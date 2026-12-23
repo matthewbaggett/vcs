@@ -24,8 +24,10 @@ type fixture struct {
 	hooksPath string
 	// hookText is the text of each hook in the hooks directory.
 	hookText string
-	version  string
-	ci       bool
+	// listed maps a hook event to the output of git hook list. An event with no entry fails.
+	listed  map[string]string
+	version string
+	ci      bool
 }
 
 func read(t *testing.T, name string) string {
@@ -100,6 +102,11 @@ func (f fixture) options(t *testing.T) Options {
 					return "", errors.New("unset")
 				}
 				return f.hooksPath, nil
+			case "hook list pre-commit", "hook list pre-push":
+				if out, ok := f.listed[args[2]]; ok {
+					return out, nil
+				}
+				return "", errors.New("no hooks found")
 			}
 			return "", errors.New("unexpected git call")
 		},
@@ -428,6 +435,14 @@ func TestGitHookCases(t *testing.T) {
 		{"no hook is installed", fixture{hooks: []string{"post-checkout"}},
 			[]want{{"git-hooks-installed", Fix, "pre-commit and pre-push"}}, ""},
 		{"a CI checkout has no installed hooks", fixture{hooks: []string{"post-checkout"}, ci: true}, nil, "git-hooks-installed"},
+		{"git config holds both hooks, with no files", fixture{hooks: []string{}, listed: map[string]string{"pre-commit": "hk-pre-commit", "pre-push": "hk-pre-push"}}, nil, ""},
+		{"git config holds one hook and a file holds the other", fixture{hooks: []string{"pre-push"}, listed: map[string]string{"pre-commit": "hk-pre-commit"}}, nil, ""},
+		{"git config holds only the pre-commit hook", fixture{hooks: []string{}, listed: map[string]string{"pre-commit": "hk-pre-commit"}},
+			[]want{{"git-hooks-installed", Fix, "pre-push are not installed"}}, ""},
+		{"the config hooks are turned off", fixture{hooks: []string{}, listed: map[string]string{"pre-commit": "disabled\thk-pre-commit", "pre-push": "disabled\thk-pre-push"}},
+			[]want{{"git-hooks-installed", Fix, "pre-commit and pre-push"}}, ""},
+		{"git lists only a hook file that cannot run", fixture{hooks: []string{}, listed: map[string]string{"pre-commit": "hook from hookdir", "pre-push": "hook from hookdir"}},
+			[]want{{"git-hooks-installed", Fix, "pre-commit and pre-push"}}, ""},
 		{"core.hooksPath points at hooks that do not run hk", fixture{hooksPath: "custom-hooks"},
 			[]want{{"git-hooks-path", Fix, "do not run hk"}}, ""},
 		{"core.hooksPath points at hooks that run hk", fixture{hooksPath: "custom-hooks", hookText: "exec hk run pre-commit \"$@\"\n"}, nil, ""},
@@ -461,8 +476,9 @@ func TestGitHookCases(t *testing.T) {
 	})
 }
 
-// A linked worktree keeps its hooks in the main repository. Doctor asks git, so it finds them.
-func TestGitHooksInLinkedWorktree(t *testing.T) {
+// isolateGit hides the git settings of the caller from a test that runs the real git.
+func isolateGit(t *testing.T) {
+	t.Helper()
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git is not installed")
 	}
@@ -474,6 +490,43 @@ func TestGitHooksInLinkedWorktree(t *testing.T) {
 	}
 	t.Setenv("GIT_CONFIG_GLOBAL", "/dev/null")
 	t.Setenv("GIT_CONFIG_SYSTEM", "/dev/null")
+}
+
+func realGit(dir string) func(args ...string) (string, error) {
+	return func(args ...string) (string, error) {
+		out, err := exec.Command("git", append([]string{"-C", dir}, args...)...).Output()
+		return strings.TrimSpace(string(out)), err
+	}
+}
+
+// The real git reads the entries that hk install writes, in a checkout with no hook files.
+func TestGitHooksInConfig(t *testing.T) {
+	isolateGit(t)
+	dir := t.TempDir()
+	git := realGit(dir)
+	mustGit := func(args ...string) {
+		t.Helper()
+		if _, err := git(args...); err != nil {
+			t.Fatalf("git %s: %v", strings.Join(args, " "), err)
+		}
+	}
+	mustGit("init", "-q")
+	for _, h := range []string{"pre-commit", "pre-push"} {
+		mustGit("config", "hook.hk-"+h+".command", "hk run "+h)
+		mustGit("config", "hook.hk-"+h+".event", h)
+	}
+	if _, err := git("hook", "list", "pre-commit"); err != nil {
+		t.Skip("this git does not run hooks from git config")
+	}
+	o := Options{Root: dir, Git: git}
+	assertWants(t, ProjectReport(o), []want{{"git-hooks-installed", OK, "installed"}})
+	mustGit("config", "hook.hk-pre-push.enabled", "false")
+	assertWants(t, ProjectReport(o), []want{{"git-hooks-installed", Fix, "pre-push are not installed"}})
+}
+
+// A linked worktree keeps its hooks in the main repository. Doctor asks git, so it finds them.
+func TestGitHooksInLinkedWorktree(t *testing.T) {
+	isolateGit(t)
 	tmp := t.TempDir()
 	main, tree := filepath.Join(tmp, "main"), filepath.Join(tmp, "tree")
 	git := func(dir string, args ...string) {
@@ -486,12 +539,6 @@ func TestGitHooksInLinkedWorktree(t *testing.T) {
 	git(tmp, "init", "-q", "-b", "main", main)
 	git(main, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "--allow-empty", "-m", "start")
 	git(main, "worktree", "add", "-q", "-b", "fix/tree", tree)
-	realGit := func(dir string) func(args ...string) (string, error) {
-		return func(args ...string) (string, error) {
-			out, err := exec.Command("git", append([]string{"-C", dir}, args...)...).Output()
-			return strings.TrimSpace(string(out)), err
-		}
-	}
 	o := Options{Root: tree, Git: realGit(tree)}
 	assertWants(t, ProjectReport(o), []want{{"git-hooks-installed", Fix, "not installed"}})
 	for _, h := range []string{"pre-commit", "pre-push"} {

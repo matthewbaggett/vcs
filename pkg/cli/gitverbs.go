@@ -214,37 +214,82 @@ func (g gitRunner) lintBranch(b string) int {
 func message(args []string) (string, bool) {
 	var parts []string
 	found := false
+	text := func(v string) {
+		parts = append(parts, v)
+		found = true
+	}
+	file := func(path string) {
+		if b, err := os.ReadFile(path); err == nil {
+			text(string(b))
+		}
+	}
 	for i := 0; i < len(args); i++ {
 		a := args[i]
+		next := func(use func(string)) {
+			if i+1 < len(args) {
+				i++
+				use(args[i])
+			}
+		}
 		switch {
-		case a == "-m" || a == "--message":
-			if i+1 < len(args) {
-				parts = append(parts, args[i+1])
-				found = true
-				i++
-			}
+		case a == "--":
+			// Each argument after this one is a path.
+			return strings.Join(parts, "\n\n"), found
+		case a == "--message":
+			next(text)
+		case a == "--file":
+			next(file)
 		case strings.HasPrefix(a, "--message="):
-			parts = append(parts, strings.TrimPrefix(a, "--message="))
-			found = true
-		case strings.HasPrefix(a, "-m") && !strings.HasPrefix(a, "--") && len(a) > 2:
-			parts = append(parts, a[2:])
-			found = true
-		case a == "-F" || a == "--file":
-			if i+1 < len(args) {
-				if b, err := os.ReadFile(args[i+1]); err == nil {
-					parts = append(parts, string(b))
-					found = true
-				}
-				i++
-			}
+			text(strings.TrimPrefix(a, "--message="))
 		case strings.HasPrefix(a, "--file="):
-			if b, err := os.ReadFile(strings.TrimPrefix(a, "--file=")); err == nil {
-				parts = append(parts, string(b))
-				found = true
+			file(strings.TrimPrefix(a, "--file="))
+		case len(a) > 1 && a[0] == '-' && a[1] != '-':
+			// Git joins short flags, as in -am. The value of m or F is the rest, else the next argument.
+		letters:
+			for j := 1; j < len(a); j++ {
+				var use func(string)
+				switch a[j] {
+				case 'm':
+					use = text
+				case 'F':
+					use = file
+				case 'c', 'C', 't', 'S', 'u', 'X':
+					// The rest is the value of this flag.
+					break letters
+				default:
+					continue
+				}
+				if j+1 < len(a) {
+					use(a[j+1:])
+				} else {
+					next(use)
+				}
+				break
 			}
 		}
 	}
 	return strings.Join(parts, "\n\n"), found
+}
+
+// trailers gives each --trailer value as git writes it into the message.
+func trailers(args []string) string {
+	var out []string
+	for i := 0; i < len(args); i++ {
+		v, ok := strings.CutPrefix(args[i], "--trailer=")
+		if !ok {
+			if args[i] != "--trailer" || i+1 >= len(args) {
+				continue
+			}
+			i++
+			v = args[i]
+		}
+		// Git also takes = between the key and the value, and writes a colon.
+		if eq := strings.Index(v, "="); eq >= 0 && !strings.Contains(v[:eq], ":") {
+			v = v[:eq] + ": " + v[eq+1:]
+		}
+		out = append(out, v)
+	}
+	return strings.Join(out, "\n")
 }
 
 // text checks a message for an AI credit line, then runs the prose lint.
@@ -378,6 +423,9 @@ func (g gitRunner) commit(args []string) int {
 	}
 	if c := g.doctor(); c >= 0 {
 		return c
+	}
+	if r := guard.Credit(trailers(args)); len(r) > 0 {
+		return g.refuse(ExitLint, "guard: %s. Delete that --trailer, then run the command again", r[0])
 	}
 	if msg, found := message(args); found {
 		if c := g.text(msg, "commit message"); c >= 0 {
