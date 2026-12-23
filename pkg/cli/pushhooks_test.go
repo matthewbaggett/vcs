@@ -55,6 +55,15 @@ func TestPushStopsOnABadStep(t *testing.T) {
 	}
 }
 
+func TestPushTellsHKToSkipWhatVCSRan(t *testing.T) {
+	t.Setenv("HK_SKIP_HOOK", "")
+	s := newPushSim(t, "passed")
+	writeFile(t, filepath.Join(s.hooksDir, "pre-push"), "#!/bin/sh\nexec \"$HK\" run pre-push\n", 0o755)
+	if code, out := s.run(t); code != ExitOK || s.skipped != "pre-push" {
+		t.Fatalf("code %d, skipped %q, out %s", code, s.skipped, out)
+	}
+}
+
 func TestPRCreateRunsPrePushForAnUnpushedCommit(t *testing.T) {
 	for _, c := range []struct {
 		name, head, ahead string

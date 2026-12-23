@@ -403,6 +403,18 @@
 <td><a href="commands/site-gen.html"><code>vcs site gen</code></a></td>
 <td>0 built the site; 1 a read or a write failed; 64 usage error</td>
 </tr>
+<tr>
+<td><a href="commands/auth-setup.html"><code>vcs auth setup</code></a></td>
+<td>0 each forge has a token that works; 1 a forge has no token that works, or a call failed; 64 usage error; 69 no forge here has a driver</td>
+</tr>
+<tr>
+<td><a href="commands/auth-status.html"><code>vcs auth status</code></a></td>
+<td>0 each forge has a token that works; 1 a forge has no token that works, or a call failed; 64 usage error; 69 no forge here has a driver</td>
+</tr>
+<tr>
+<td><a href="commands/auth-logout.html"><code>vcs auth logout</code></a></td>
+<td>0 forgotten; 1 there is no host, or a file cannot change; 64 usage error</td>
+</tr>
 </tbody>
 </table>
 
@@ -434,6 +446,12 @@
 <h2>vcs attach</h2>
 <ul>
 <li><a href="commands/attach.html">attach</a></li>
+</ul>
+<h2>vcs auth</h2>
+<ul>
+<li><a href="commands/auth-logout.html">auth logout</a></li>
+<li><a href="commands/auth-setup.html">auth setup</a></li>
+<li><a href="commands/auth-status.html">auth status</a></li>
 </ul>
 <h2>vcs board</h2>
 <ul>

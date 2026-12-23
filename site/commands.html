@@ -737,6 +737,29 @@
 </tr>
 </tbody>
 </table>
+<h2 id="vcs-auth"><code>vcs auth</code></h2>
+<table>
+<thead>
+<tr>
+<th>Verb</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="commands/auth-setup.html"><code>vcs auth setup</code></a></td>
+<td>Find a token for each forge of the repository, test it with read calls, and copy it into the system keyring.</td>
+</tr>
+<tr>
+<td><a href="commands/auth-status.html"><code>vcs auth status</code></a></td>
+<td>Show which source gives the token of this repository on each forge, and test it with read calls.</td>
+</tr>
+<tr>
+<td><a href="commands/auth-logout.html"><code>vcs auth logout</code></a></td>
+<td>Delete the tokens that vcs stored for one host and for this repository.</td>
+</tr>
+</tbody>
+</table>
 
 </main>
 <nav class="side" id="pages" aria-label="Pages">
@@ -766,6 +789,12 @@
 <h2>vcs attach</h2>
 <ul>
 <li><a href="commands/attach.html">attach</a></li>
+</ul>
+<h2>vcs auth</h2>
+<ul>
+<li><a href="commands/auth-logout.html">auth logout</a></li>
+<li><a href="commands/auth-setup.html">auth setup</a></li>
+<li><a href="commands/auth-status.html">auth status</a></li>
 </ul>
 <h2>vcs board</h2>
 <ul>

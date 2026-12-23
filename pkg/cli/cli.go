@@ -48,6 +48,8 @@ type Env struct {
 	// Now and Hostname feed the trace stamp. A nil value reads the clock and the host.
 	Now      func() time.Time
 	Hostname func() string
+	// Auth holds what the auth verbs need. A nil value turns them off.
+	Auth *AuthEnv
 	// Checkers lint each text that a write verb sends. A finding stops the send.
 	Checkers []lint.Checker
 	// Advisory tells whether a finding is advisory. An advisory finding prints, but it doesn't
@@ -196,7 +198,7 @@ func hint(v Verb, code int, o opts, env Env) {
 var valued = map[string]bool{"vale-config": true, "event": true, "path": true, "line": true, "inline-body": true, "user": true, "title": true, "repo": true, "host": true, "caller": true, "branch": true, "sha": true, "status": true, "limit": true, "tail": true, "o": true, "interval": true, "timeout": true, "body": true, "body-file": true, "head": true, "base": true, "state": true, "label": true, "milestone": true, "method": true, "due": true, "desc": true, "add-label": true, "rm-label": true, "live": true, "query": true, "trace": true, "remote": true, "kind": true, "value-file": true, "from-env": true, "ref": true, "input": true, "stale-days": true, "max-mib": true, "sha256": true, "pr": true, "author": true}
 
 // boolean flags take no value.
-var boolean = map[string]bool{"failed": true, "comment": true, "all": true, "draft": true, "ci": true, "delete-branch": true, "mine": true, "check": true, "dry-run": true, "write": true, "pushed": true, "latest": true, "description": true, "allow-newest": true, "all-authors": true, "new": true, "include-self": true, "json": true, "inline": true, "header": true}
+var boolean = map[string]bool{"failed": true, "comment": true, "all": true, "draft": true, "ci": true, "delete-branch": true, "mine": true, "check": true, "dry-run": true, "write": true, "pushed": true, "latest": true, "description": true, "allow-newest": true, "all-authors": true, "new": true, "include-self": true, "json": true, "inline": true, "header": true, "yes": true, "host-wide": true}
 
 func parse(args []string) (opts, error) {
 	o := opts{flags: map[string]string{}}
@@ -300,6 +302,9 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 
 	if v.Noun == "session" {
 		return sessionVerb(ctx, v, o, env)
+	}
+	if v.Noun == "auth" {
+		return authVerb(ctx, v, o, env)
 	}
 
 	isFeedback := v.Noun == "pr" && strings.HasPrefix(v.Name, "feedback ")
@@ -743,7 +748,9 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 	if v.Key() == "pr feedback list" {
 		return feedbackList(ctx, c, env, o, repo)
 	}
-	return call(ctx, v, c, env, o, n, limit, tail, runIndex)
+	code := call(ctx, v, c, env, o, n, limit, tail, runIndex)
+	noToken(ctx, env, host, repo, code)
+	return code
 }
 
 var runURLRe = regexp.MustCompile(`^https?://([^/]+)/([^/]+/[^/]+)/actions/runs/([0-9]+)(?:/.*)?$`)
@@ -813,6 +820,9 @@ func fail(env Env, err error) int {
 	var fe *forge.Error
 	if errors.As(err, &fe) && fe.Status == 501 {
 		return ExitUnavailable
+	}
+	if fe != nil && fe.Status == 401 {
+		fprintf(env.Stderr, "vcs: the server accepted no token. To fix it, %s\n", adviceSetup)
 	}
 	return ExitFail
 }

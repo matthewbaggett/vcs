@@ -19,6 +19,7 @@ type commitSim struct {
 	tree     []string // the successive answers of write-tree. The last one repeats
 	heads    []string // the successive answers for HEAD. The last one repeats
 	verb     string
+	skipped  string // HK_SKIP_HOOK as git saw it
 }
 
 func newCommitSim(t *testing.T, status string) *commitSim {
@@ -65,6 +66,9 @@ func (s *commitSim) run(t *testing.T, args ...string) (int, string) {
 			return 0
 		case strings.Contains(line, "config --get-regexp"):
 			return 1
+		}
+		if slices.Contains(a, "commit") || slices.Contains(a, "push") {
+			s.skipped = os.Getenv("HK_SKIP_HOOK")
 		}
 		return s.git.exec(ctx, name, a, stdout, stderr)
 	}
@@ -150,5 +154,18 @@ func TestCommitReportsABadMessageAfterTheEditor(t *testing.T) {
 	writeFile(t, filepath.Join(s.hooksDir, "pre-commit"), "#!/bin/sh\nexec hk run pre-commit\n", 0o755)
 	if code, out := s.run(t); code != ExitOK || len(s.runs(t)) != 0 {
 		t.Fatalf("no commit: code %d, out %s", code, out)
+	}
+}
+
+// A script of git can reach hk without the words that vcs looks for.
+func TestCommitTellsHKToSkipWhatVCSRan(t *testing.T) {
+	t.Setenv("HK_SKIP_HOOK", "post-commit")
+	s := newCommitSim(t, "passed")
+	writeFile(t, filepath.Join(s.hooksDir, "pre-commit"), "#!/bin/sh\nexec \"$HK\" run pre-commit\n", 0o755)
+	if code, out := s.run(t, "-m", "Add"); code != ExitOK || s.skipped != "post-commit,pre-commit,commit-msg" {
+		t.Fatalf("code %d, skipped %q, out %s", code, s.skipped, out)
+	}
+	if got := os.Getenv("HK_SKIP_HOOK"); got != "post-commit" {
+		t.Fatalf("not restored: %q", got)
 	}
 }

@@ -22,7 +22,7 @@ It needs no Node, no Vale install, and no extra program on the path.
 
 A text with one finding goes nowhere. The verb exits 65 and prints each finding on stderr. A
 checker that fails to run also exits 65, so a text that no checker saw never goes out. By default
-there is no warning tier. A project can mark a style as advisory in `.vcs.yml`. An agent can't skip
+there is no warning tier. A project can mark a style as advisory in `.vcs.yml`. An agent cannot skip
 the check, because it runs inside the verb.
 
 ```bash
@@ -65,8 +65,9 @@ To build it yourself, install the latest stable Go and run `go build ./cmd/vcs` 
 
 ## Quick start
 
-Make a token on your forge. Export it as `VCS_TOKEN` for Forgejo and Gitea, or as `GITHUB_TOKEN`
-for GitHub. Then run `vcs` inside a checkout. It reads the `origin` remote to find the host and the
+Run `vcs auth setup` inside a checkout. It finds a token that is on your machine, or it opens the
+token page of your forge and stores the token that you paste. See
+[auth setup](docs/Commands/auth-setup.md). Then run `vcs` inside the checkout. It reads the `origin` remote to find the host and the
 repository. Pass `--host` and `--repo` to name them yourself.
 
 ```bash
@@ -105,6 +106,7 @@ Every command has the form `vcs <noun> <verb> [arguments]`.
 | `git` | `branch`, `commit`, `push`, `merge`, `rebase`, `stash` |
 | `attach` | upload files to an issue or a pull request |
 | `session` | `login`, `import`, `status`, `logout` |
+| `auth` | `setup`, `status`, `logout` |
 | `version`, `docs gen`, `site gen` | print the version, and build the generated pages |
 
 Each verb has its own page in [docs/Commands](docs/Commands). Run a verb with no argument to see
@@ -118,6 +120,9 @@ its usage line.
 | Gitea | Forgejo | `VCS_TOKEN`, then the tea login for the host |
 | GitHub | GitHub | `GITHUB_TOKEN`, then `GH_TOKEN` |
 
+A token variable wins. Next come the key of the repository and the key of the host that
+`vcs auth setup` stored, and then the tea login.
+
 Forgejo and Gitea share one driver, because their web interfaces match. `vcs` asks the host once
 what forge it runs, and it saves the answer. A driver that lacks a call makes the verb exit 69.
 
@@ -130,7 +135,7 @@ what forge it runs, and it saves the answer. A driver that lacks a call makes th
 | 2 | `stopwatch list --check` found a running stopwatch. It means found, not failed. |
 | 64 | Usage error. The arguments are wrong. |
 | 65 | The text you gave fails the prose lint. `vcs` sends nothing. |
-| 69 | No usable driver, or the driver doesn't have the call. Stop and ask. |
+| 69 | No usable driver, or the driver does not have the call. Stop and ask. |
 | 77 | The verb needs a web session, and there is none. Run `vcs session login`. |
 
 `vcs pr watch` has its own codes. Code 0 means green. Code 1 means a failed check. Code 2 means a
@@ -159,12 +164,12 @@ session. The `allow` list stops the prompts for safe, routine commands. The `den
 the commands that skip the checked scripts. A hook enforces the same rules in every permission
 mode, so a rule here never replaces the hook.
 
-| Group | Rules | Why it's safe |
+| Group | Rules | Why it is safe |
 |---|---|---|
 | The `vcs` binary | `vcs *` | Every write to git or a forge goes through `vcs`. Its own checks and the vcs-guard hook run first. |
 | Read-only git | `git status`, `log`, `diff`, `show`, `fetch`, `ls-files`, `rev-parse`, `blame`, `remote -v`, `worktree list` | None of them changes a branch or a file. |
 | Go build and test | `go build`, `go vet`, `go test`, `go run ./cmd/vcs`, `go mod tidy`, `gofmt -l` | They build and check the project. `gofmt -l` only lists files. |
-| The quality gate | `.claude/check-coverage.sh`, `.claude/check-coverage.test.sh`, `.claude/check-wiring.sh`, `lint-prose-quality.php`, `hk run`, `mise install`, `mise run` | They're the gate that runs before each commit. |
+| The quality gate | `.claude/check-coverage.sh`, `.claude/check-coverage.test.sh`, `.claude/check-wiring.sh`, `lint-prose-quality.php`, `hk run`, `mise install`, `mise run` | They are the gate that runs before each commit. |
 | Read-only search | `ls`, `wc`, `grep`, `rg` | They print text and change nothing. |
 | Skills | `triage-loop`, `pr-patrol` | The session start hook asks for both. |
 
@@ -177,7 +182,7 @@ Keep out of the `allow` list: `rm`, `curl`, `docker`, `sudo`, `chmod`, `find`, `
 `git` write. Each one can change or delete data outside the project, or skip a check. A session
 asks for them one at a time.
 
-Put a rule that only suits one machine in `.claude/settings.local.json`. That file isn't shared.
+Put a rule that only suits one machine in `.claude/settings.local.json`. That file is not shared.
 
 ## Check the agent rules
 
@@ -193,11 +198,11 @@ network. A `[FIX]` line says which edit to make.
 | `deny-git-writes` | `permissions.deny` blocks `commit`, `push`, `merge`, `rebase`, each `branch` flag that deletes, moves, copies, or sets an upstream, `switch -c`, `checkout -b`, `--force`, and `--no-verify` |
 | `git-reads-open` | No deny rule blocks `status`, `log`, `diff`, `show`, or `fetch` |
 | `guard-hook-registered`, `guard-hook-file` | A `PreToolUse` hook with the matcher `Bash` runs `vcs-guard.sh`. The file exists and is executable |
-| `no-bypass` | No `env` value turns a guard off, such as `AGENT_STANDARDS_BARE_GIT=allow`, and `disableAllHooks` isn't set |
+| `no-bypass` | No `env` value turns a guard off, such as `AGENT_STANDARDS_BARE_GIT=allow`, and `disableAllHooks` is not set |
 | `no-allow-conflict` | No `permissions.allow` rule matches a command that the deny list blocks |
 | `mise-pin` | `mise.toml` pins `"github:matthewbaggett/vcs"` with `rename_exe = "vcs"`. A pin below the version of this binary is a warning |
-| `hk-pre-commit`, `hk-pre-push` | `hk.pkl` has a `pre-commit` hook with a lint step, and a `pre-push` hook with a test step. A step in a comment doesn't count |
-| `git-hooks-path`, `git-hooks-installed` | `core.hooksPath` is unset, or its hooks run `hk`. `pre-commit` and `pre-push` exist in the hooks directory of the checkout |
+| `hk-pre-commit`, `hk-pre-push` | `hk.pkl` has a `pre-commit` hook with a lint step, and a `pre-push` hook with a test step. A step in a comment does not count |
+| `git-hooks-path`, `git-hooks-installed` | `core.hooksPath` is unset, or its hooks run `hk`. `pre-commit` and `pre-push` exist in the hooks directory of the checkout, or as git config hooks that `git hook list` shows. `hk install` writes such entries |
 
 ```bash
 vcs doctor                # one line for each check. Exit 1 when any check needs a fix

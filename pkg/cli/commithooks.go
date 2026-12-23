@@ -110,6 +110,28 @@ func (g gitRunner) declared(top string, stages ...string) ([]string, int) {
 	return names, -1
 }
 
+// skipInHK tells hk to skip the stages that vcs ran. A script of git can reach hk by a path that
+// vcs cannot read, and that stage must not run again. The result restores the variable.
+func (g gitRunner) skipInHK() (restore func()) {
+	const name = "HK_SKIP_HOOK"
+	if g.ran == nil || len(*g.ran) == 0 {
+		return func() {}
+	}
+	old, had := os.LookupEnv(name)
+	value := strings.Join(*g.ran, ",")
+	if old != "" {
+		value = old + "," + value
+	}
+	_ = os.Setenv(name, value)
+	return func() {
+		if had {
+			_ = os.Setenv(name, old)
+			return
+		}
+		_ = os.Unsetenv(name)
+	}
+}
+
 // stage runs one stage and prints its steps. It gives a negative code when every step passed or skipped.
 func (g gitRunner) stage(top, stage, msg string, all bool) int {
 	req := hooks.StageRequest{Root: top, Stage: stage, All: all}
@@ -130,6 +152,9 @@ func (g gitRunner) stage(top, stage, msg string, all bool) int {
 		return g.refuse(ExitUnavailable, "%v", err)
 	}
 	printReport(g.env, rep)
+	if g.ran != nil && !slices.Contains(*g.ran, stage) {
+		*g.ran = append(*g.ran, stage)
+	}
 	if code := reportCode(rep); code != ExitOK {
 		return g.refuse(code, "%s did not pass. Read the output above", stage)
 	}
