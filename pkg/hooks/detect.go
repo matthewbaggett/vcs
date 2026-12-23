@@ -38,13 +38,16 @@ type HK struct {
 }
 
 // run executes a program in dir. Stdin stays closed, because hk waits on an open stdin in a
-// pre-push run. The HK_SKIP variables would hide steps or a whole hook, so run removes them.
+// pre-push run. The HK_SKIP variables would hide steps or a whole hook, so run removes them. A
+// GIT_DIR or GIT_WORK_TREE value would point git at another repository, so they go too.
 func run(ctx context.Context, dir, name string, args ...string) (string, string, error) {
 	ctx, cancel := context.WithTimeout(ctx, time.Minute)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, name, args...)
 	cmd.Dir = dir
-	cmd.Env = slices.DeleteFunc(os.Environ(), func(e string) bool { return strings.HasPrefix(e, "HK_SKIP_") })
+	cmd.Env = slices.DeleteFunc(os.Environ(), func(e string) bool {
+		return strings.HasPrefix(e, "HK_SKIP_") || strings.HasPrefix(e, "GIT_DIR=") || strings.HasPrefix(e, "GIT_WORK_TREE=")
+	})
 	var out, errs bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &errs
 	err := cmd.Run()
