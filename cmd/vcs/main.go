@@ -162,6 +162,13 @@ func main() {
 		Version:    buildVersion(),
 		Getenv:     os.Getenv,
 		IsTerminal: isTTY(os.Stdin) && isTTY(os.Stdout),
+		Width: func() int {
+			w, _, err := term.GetSize(int(os.Stdout.Fd()))
+			if err != nil {
+				return 0
+			}
+			return w
+		},
 		ReadPassword: func() (string, error) {
 			b, err := term.ReadPassword(int(os.Stdin.Fd()))
 			return string(b), err

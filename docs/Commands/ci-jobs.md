@@ -7,12 +7,12 @@ The command tree generates this page, so change the tree and not the page.
 ## Usage
 
 ```text
-vcs ci jobs <run-id|run-address>
+vcs ci jobs <run-id|run-address> [--graph|--no-graph]
 ```
 
 ## Output
 
-One row for each job, tab-separated: job-id, name, status, attempt, note. The note is `no-log` on a wrapper job. When the run made artifacts, one row follows for each artifact: `artifact`, artifact-id, name, uncompressed size in bytes, note. The note is `expired` for an artifact that the server removed. The server ties an artifact to the run, not to a job, so these rows come after all the job rows.
+At a terminal a person gets the job graph in place of the job rows. It shows the state and time of each job. A line runs to each job that waits on it. Pipes and agents get rows. One row for each job, tab-separated: job-id, name, status, attempt, note. The note is `no-log` on a wrapper job. When the run made artifacts, one row follows for each artifact: `artifact`, artifact-id, name, uncompressed size in bytes, note. The note is `expired` for an artifact that the server removed. The server ties an artifact to the run, not to a job, so these rows come after all the job rows.
 
 ## Example
 
@@ -24,6 +24,13 @@ $ vcs ci jobs 331
 903	publish	skipped	1	no-log
 artifact	77	coverage	20480	
 ```
+
+## Flags
+
+| Flag | Meaning |
+|---|---|
+| `--graph` | Draw the job graph, even when the output is not a terminal. |
+| `--no-graph` | Keep the plain rows, with no graph. |
 
 ## Exit codes
 

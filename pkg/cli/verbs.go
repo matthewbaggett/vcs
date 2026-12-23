@@ -295,10 +295,12 @@ var Tree = []Verb{
 	},
 	{
 		Noun: "pr", Name: "watch",
-		Usage:   "vcs pr watch <n> [--interval <seconds>] [--timeout <seconds>] [--remote <name>]\n       vcs pr watch <n> --status",
+		Usage:   "vcs pr watch <n> [--interval <seconds>] [--timeout <seconds>] [--remote <name>] [--graph|--no-graph]\n       vcs pr watch <n> --status",
 		Summary: "Poll the checks and the merge state of one pull request until both settle. It also prints a line for each CI job that changes state.",
-		Output:  "A line for each job that changes state: time, run, job name, and state. A red job adds the vcs ci log command. One line each time the state changes: time, number, head, ci, and merge. Then a RESULT line. A failed check or a conflict adds a list before the RESULT line. With --status: watching #<n> pid=<pid>, or not watching #<n>.",
+		Output:  "A person at a terminal also gets the job graph of a run. It shows the state and time of each job. A line runs to each job that waits on it. Pipes and agents get no graph. A line for each job that changes state: time, run, job name, and state. A red job adds the vcs ci log command. One line each time the state changes: time, number, head, ci, and merge. Then a RESULT line. A failed check or a conflict adds a list before the RESULT line. With --status: watching #<n> pid=<pid>, or not watching #<n>.",
 		Flags: []Flag{
+			{"--graph", "Draw the job graph, even when the output is not a terminal."},
+			{"--no-graph", "Keep the plain rows, with no graph."},
 			{"--interval", "Seconds between two polls. The default is 30."},
 			{"--timeout", "Seconds to wait before the command gives up. The default is 3600."},
 			{"--remote", "The git remote that holds the pull request refs. The default is origin."},
@@ -556,10 +558,12 @@ var Tree = []Verb{
 	},
 	{
 		Noun: "ci", Name: "watch",
-		Usage:   "vcs ci watch [<branch|tag|commit>] [--interval <seconds>] [--timeout <seconds>]",
+		Usage:   "vcs ci watch [<branch|tag|commit>] [--interval <seconds>] [--timeout <seconds>] [--graph|--no-graph]",
 		Summary: "Follow every CI run of one commit, and print a line for each job that changes state. It works with no pull request. With no argument it takes the commit that you have checked out. For a branch it takes the commit that origin holds. After a push, a later vcs command also says once, on standard error, that a run turned red while nothing watched.",
-		Output:  "A line for each job that changes state: time, run, job name, and state. A red job adds the vcs ci log command. Then a RESULT line.",
+		Output:  "A person at a terminal also gets the job graph of a run. It shows the state and time of each job. A line runs to each job that waits on it. Pipes and agents get no graph. A line for each job that changes state: time, run, job name, and state. A red job adds the vcs ci log command. Then a RESULT line.",
 		Flags: []Flag{
+			{"--graph", "Draw the job graph, even when the output is not a terminal."},
+			{"--no-graph", "Keep the plain rows, with no graph."},
 			{"--interval", "Seconds between two polls. The default is 30."},
 			{"--timeout", "Seconds to wait before the command gives up. The default is 3600."},
 		},
@@ -574,10 +578,14 @@ var Tree = []Verb{
 	},
 	{
 		Noun: "ci", Name: "jobs",
-		Usage:   "vcs ci jobs <run-id|run-address>",
+		Usage:   "vcs ci jobs <run-id|run-address> [--graph|--no-graph]",
 		Summary: "List the jobs of one CI run.",
-		Output:  "One row for each job, tab-separated: job-id, name, status, attempt, note. The note is `no-log` on a wrapper job. When the run made artifacts, one row follows for each artifact: `artifact`, artifact-id, name, uncompressed size in bytes, note. The note is `expired` for an artifact that the server removed. The server ties an artifact to the run, not to a job, so these rows come after all the job rows.",
-		Exits:   []string{"0 printed the rows", "1 the call failed or the run is not found", "64 usage error", "69 no usable driver"},
+		Output:  "At a terminal a person gets the job graph in place of the job rows. It shows the state and time of each job. A line runs to each job that waits on it. Pipes and agents get rows. One row for each job, tab-separated: job-id, name, status, attempt, note. The note is `no-log` on a wrapper job. When the run made artifacts, one row follows for each artifact: `artifact`, artifact-id, name, uncompressed size in bytes, note. The note is `expired` for an artifact that the server removed. The server ties an artifact to the run, not to a job, so these rows come after all the job rows.",
+		Flags: []Flag{
+			{"--graph", "Draw the job graph, even when the output is not a terminal."},
+			{"--no-graph", "Keep the plain rows, with no graph."},
+		},
+		Exits: []string{"0 printed the rows", "1 the call failed or the run is not found", "64 usage error", "69 no usable driver"},
 		Hints: map[string]string{
 			OutOK:          "for a failed job, run vcs ci log <job-id> --tail 80. For an artifact row, run vcs ci artifact get <run-id> <name>",
 			OutFail:        "get the run-id again with vcs ci runs",
