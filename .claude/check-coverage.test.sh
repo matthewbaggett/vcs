@@ -39,7 +39,7 @@ printf '#!/usr/bin/env bash\necho BOOM-FROM-TEST\nexit 1\n' >"$tmp/failing-test"
 chmod +x "$tmp/failing-test"
 out="$(COVERAGE_GO_TEST="$tmp/failing-test" "$here/check-coverage.sh" 2>&1)"
 got=$?
-if [ "$got" -ne 1 ] || ! printf '%s' "$out" | grep -q BOOM-FROM-TEST; then
+if [ "$got" -ne 1 ] || ! grep -q BOOM-FROM-TEST <<<"$out"; then
   echo "FAIL a failed test run must exit 1 and show its output"
   fail=1
 else
