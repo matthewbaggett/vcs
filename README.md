@@ -202,7 +202,7 @@ network. A `[FIX]` line says which edit to make.
 | `no-allow-conflict` | No `permissions.allow` rule matches a command that the deny list blocks |
 | `mise-pin` | `mise.toml` pins `"github:matthewbaggett/vcs"` with `rename_exe = "vcs"`. A pin below the version of this binary is a warning |
 | `hk-pre-commit`, `hk-pre-push` | `hk.pkl` has a `pre-commit` hook with a lint step, and a `pre-push` hook with a test step. A step in a comment does not count |
-| `git-hooks-path`, `git-hooks-installed` | `core.hooksPath` is unset, or its hooks run `hk`. `pre-commit` and `pre-push` exist in the hooks directory of the checkout |
+| `git-hooks-path`, `git-hooks-installed` | `core.hooksPath` is unset, or its hooks run `hk`. `pre-commit` and `pre-push` exist in the hooks directory of the checkout, or as git config hooks that `git hook list` shows. `hk install` writes such entries |
 
 ```bash
 vcs doctor                # one line for each check. Exit 1 when any check needs a fix
