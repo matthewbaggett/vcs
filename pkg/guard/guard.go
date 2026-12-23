@@ -44,9 +44,9 @@ func Push(args []string) []string {
 	var out []string
 	for _, a := range args {
 		switch {
-		case a == "-f" || a == "--force" || strings.HasPrefix(a, "--force-with-lease") || (strings.HasPrefix(a, "+") && len(a) > 1):
+		case a == "-f" || Is(a, "--force") || Is(a, "--force-with-lease") || (strings.HasPrefix(a, "+") && len(a) > 1):
 			out = append(out, "never force-push")
-		case a == "--no-verify":
+		case Is(a, "--no-verify"):
 			out = append(out, "never skip the hooks with --no-verify")
 		}
 	}
