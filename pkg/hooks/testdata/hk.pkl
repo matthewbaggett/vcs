@@ -1,0 +1,29 @@
+// A fixture for the hook reader. It has no `amends` line, so hk parses it with no network.
+// Each step covers one case that `vcs` must read from a plan.
+hooks {
+    ["pre-commit"] {
+        steps {
+            // A glob that a shell file matches.
+            ["shell"] {
+                glob = "*.sh"
+                check = "echo {{files}}"
+            }
+            // No glob, so the step runs for every file list.
+            ["always"] {
+                check = "true"
+            }
+            // A glob that no file in the test matches, so hk skips the step.
+            ["yaml"] {
+                glob = "*.yml"
+                check = "true"
+            }
+        }
+    }
+    ["pre-push"] {
+        steps {
+            ["tests"] {
+                check = "true"
+            }
+        }
+    }
+}
