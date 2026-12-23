@@ -23,7 +23,7 @@ func (s *System) git(ctx context.Context, args ...string) (string, error) {
 }
 
 // repoDir returns the main checkout and the git directory that every worktree shares, so one
-// file serves all of them.
+// file serves them all.
 func (s *System) repoDir(ctx context.Context) (root, common string, err error) {
 	common, err = s.git(ctx, "rev-parse", "--path-format=absolute", "--git-common-dir")
 	if err == nil && common == "" {
@@ -56,7 +56,7 @@ func readPointer(path string) (repoPointer, error) {
 
 // repoKey reads the token that this checkout points at for a host. The file can come with a
 // copy of a repository that a stranger made, so it counts only when its key is the key of this
-// very host and repository.
+// same host and repository.
 func (s *System) repoKey(ctx context.Context, host, repo string) (Found, bool) {
 	key := RepoKey(host, repo)
 	if !strings.Contains(repo, "/") || !validKey(key) {

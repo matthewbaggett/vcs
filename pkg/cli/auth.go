@@ -17,7 +17,7 @@ type AuthEnv struct {
 	System *auth.System
 	// Kind finds the forge of a host.
 	Kind func(host string) (forge.Kind, error)
-	// APIBase is the API root of a host. A nil value takes auth.APIBase.
+	// APIBase is the API root of a host. A nil value takes the default of package auth.
 	APIBase func(kind forge.Kind, host string) string
 	// Open shows an address in the browser. A nil value, or an error, leaves the printed address.
 	Open func(url string) error
@@ -350,7 +350,7 @@ func warnEnv(source string, found []auth.Found, env Env) {
 }
 
 // authPaste opens the token page, reads a token from a hidden prompt, tests it, and stores it.
-// Unless --host-wide is set, it asks for the smallest token and keeps it for this repository.
+// Without --host-wide, it asks for the smallest token and keeps it for this repository.
 func authPaste(ctx context.Context, f authForge, o opts, found []auth.Found, env Env) bool {
 	sys := env.Auth.System
 	perRepo := f.repo != "" && o.flags["host-wide"] != "true"

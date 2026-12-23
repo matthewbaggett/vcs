@@ -488,7 +488,11 @@ func TestPagesAndScopes(t *testing.T) {
 	if len(Scopes(forge.KindForgejo, true)) != 2 || len(Scopes(forge.KindGitHub, true)) != 5 {
 		t.Error("Scopes")
 	}
-	if APIBase(forge.KindGitHub, "github.com") != "https://api.github.com" || APIBase(forge.KindGitea, host) != "https://git.example/api/v1" {
+	hub := APIBase(forge.KindGitHub, "github.com")
+	tea := APIBase(forge.KindGitea, host)
+	wantHub := "https://api.github.com"
+	wantTea := "https://git.example/api/v1"
+	if hub != wantHub || tea != wantTea {
 		t.Error("APIBase")
 	}
 	if Untested(forge.KindGitHub, false) != "" || Untested(forge.KindForgejo, false) == "" || Untested(forge.KindGitHub, true) == "" {

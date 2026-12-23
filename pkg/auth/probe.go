@@ -35,7 +35,7 @@ type Report struct {
 func (r Report) Good() bool { return !r.Rejected && !r.NoRepo }
 
 // Scopes are the scopes that the verbs need. With repoOnly, they are the ones that a token for
-// one repository can hold: Forgejo allows only the repository and issue scopes there.
+// one repository can hold. On Forgejo, those are the repository and issue scopes only.
 func Scopes(kind forge.Kind, repoOnly bool) []string {
 	switch {
 	case isGitHub(kind) && repoOnly:
@@ -58,15 +58,17 @@ func Untested(kind forge.Kind, repoOnly bool) string {
 }
 
 // TokenPage is the address of the page that makes a token. With a repo, it makes the smallest
-// token that the forge allows. The address never holds a token.
+// token that the forge can make. The address never holds a token.
 func TokenPage(kind forge.Kind, host, repo string) string {
+	base := "https://" + host
 	switch {
 	case !isGitHub(kind):
-		return "https://" + host + "/user/settings/applications"
+		return base + "/user/settings/applications"
 	case repo == "":
-		return "https://" + host + "/settings/tokens/new?description=vcs&scopes=" + strings.Join(Scopes(kind, false), ",")
+		scopes := strings.Join(Scopes(kind, false), ",")
+		return base + "/settings/tokens/new?description=vcs&scopes=" + scopes
 	}
-	// A classic token cannot be limited to one repository. A fine-grained token can.
+	// A classic token always reaches more than one repository. A fine-grained token can stop at one.
 	owner, name, _ := strings.Cut(repo, "/")
 	title := "vcs " + name
 	if len(title) > 40 {
@@ -76,7 +78,8 @@ func TokenPage(kind forge.Kind, host, repo string) string {
 	for _, p := range []string{"contents", "pull_requests", "issues", "actions", "workflows"} {
 		q.Set(p, "write")
 	}
-	return "https://" + host + "/settings/personal-access-tokens/new?" + q.Encode()
+	query := q.Encode()
+	return base + "/settings/personal-access-tokens/new?" + query
 }
 
 // PickRepo says what the person must choose on the page, because no address can choose it.
@@ -261,7 +264,7 @@ func wider(get func(string) (reply, error), kind forge.Kind, repo string) (strin
 }
 
 // ForRepo drops the areas that a token for one repository cannot hold, so they do not show as
-// missing. Forgejo allows only the repository and issue scopes on such a token.
+// missing. On Forgejo, such a token holds the repository and issue scopes only.
 func (r Report) ForRepo(kind forge.Kind) Report {
 	if isGitHub(kind) {
 		return r
