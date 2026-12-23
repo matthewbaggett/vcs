@@ -104,8 +104,9 @@ need.
 | Other | The count of other private repositories that it can list, and how many have another owner |
 
 Each token reads public repositories, so they show nothing. The list calls are
-`/user/repos?visibility=private` on GitHub and `/repos/search?is_private=true` on Forgejo. No
-run on a real forge has proved what they return for a limited token.
+`/user/repos?visibility=private` on GitHub and `/repos/search?is_private=true` on Forgejo. A
+run on a local Forgejo 17 proved the Forgejo call: a token for one repository shows no other
+one, and a wide token shows each private one. No run has proved the GitHub call.
 
 ## Store
 
@@ -142,4 +143,5 @@ When a call fails and `vcs` has no token, or the server refuses the token, the e
 Each source gets a test with a fixture file or a fake. The server tests use a local test
 server, and the pointer file tests use a real git checkout. No test reads a real token file or
 the keyring of a person. The keyring test runs only with `VCS_KEYRING_TEST=1`, on a private
-D-Bus session.
+D-Bus session. The probe test of a real Forgejo runs only with `VCS_FORGEJO_API` and
+`VCS_FORGEJO_TOKENS`, on a throwaway server.

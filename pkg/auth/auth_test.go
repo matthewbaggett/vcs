@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -192,10 +193,11 @@ func TestStore(t *testing.T) {
 			if tok, _ := m.fromStore(ctx, key); strings.TrimSpace(tok) != "tok-123" {
 				t.Errorf("%s: the token did not come back", key)
 			}
-			if broken {
+			// Windows has no such mode. There the profile directory keeps the file private.
+			if broken && runtime.GOOS != "windows" {
 				st, err := os.Stat(m.tokenPath(key))
 				if err != nil || st.Mode().Perm() != 0o600 {
-					t.Errorf("%s: mode %v", key, err)
+					t.Errorf("%s: mode %v, %v", key, st, err)
 				}
 			}
 			if err := m.Delete(ctx, key); err != nil {
