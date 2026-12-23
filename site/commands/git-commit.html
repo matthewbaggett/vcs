@@ -11,7 +11,7 @@
 <div class="layout">
 <main>
 <h1 id="the-vcs-git-commit-command">The <code>vcs git commit</code> command</h1>
-<p>Commit with the guard checks. It refuses a hook bypass, a commit on main, a bad branch name, and an AI credit line. It runs the prose lint on the message. Then, when the repo has a .vale.ini and the index holds Markdown, it runs Vale on the staged .md files. It reads the index, not the working tree. Last, it runs the project's scripts/lint-branch-name.sh and the project checks. Then it runs git commit. A leading -C <dir> works as it does for git.</p>
+<p>Commit with the guard checks. It refuses a hook bypass, a commit on main, a bad branch name, and an AI credit line. It runs the prose lint on the message. Then, when the repo has a .vale.ini and the index holds Markdown, it runs Vale on the staged .md files. It reads the index, not the working tree. Last, it runs the project's scripts/lint-branch-name.sh and the project checks. When hk.pkl declares a pre-commit or commit-msg stage, vcs runs it next, and a bad step stops the commit. vcs then tells git to skip its own commit hooks, so that each check runs once. Git keeps them when the message is not final, when git stages more files itself, or when a hook that does not call hk is in place. Then it runs git commit. When the message is not final and no commit-msg hook is in place, vcs runs that stage on the message of the new commit. A leading -C <dir> works as it does for git.</p>
 <p>The command tree generates this page, so change the tree and not the page.</p>
 <h2 id="usage">Usage</h2>
 <pre><code class="language-text">vcs git [-C &lt;dir&gt;] commit &lt;git commit arguments&gt;...
@@ -31,8 +31,8 @@ vcs: check attribution: ok
 <li>0 committed</li>
 <li>1 a check or git failed</li>
 <li>64 usage error, or a refused flag</li>
-<li>65 the message has a credit line or fails the prose lint, or a staged .md file has a Vale finding, or Vale cannot run</li>
-<li>69 this build cannot run git</li>
+<li>65 a bad message, a Vale finding in a staged .md file, no working Vale, or a declared step that did not pass</li>
+<li>69 this build cannot run git, or a declared step cannot run</li>
 </ul>
 <h2 id="agent-hints">Agent hints</h2>
 <p>A person never sees these. An agent sees one as a <code>vcs: next:</code> line on stderr.</p>
@@ -58,7 +58,7 @@ vcs: check attribution: ok
 </tr>
 <tr>
 <td>unavailable</td>
-<td>stop and ask the user. This build cannot run git</td>
+<td>read what vcs printed. For a missing tool, run mise install. For a stopped container, run make up</td>
 </tr>
 <tr>
 <td>usage</td>
