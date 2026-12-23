@@ -1,6 +1,6 @@
 # The `vcs protection list` command
 
-List the branch protection rules of the repository. With a branch, keep the rules that cover it. A merge that the server refuses with a green run points at this list.
+List the branch protection rules of the repository. With a branch, keep the rules that cover it. A merge that the server refuses with a green run points at this list. On GitHub it lists the branch protection rules and leaves rulesets out.
 
 The command tree generates this page, so change the tree and not the page.
 

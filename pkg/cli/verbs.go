@@ -957,7 +957,7 @@ var Tree = []Verb{
 	{
 		Noun: "protection", Name: "list",
 		Usage:   "vcs protection list [<branch>]",
-		Summary: "List the branch protection rules of the repository. With a branch, keep the rules that cover it. A merge that the server refuses with a green run points at this list.",
+		Summary: "List the branch protection rules of the repository. With a branch, keep the rules that cover it. A merge that the server refuses with a green run points at this list. On GitHub it lists the branch protection rules and leaves rulesets out.",
 		Output:  "One row for each rule: rule, required contexts (a comma list), required approvals, push (none, whitelist, or all), admins (yes or no). No row means the branch has no protection.",
 		Exits:   []string{"0 listed, or no rule covers the branch", "1 the call failed", "64 usage error", "69 no usable driver", "77 the server refused the token"},
 		Hints: map[string]string{
@@ -971,7 +971,7 @@ var Tree = []Verb{
 	{
 		Noun: "runners", Name: "list",
 		Usage:   "vcs runners list",
-		Summary: "List the CI runners of the whole instance. The call needs a token of an admin user. Match the runner uuid of a failed job log to a name here.",
+		Summary: "List the CI runners of the whole instance. The call needs a token of an admin user. Match the runner uuid of a failed job log to a name here. On GitHub it lists the self-hosted runners of the repository, with no uuid and no version.",
 		Output:  "One row for each runner, sorted by id: id, name, status, labels, uuid, version. The labels are a comma list.",
 		Exits:   []string{"0 listed, or no runner exists", "1 the call failed", "64 usage error", "69 no usable driver", "77 the server refused the token: it is missing, too weak, or not an admin"},
 		Hints: map[string]string{

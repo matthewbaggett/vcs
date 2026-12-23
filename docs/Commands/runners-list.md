@@ -1,6 +1,6 @@
 # The `vcs runners list` command
 
-List the CI runners of the whole instance. The call needs a token of an admin user. Match the runner uuid of a failed job log to a name here.
+List the CI runners of the whole instance. The call needs a token of an admin user. Match the runner uuid of a failed job log to a name here. On GitHub it lists the self-hosted runners of the repository, with no uuid and no version.
 
 The command tree generates this page, so change the tree and not the page.
 
