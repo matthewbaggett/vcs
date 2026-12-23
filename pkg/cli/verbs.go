@@ -119,7 +119,7 @@ var Tree = []Verb{
 		Noun: "issue", Name: "timeline",
 		Usage:   "vcs issue timeline <n>",
 		Summary: "Print the events of one issue or pull request, oldest first.",
-		Output:  "Rows, tab-separated, no header: event id, created, type, user, detail. The type is the one that the server gives, such as comment, label, change_title, pull_push, or commit_ref. The detail of a label is +name or -name. The detail of a title change is old -> new. The detail of a push is push or force-push with the commit ids. Other types print their text on one line. An empty timeline is not an error.",
+		Output:  "Rows, tab-separated, no header: event id, created, type, user, detail. The type is the one that the server gives, such as comment, label, change_title, pull_push, or commit_ref. On GitHub, vcs gives the common events these same names. The detail of a label is +name or -name. The detail of a title change is old -> new. The detail of a push is push or force-push with the commit ids. Other types print their text on one line. An empty timeline is not an error.",
 		Exits:   []string{"0 printed the rows", "1 the call failed or the issue is not found", "64 usage error", "69 no usable driver"},
 		Hints: map[string]string{
 			OutOK:          "compare the time of the last event with the time of your claim, then decide if the claim is stale",
