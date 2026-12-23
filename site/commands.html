@@ -222,6 +222,10 @@
 <td>Make the issue tracker match the result of a workflow, so that a person sees a failed run that nobody watches.</td>
 </tr>
 <tr>
+<td><a href="commands/ci-watch.html"><code>vcs ci watch</code></a></td>
+<td>Follow every CI run of one commit, and print a line for each job that changes state.</td>
+</tr>
+<tr>
 <td><a href="commands/ci-jobs.html"><code>vcs ci jobs</code></a></td>
 <td>List the jobs of one CI run.</td>
 </tr>
@@ -552,6 +556,21 @@
 </tr>
 </tbody>
 </table>
+<h2 id="vcs-guard"><code>vcs guard</code></h2>
+<table>
+<thead>
+<tr>
+<th>Verb</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="commands/guard.html"><code>vcs guard</code></a></td>
+<td>Check one tool call of Claude Code before it runs, as a PreToolUse hook does.</td>
+</tr>
+</tbody>
+</table>
 <h2 id="vcs-doctor"><code>vcs doctor</code></h2>
 <table>
 <thead>
@@ -861,6 +880,7 @@
 <li><a href="commands/ci-notify.html">ci notify</a></li>
 <li><a href="commands/ci-rerun.html">ci rerun</a></li>
 <li><a href="commands/ci-runs.html">ci runs</a></li>
+<li><a href="commands/ci-watch.html">ci watch</a></li>
 </ul>
 <h2>vcs comment</h2>
 <ul>
@@ -888,6 +908,10 @@
 <li><a href="commands/git-push.html">git push</a></li>
 <li><a href="commands/git-rebase.html">git rebase</a></li>
 <li><a href="commands/git-stash.html">git stash</a></li>
+</ul>
+<h2>vcs guard</h2>
+<ul>
+<li><a href="commands/guard.html">guard</a></li>
 </ul>
 <h2>vcs help</h2>
 <ul>

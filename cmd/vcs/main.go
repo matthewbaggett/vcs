@@ -189,31 +189,12 @@ func main() {
 			out, err := exec.CommandContext(context.Background(), "git", "remote", "get-url", "origin").Output()
 			return strings.TrimSpace(string(out)), err
 		},
-		Auth: &cli.AuthEnv{System: authSystem(), Kind: detectKind, Open: openBrowser},
+		Auth:        &cli.AuthEnv{System: authSystem(), Kind: detectKind, Open: openBrowser},
+		NewClient:   client(os.Stderr),
+		QuietClient: client(io.Discard),
+		WatchDir:    updater("").CacheDir,
 		NotifyClient: func(server, repo, token string) forge.Client {
 			return forgejo.New(forgejo.Config{BaseURL: server, Repo: repo, Token: token})
-		},
-		NewClient: func(host, repo string) (forge.Client, error) {
-			kind, err := detectKind(host)
-			if err != nil {
-				fmt.Fprintf(os.Stderr, "vcs: %v\n", err)
-				return nil, forge.ErrUnsupported
-			}
-			// Forgejo and Gitea share one driver. GitHub has its own. GitHub Enterprise has none yet.
-			switch kind {
-			case forge.KindGitHub:
-				return github.New(github.Config{Repo: repo, Token: token(kind, host, repo)}), nil
-			case forge.KindForgejo, forge.KindGitea:
-			default:
-				return nil, forge.ErrUnsupported
-			}
-			cfg := forgejo.Config{BaseURL: "https://" + host, Repo: repo, Token: token(kind, host, repo)}
-			if cfg.Token == "" {
-				cfg.Login, cfg.Password = forge.NetrcLogin(host)
-			}
-			// A missing session is not an error here. A verb that needs one says so.
-			cfg.CookieName, cfg.Cookie, _ = session.Load(configDir(), host)
-			return forgejo.New(cfg), nil
 		},
 	}
 	env.NewVale = func(config string) (*lint.Vale, error) {
@@ -241,4 +222,30 @@ func main() {
 	code := cli.Run(context.Background(), os.Args[1:], env)
 	daily(env.Update, os.Args[1:], term.IsTerminal(int(os.Stderr.Fd())), os.Stderr)
 	os.Exit(code)
+}
+
+// client builds the driver of a host. It writes the reason for a host that it cannot name to warn.
+func client(warn io.Writer) func(host, repo string) (forge.Client, error) {
+	return func(host, repo string) (forge.Client, error) {
+		kind, err := detectKind(host)
+		if err != nil {
+			_, _ = fmt.Fprintf(warn, "vcs: %v\n", err)
+			return nil, forge.ErrUnsupported
+		}
+		// Forgejo and Gitea share one driver. GitHub has its own. GitHub Enterprise has none yet.
+		switch kind {
+		case forge.KindGitHub:
+			return github.New(github.Config{Repo: repo, Token: token(kind, host, repo)}), nil
+		case forge.KindForgejo, forge.KindGitea:
+		default:
+			return nil, forge.ErrUnsupported
+		}
+		cfg := forgejo.Config{BaseURL: "https://" + host, Repo: repo, Token: token(kind, host, repo)}
+		if cfg.Token == "" {
+			cfg.Login, cfg.Password = forge.NetrcLogin(host)
+		}
+		// A missing session is not an error here. A verb that needs one says so.
+		cfg.CookieName, cfg.Cookie, _ = session.Load(configDir(), host)
+		return forgejo.New(cfg), nil
+	}
 }

@@ -11,7 +11,7 @@
 <div class="layout">
 <main>
 <h1 id="the-vcs-pr-create-command">The <code>vcs pr create</code> command</h1>
-<p>Open a pull request. The command checks the branch name and the AI credit line, and the prose lint runs on the title and body. When the current branch is the head and holds a commit that origin lacks, a declared pre-push stage of hk.pkl runs first.</p>
+<p>Open a pull request. The command checks the branch name and the AI credit line, and the prose lint runs on the title and body. When the current branch is the head and holds a commit that origin lacks, a declared pre-push stage of hk.pkl runs first. After it opens, a line on standard error names the vcs pr watch command for it.</p>
 <p>The command tree generates this page, so change the tree and not the page.</p>
 <h2 id="usage">Usage</h2>
 <pre><code class="language-text">vcs pr create &lt;title&gt; --head &lt;branch&gt; [--base &lt;branch&gt;] (--body &lt;text&gt; | --body-file &lt;path&gt;) [--draft]
@@ -86,7 +86,7 @@
 </tr>
 <tr>
 <td>ok</td>
-<td>run vcs pr watch <n> until CI ends</td>
+<td>none</td>
 </tr>
 <tr>
 <td>unavailable</td>
@@ -157,6 +157,7 @@
 <li><a href="../commands/ci-notify.html">ci notify</a></li>
 <li><a href="../commands/ci-rerun.html">ci rerun</a></li>
 <li><a href="../commands/ci-runs.html">ci runs</a></li>
+<li><a href="../commands/ci-watch.html">ci watch</a></li>
 </ul>
 <h2>vcs comment</h2>
 <ul>
@@ -184,6 +185,10 @@
 <li><a href="../commands/git-push.html">git push</a></li>
 <li><a href="../commands/git-rebase.html">git rebase</a></li>
 <li><a href="../commands/git-stash.html">git stash</a></li>
+</ul>
+<h2>vcs guard</h2>
+<ul>
+<li><a href="../commands/guard.html">guard</a></li>
 </ul>
 <h2>vcs help</h2>
 <ul>

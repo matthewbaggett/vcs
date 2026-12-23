@@ -1,6 +1,6 @@
 # The `vcs pr watch` command
 
-Poll the checks and the merge state of one pull request until both settle.
+Poll the checks and the merge state of one pull request until both settle. It also prints a line for each CI job that changes state.
 
 The command tree generates this page, so change the tree and not the page.
 
@@ -13,7 +13,7 @@ vcs pr watch <n> [--interval <seconds>] [--timeout <seconds>] [--remote <name>]
 
 ## Output
 
-One line each time the state changes: time, number, head, ci, and merge. Then a RESULT line. A failed check or a conflict adds a list before the RESULT line. With --status: watching #<n> pid=<pid>, or not watching #<n>.
+A line for each job that changes state: time, run, job name, and state. A red job adds the vcs ci log command. One line each time the state changes: time, number, head, ci, and merge. Then a RESULT line. A failed check or a conflict adds a list before the RESULT line. With --status: watching #<n> pid=<pid>, or not watching #<n>.
 
 ## Example
 

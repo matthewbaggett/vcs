@@ -3,6 +3,7 @@ package cli
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -216,6 +217,8 @@ func poll(ctx context.Context, c forge.Client, env Env, n int, o opts) int {
 	}
 	waited := 0
 	last := ""
+	var jobs jobTracker
+	noJobs := false
 	for {
 		ws, conflicted, fromServer, err := watchState(ctx, c, n)
 		if err != nil {
@@ -275,6 +278,16 @@ func poll(ctx context.Context, c forge.Client, env Env, n int, o opts) int {
 		sha := ws.HeadSHA
 		if len(sha) > 7 {
 			sha = sha[:7]
+		}
+		// A line for each job that changed. A fault here never ends the watch of the pull request.
+		if !noJobs {
+			switch _, err := jobs.poll(ctx, c, env, ws.HeadSHA, now().UTC().Format("2006-01-02T15:04:05Z")); {
+			case errors.Is(err, forge.ErrUnsupported):
+				noJobs = true
+				fprintln(env.Stderr, "vcs: pr watch: this forge cannot list the jobs of a run")
+			case err == nil:
+				sawRed(env, jobs.red)
+			}
 		}
 		line := fmt.Sprintf("head=%s ci=%s (%d/%d done, %d failed) merge=%s", sha, ci, total-pending, total, len(failed), merge)
 		if line != last {

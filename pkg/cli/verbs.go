@@ -131,7 +131,7 @@ var Tree = []Verb{
 	{
 		Noun: "pr", Name: "create", Sends: true,
 		Usage:   "vcs pr create <title> --head <branch> [--base <branch>] (--body <text> | --body-file <path>) [--draft]",
-		Summary: "Open a pull request. The command checks the branch name and the AI credit line, and the prose lint runs on the title and body. When the current branch is the head and holds a commit that origin lacks, a declared pre-push stage of hk.pkl runs first.",
+		Summary: "Open a pull request. The command checks the branch name and the AI credit line, and the prose lint runs on the title and body. When the current branch is the head and holds a commit that origin lacks, a declared pre-push stage of hk.pkl runs first. After it opens, a line on standard error names the vcs pr watch command for it.",
 		Output:  "One row: the number and the web address.",
 		Flags: []Flag{
 			{"--head", "The branch that holds the work. It must match type/short-description."},
@@ -143,7 +143,7 @@ var Tree = []Verb{
 		},
 		Exits: []string{"0 opened", "1 the call failed", "64 usage error", "65 a guard rule or the prose lint refuses the text, or a declared step did not pass, and the command sends nothing", "69 no usable driver, or a declared step cannot run"},
 		Hints: map[string]string{
-			OutOK:          "run vcs pr watch <n> until CI ends",
+			OutOK:          "",
 			OutFail:        "check the token, and that you pushed the branch",
 			OutUsage:       "give a title, --head, and one of --body or --body-file",
 			OutLint:        "fix each finding that vcs printed, then run the command again",
@@ -295,8 +295,8 @@ var Tree = []Verb{
 	{
 		Noun: "pr", Name: "watch",
 		Usage:   "vcs pr watch <n> [--interval <seconds>] [--timeout <seconds>] [--remote <name>]\n       vcs pr watch <n> --status",
-		Summary: "Poll the checks and the merge state of one pull request until both settle.",
-		Output:  "One line each time the state changes: time, number, head, ci, and merge. Then a RESULT line. A failed check or a conflict adds a list before the RESULT line. With --status: watching #<n> pid=<pid>, or not watching #<n>.",
+		Summary: "Poll the checks and the merge state of one pull request until both settle. It also prints a line for each CI job that changes state.",
+		Output:  "A line for each job that changes state: time, run, job name, and state. A red job adds the vcs ci log command. One line each time the state changes: time, number, head, ci, and merge. Then a RESULT line. A failed check or a conflict adds a list before the RESULT line. With --status: watching #<n> pid=<pid>, or not watching #<n>.",
 		Flags: []Flag{
 			{"--interval", "Seconds between two polls. The default is 30."},
 			{"--timeout", "Seconds to wait before the command gives up. The default is 3600."},
@@ -529,6 +529,24 @@ var Tree = []Verb{
 			OutFail:        "check that the token can write issues, then run the job again",
 			OutUsage:       "give --result, and in a workflow set NOTIFY_TOKEN",
 			OutUnavailable: "stop and ask the user. This host has no driver for ci notify",
+		},
+	},
+	{
+		Noun: "ci", Name: "watch",
+		Usage:   "vcs ci watch [<branch|tag|commit>] [--interval <seconds>] [--timeout <seconds>]",
+		Summary: "Follow every CI run of one commit, and print a line for each job that changes state. It works with no pull request. With no argument it takes the commit that you have checked out. For a branch it takes the commit that origin holds. After a push, a later vcs command also says once, on standard error, that a run turned red while nothing watched.",
+		Output:  "A line for each job that changes state: time, run, job name, and state. A red job adds the vcs ci log command. Then a RESULT line.",
+		Flags: []Flag{
+			{"--interval", "Seconds between two polls. The default is 30."},
+			{"--timeout", "Seconds to wait before the command gives up. The default is 3600."},
+		},
+		Exits: []string{"0 every run passed", "1 a run did not pass, the ref has no commit, or a read failed", "4 the timeout came first, or no run started", "64 usage error", "69 no usable driver, or the forge cannot list jobs"},
+		Hints: map[string]string{
+			OutOK:          "",
+			OutFail:        "read what vcs printed. For a red job, run the vcs ci log command that its line gives",
+			OutUsage:       "give at most one branch, tag, or commit",
+			OutTimeout:     "CI has not ended. Run vcs ci watch again, with a longer --timeout when you need it",
+			OutUnavailable: "stop and ask the user. This host cannot list jobs",
 		},
 	},
 	{
@@ -1040,7 +1058,7 @@ var Tree = []Verb{
 	{
 		Noun: "git", Name: "push",
 		Usage:   "vcs git [-C <dir>] push [<git push arguments>...]",
-		Summary: "Push with the guard checks: never a force-push, never a hook bypass. With no arguments it pushes the current branch, and sets the upstream when the branch has none that carries its name. When hk.pkl declares a pre-push stage, vcs runs it first, and a bad step stops the push. vcs then tells git to skip its own pre-push hook, so that the check runs once. With no hk.pkl and no pre-push hook, vcs runs its common set: a secret scan of the added lines, and go test on the changed packages. Git keeps a hook that does not call hk. It also keeps the hk hook when the push sends more than the current branch.",
+		Summary: "Push with the guard checks: never a force-push, never a hook bypass. With no arguments it pushes the current branch, and sets the upstream when the branch has none that carries its name. When hk.pkl declares a pre-push stage, vcs runs it first, and a bad step stops the push. vcs then tells git to skip its own pre-push hook, so that the check runs once. With no hk.pkl and no pre-push hook, vcs runs its common set: a secret scan of the added lines, and go test on the changed packages. Git keeps a hook that does not call hk. It also keeps the hk hook when the push sends more than the current branch. After a push, standard error names the command that watches the checks. It is vcs pr watch for a branch with an open pull request. It is vcs ci runs for any other branch.",
 		Output:  "The whole output of git push, after one line for each check.",
 		Exits:   []string{"0 pushed", "1 a check or git failed", "64 usage error, or a refused flag", "65 a declared step did not pass", "69 this build cannot run git, or a declared step cannot run"},
 		Hints: map[string]string{
@@ -1134,6 +1152,19 @@ var Tree = []Verb{
 			OutUsage:       "give the number, then one or more plain files",
 			OutLint:        "fix each finding that vcs printed in the comment text or the --title, then run the command again",
 			OutUnavailable: "stop and ask the user. This host has no upload route",
+		},
+	},
+	{
+		Noun: "guard", Name: "",
+		Usage:   "vcs guard < call.json",
+		Summary: "Check one tool call of Claude Code before it runs, as a PreToolUse hook does. It reads the call as JSON on standard input. It holds the rules of vcs-guard.sh and mcp-write-guard.sh of agent-standards, and needs no jq and no perl. It does not change any settings file. A call that it can not read passes, as with the scripts.",
+		Output:  "Nothing for a call that passes. For a refused call, one line of JSON with a deny decision and the reason. The exit code is 0 in both cases.",
+		Exits:   []string{"0 the call passed, or the refusal is on standard output", "64 usage error"},
+		Hints: map[string]string{
+			OutOK:          "",
+			OutFail:        "",
+			OutUsage:       "give no argument, and send the call on standard input",
+			OutUnavailable: "",
 		},
 	},
 	{
