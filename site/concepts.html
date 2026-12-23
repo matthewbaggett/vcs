@@ -56,6 +56,82 @@ enforcement</a>.</p>
 <h2 id="sessions">Sessions</h2>
 <p>Some actions have no token API, such as the project board. A web session covers them. Run
 <code>vcs session login</code>, or <code>vcs session import</code>. A verb that needs a session and finds none exits 77.</p>
+<h2 id="security-model">Security model</h2>
+<p><code>vcs</code> sends a token or a cookie only in the header of a request. It never prints a token.</p>
+<p>A verb takes the first token that it finds, in this order.</p>
+<table>
+<thead>
+<tr>
+<th>Order</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>VCS_TOKEN</code>, or the file that <code>FORGEJO_TOKEN_FILE</code> names. For GitHub, <code>GITHUB_TOKEN</code>, then <code>GH_TOKEN</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td>The token that <code>vcs auth setup</code> kept for this repository</td>
+</tr>
+<tr>
+<td>3</td>
+<td>The token that <code>vcs auth setup</code> kept for its owner</td>
+</tr>
+<tr>
+<td>4</td>
+<td>The token that <code>vcs auth setup</code> kept for the whole host</td>
+</tr>
+<tr>
+<td>5</td>
+<td>The tea login for the host. Forgejo and Gitea only</td>
+</tr>
+</tbody>
+</table>
+<p>With no token, the Forgejo driver reads the user name and password of the host from <code>~/.netrc</code>, or
+from the file that <code>NETRC</code> names. <code>vcs</code> warns when other users can read that file.</p>
+<p><code>vcs auth setup</code> also looks in fj, gh, and the git credential helpers. It copies a token from there
+only when you say yes.</p>
+<h3 id="stored-files">Stored files</h3>
+<p>The config directory is <code>VCS_CONFIG_DIR</code>, or else the <code>vcs</code> folder of your user config directory.
+On Linux that is <code>~/.config/vcs</code>.</p>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Where</th>
+<th>File mode</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A token</td>
+<td>The system keyring. With no keyring, a file under <code>tokens/</code></td>
+<td>0600</td>
+</tr>
+<tr>
+<td>The web session of a host</td>
+<td><code>session.&lt;host&gt;.json</code></td>
+<td>0600</td>
+</tr>
+<tr>
+<td>The hosts that setup stored</td>
+<td><code>auth.json</code>. It holds no token</td>
+<td>0600</td>
+</tr>
+</tbody>
+</table>
+<h3 id="rotation">Rotation</h3>
+<ol>
+<li>Make a new token on the forge.</li>
+<li>Run <code>vcs auth setup --new</code>.</li>
+<li>Delete the old token on the forge.</li>
+</ol>
+<p>To remove what <code>vcs</code> stored, run <code>vcs auth logout</code>. To end a web session, run <code>vcs session logout</code>.</p>
+<h3 id="error-text">Error text</h3>
+<p>A failed call shows the reason that the host gave, cut at 200 characters. <code>vcs</code> hides each token
+that it can recognise in that text.</p>
 <h2 id="output">Output</h2>
 <p>Each verb prints plain text that a script can read. The page of each verb names its output. See
 <a href="commands.html">Commands</a>.</p>
