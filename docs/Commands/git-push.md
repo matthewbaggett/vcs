@@ -41,6 +41,6 @@ A person never sees these. An agent sees one as a `vcs: next:` line on stderr.
 |---|---|
 | fail | read the check or the git error that vcs printed. To fix a conflict, run vcs git merge origin/main, then push |
 | lint | fix each finding that vcs printed, then run the command again |
-| ok | open or update the pull request |
+| ok | for a new branch, run vcs pr create <title> --body-file <file> --draft. For an open pull request, run vcs pr watch <n> |
 | unavailable | read what vcs printed. For a missing tool, run mise install. For a stopped container, run make up |
 | usage | never force-push. Add new commits on top instead |

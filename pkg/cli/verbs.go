@@ -176,7 +176,7 @@ var Tree = []Verb{
 		Output:  "One line: `ready` and the number.",
 		Exits:   []string{"0 ready", "1 the call failed, the pull request is not found, or the pull request has the state closed or merged", "64 usage error", "69 no usable driver"},
 		Hints: map[string]string{
-			OutOK:          "run vcs pr status <n> to check the merge state",
+			OutOK:          "run vcs pr feedback list --pr <n>. Run vcs pr merge <n> only after the owner agrees",
 			OutFail:        "check the number and the token",
 			OutUsage:       "give the pull request number",
 			OutUnavailable: "stop and ask the user. This host has no driver yet",
@@ -253,7 +253,7 @@ var Tree = []Verb{
 		},
 		Exits: []string{"0 merged", "1 the call failed, the server refused the merge, or the pull request already merged", "64 usage error", "69 no usable driver, or the driver has no pr merge"},
 		Hints: map[string]string{
-			OutOK:          "run vcs pr status <n> to confirm the state says merged",
+			OutOK:          "run vcs pr status <n> to confirm the state says merged, then vcs issue list --state open for the next one",
 			OutFail:        "read the message. Check the merge state with vcs pr status <n>",
 			OutUsage:       "give the pull request number. The method is merge, rebase, rebase-merge or squash",
 			OutLint:        "the command sends no text, so this exit does not occur. Check the arguments",
@@ -306,7 +306,7 @@ var Tree = []Verb{
 		Exits: []string{"0 every check passed, every required check has a status, and the merge is clean", "1 a check failed, or a read failed", "2 the pull request conflicts with its base branch", "3 the pull request closed or merged", "4 the timeout came first", "5 another watcher of this pull request is alive", "64 usage error", "69 no usable driver"},
 		Hints: map[string]string{
 			OutOK:          "the pull request is good. Hand it off, or mark it ready with vcs pr ready <n>",
-			OutFail:        "read the last lines. If a check failed, run vcs ci runs --sha <head sha> --limit 3 and vcs ci log. If conflicted files show, merge main in. Then run vcs pr watch <n> again",
+			OutFail:        "run vcs ci failed <n>, fix the cause, push, then run vcs pr watch <n> again",
 			OutConflict:    "merge the base branch in, push, then run vcs pr watch <n> again",
 			OutTimeout:     "CI has not ended. Run vcs pr watch <n> again, with a longer --timeout when you need it",
 			OutBusy:        "another watcher has this pull request. Wait for it to end. It gives no result here",
@@ -456,7 +456,7 @@ var Tree = []Verb{
 		Output:  "A first row, tab-separated: number, title, state, labels, milestone, global id, web address. The id and the address stay empty when the driver has none. Then a blank line and the body. Then each comment: a blank line, a row of `comment`, the writer, and the date, and the text.",
 		Exits:   []string{"0 printed the issue", "1 the call failed or the issue is not found", "64 usage error", "69 no usable driver, or the driver has no issue view"},
 		Hints: map[string]string{
-			OutOK:          "",
+			OutOK:          "to work on it, run vcs git branch create <type/short-name>",
 			OutFail:        "check the number with vcs issue list",
 			OutUsage:       "run vcs issue view <n> with the number of one issue",
 			OutUnavailable: "stop and ask the user. This host has no issue view yet",
@@ -1062,7 +1062,7 @@ var Tree = []Verb{
 		Output:  "The whole output of git push, after one line for each check.",
 		Exits:   []string{"0 pushed", "1 a check or git failed", "64 usage error, or a refused flag", "65 a declared step did not pass", "69 this build cannot run git, or a declared step cannot run"},
 		Hints: map[string]string{
-			OutOK:          "open or update the pull request",
+			OutOK:          "for a new branch, run vcs pr create <title> --body-file <file> --draft. For an open pull request, run vcs pr watch <n>",
 			OutFail:        "read the check or the git error that vcs printed. To fix a conflict, run vcs git merge origin/main, then push",
 			OutUsage:       "never force-push. Add new commits on top instead",
 			OutLint:        "fix each finding that vcs printed, then run the command again",
@@ -1116,7 +1116,7 @@ var Tree = []Verb{
 		Output:  "The whole output of the git command.",
 		Exits:   []string{"0 done", "1 a check or git failed", "64 usage error", "69 this build cannot run git, or the driver has no branch rename"},
 		Hints: map[string]string{
-			OutOK:          "",
+			OutOK:          "after a create, change the code, then run vcs git commit",
 			OutFail:        "read the check or the git error that vcs printed",
 			OutUsage:       "use create <name> [<start>], switch <name>, rename [<old>] <new> [--remote], delete <name> [--remote] [--force], or list",
 			OutUnavailable: "stop and ask the user. This build cannot run git",
@@ -1412,7 +1412,7 @@ var Tree = []Verb{
 		},
 		Exits: []string{"0 done. An empty list is not an error", "1 a call to the forge failed", "64 usage error, or not in a git checkout", "69 this host has no feedback support"},
 		Hints: map[string]string{
-			OutOK:          "",
+			OutOK:          "answer each row. After a fix, run vcs git push, then vcs pr watch <n>",
 			OutFail:        "check the token, and the host and repo in the remote",
 			OutUsage:       "run vcs help pr feedback list",
 			OutUnavailable: "this host cannot list feedback yet",

@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -47,6 +48,14 @@ func BuildSite(src string) (map[string][]byte, error) {
 	if len(guide) == 0 {
 		return nil, fmt.Errorf("no guide pages in %s", filepath.Join(src, "guide"))
 	}
+	// The loop pages follow the quickstart.
+	at := len(guide)
+	for i, d := range guide {
+		if d.Slug == "quickstart" {
+			at = i + 1
+		}
+	}
+	guide = slices.Insert(guide, at, loopDocs()...)
 	ref = append(ref,
 		site.Doc{Slug: "commands", Markdown: commandsIndex()},
 		site.Doc{Slug: "exit-codes", Markdown: exitCodesPage()},

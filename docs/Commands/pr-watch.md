@@ -55,7 +55,7 @@ A person never sees these. An agent sees one as a `vcs: next:` line on stderr.
 | busy | another watcher has this pull request. Wait for it to end. It gives no result here |
 | closed | the pull request has landed or someone closed it. You cannot watch it or mark it ready. Run vcs pr status <n> to see which. If it landed, pull the base branch |
 | conflict | merge the base branch in, push, then run vcs pr watch <n> again |
-| fail | read the last lines. If a check failed, run vcs ci runs --sha <head sha> --limit 3 and vcs ci log. If conflicted files show, merge main in. Then run vcs pr watch <n> again |
+| fail | run vcs ci failed <n>, fix the cause, push, then run vcs pr watch <n> again |
 | ok | the pull request is good. Hand it off, or mark it ready with vcs pr ready <n> |
 | timeout | CI has not ended. Run vcs pr watch <n> again, with a longer --timeout when you need it |
 | unavailable | stop and ask the user. This host has no driver yet |

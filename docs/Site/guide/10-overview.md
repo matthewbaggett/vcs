@@ -27,6 +27,7 @@ on every forge.
 | See what `vcs` builds on | [Dependencies](dependencies.md) |
 | Install the binary | [Install](install.md) |
 | Run your first commands | [Quickstart](quickstart.md) |
+| See the order of the commands | [The work loop](work-loop.md) |
 | Learn how the drivers work | [Concepts](concepts.md) |
 | Add a token or a variable | [Configuration](configuration.md) |
 | Find one verb | [Commands](commands.md) |
