@@ -601,6 +601,7 @@ func (g gitRunner) push(args []string) int {
 		if b := g.branchName(); b != "" {
 			g.prHint(b)
 		}
+		g.watchHint(args)
 	}
 	return code
 }

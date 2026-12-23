@@ -11,14 +11,14 @@
 <div class="layout">
 <main>
 <h1 id="the-vcs-pr-watch-command">The <code>vcs pr watch</code> command</h1>
-<p>Poll the checks and the merge state of one pull request until both settle.</p>
+<p>Poll the checks and the merge state of one pull request until both settle. It also prints a line for each CI job that changes state.</p>
 <p>The command tree generates this page, so change the tree and not the page.</p>
 <h2 id="usage">Usage</h2>
 <pre><code class="language-text">vcs pr watch &lt;n&gt; [--interval &lt;seconds&gt;] [--timeout &lt;seconds&gt;] [--remote &lt;name&gt;]
        vcs pr watch &lt;n&gt; --status
 </code></pre>
 <h2 id="output">Output</h2>
-<p>One line each time the state changes: time, number, head, ci, and merge. Then a RESULT line. A failed check or a conflict adds a list before the RESULT line. With --status: watching #<n> pid=<pid>, or not watching #<n>.</p>
+<p>A line for each job that changes state: time, run, job name, and state. A red job adds the vcs ci log command. One line each time the state changes: time, number, head, ci, and merge. Then a RESULT line. A failed check or a conflict adds a list before the RESULT line. With --status: watching #<n> pid=<pid>, or not watching #<n>.</p>
 <h2 id="example">Example</h2>
 <p>The output below is an example with made-up data, not a real run.</p>
 <pre><code class="language-text">$ vcs pr watch 12 --interval 30
@@ -164,8 +164,10 @@ RESULT: every check passed and the pull request merges cleanly
 <li><a href="../commands/ci-failed.html">ci failed</a></li>
 <li><a href="../commands/ci-jobs.html">ci jobs</a></li>
 <li><a href="../commands/ci-log.html">ci log</a></li>
+<li><a href="../commands/ci-notify.html">ci notify</a></li>
 <li><a href="../commands/ci-rerun.html">ci rerun</a></li>
 <li><a href="../commands/ci-runs.html">ci runs</a></li>
+<li><a href="../commands/ci-watch.html">ci watch</a></li>
 </ul>
 <h2>vcs comment</h2>
 <ul>
@@ -193,6 +195,10 @@ RESULT: every check passed and the pull request merges cleanly
 <li><a href="../commands/git-push.html">git push</a></li>
 <li><a href="../commands/git-rebase.html">git rebase</a></li>
 <li><a href="../commands/git-stash.html">git stash</a></li>
+</ul>
+<h2>vcs guard</h2>
+<ul>
+<li><a href="../commands/guard.html">guard</a></li>
 </ul>
 <h2>vcs help</h2>
 <ul>

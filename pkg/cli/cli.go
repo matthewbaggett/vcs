@@ -44,6 +44,12 @@ type Env struct {
 	// NewClient builds a driver for a host and a repo. It returns forge.ErrUnsupported
 	// when the host has no driver.
 	NewClient func(host, repo string) (forge.Client, error)
+	// NotifyClient builds a Forgejo driver for a server address and a token of a CI runner.
+	NotifyClient func(server, repo, token string) forge.Client
+	// QuietClient is NewClient for a call that must print nothing. Nil means NewClient.
+	QuietClient func(host, repo string) (forge.Client, error)
+	// WatchDir holds the commits that a push sent. Empty turns the notice of a red run off.
+	WatchDir string
 	// Sleep waits between two polls. A nil value waits in real time.
 	Sleep func(ctx context.Context, d time.Duration)
 	// Now and Hostname feed the trace stamp. A nil value reads the clock and the host.
@@ -106,6 +112,7 @@ var ansiRe = regexp.MustCompile(`\x1b\[[0-9;]*m`)
 // Run runs one command line and returns the exit code.
 func Run(ctx context.Context, args []string, env Env) int {
 	args = expandAlias(args)
+	tellRed(ctx, env, args)
 	if len(args) >= 2 && args[0] == "git" {
 		// The git verbs pass their arguments to git. The flag parser would refuse most of them.
 		// A leading -C <dir> works as it does for git, and it comes before the verb.
@@ -152,7 +159,7 @@ func Run(ctx context.Context, args []string, env Env) int {
 		fprintf(env.Stderr, "vcs: %v\n", err)
 		return ExitUsage
 	}
-	noVerb := len(o.pos) > 0 && (o.pos[0] == "attach" || o.pos[0] == "doctor" || o.pos[0] == "update")
+	noVerb := len(o.pos) > 0 && (o.pos[0] == "attach" || o.pos[0] == "doctor" || o.pos[0] == "guard" || o.pos[0] == "update")
 	if len(o.pos) < 2 && (len(o.pos) != 1 || !noVerb) {
 		fprintln(env.Stderr, "usage: vcs <noun> <verb> [args]. Run: vcs help")
 		return ExitUsage
@@ -189,7 +196,7 @@ func hint(v Verb, code int, o opts, env Env) {
 	}
 	// A code with no outcome gets no text. The success text is for exit 0 only.
 	out := outcomes[code]
-	if v.Key() == "pr watch" && watchOutcomes[code] != "" {
+	if v.Name == "watch" && watchOutcomes[code] != "" {
 		out = watchOutcomes[code]
 	}
 	if h := v.Hints[out]; h != "" {
@@ -198,7 +205,7 @@ func hint(v Verb, code int, o opts, env Env) {
 }
 
 // valued flags take a value. Every other flag is an error.
-var valued = map[string]bool{"vale-config": true, "event": true, "path": true, "line": true, "inline-body": true, "user": true, "title": true, "repo": true, "host": true, "caller": true, "branch": true, "sha": true, "status": true, "limit": true, "tail": true, "o": true, "interval": true, "timeout": true, "body": true, "body-file": true, "head": true, "base": true, "file": true, "state": true, "label": true, "milestone": true, "method": true, "due": true, "desc": true, "add-label": true, "rm-label": true, "live": true, "query": true, "trace": true, "remote": true, "kind": true, "value-file": true, "from-env": true, "ref": true, "input": true, "stale-days": true, "max-mib": true, "sha256": true, "pr": true, "author": true, "auto": true, "daily": true}
+var valued = map[string]bool{"vale-config": true, "event": true, "path": true, "line": true, "inline-body": true, "user": true, "title": true, "repo": true, "host": true, "caller": true, "branch": true, "sha": true, "status": true, "limit": true, "tail": true, "o": true, "interval": true, "timeout": true, "body": true, "body-file": true, "head": true, "base": true, "file": true, "state": true, "label": true, "milestone": true, "method": true, "due": true, "desc": true, "add-label": true, "rm-label": true, "live": true, "query": true, "trace": true, "remote": true, "kind": true, "value-file": true, "from-env": true, "ref": true, "input": true, "stale-days": true, "max-mib": true, "sha256": true, "pr": true, "author": true, "auto": true, "daily": true, "result": true, "summary-file": true, "key": true}
 
 // boolean flags take no value.
 var boolean = map[string]bool{"failed": true, "comment": true, "all": true, "draft": true, "ci": true, "delete-branch": true, "mine": true, "check": true, "dry-run": true, "write": true, "pushed": true, "latest": true, "description": true, "allow-newest": true, "all-authors": true, "new": true, "include-self": true, "json": true, "inline": true, "header": true, "yes": true, "host-wide": true}
@@ -266,6 +273,12 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 	}
 	if v.Noun == "hooks" {
 		return hooksDetect(ctx, v, o, env)
+	}
+	if v.Noun == "ci" && v.Name == "notify" {
+		return ciNotify(ctx, v, o, env)
+	}
+	if v.Noun == "guard" {
+		return guardVerb(ctx, v, o, env)
 	}
 	if v.Noun == "check" && v.Name == "screenshots" {
 		return checkScreenshots(ctx, v, o, env)
@@ -681,6 +694,12 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 			fprintln(env.Stderr, "vcs: an artifact name has no path separator")
 			return ExitUsage
 		}
+	case "ci watch":
+		i, iok := intFlag(o, "interval", 30)
+		t, tok := intFlag(o, "timeout", 3600)
+		if len(o.pos) > 1 || !iok || i < 1 || !tok || t < 1 {
+			return usage(env, v)
+		}
 	case "ci jobs", "ci rerun", "ci artifacts":
 		if len(o.pos) != 1 {
 			return usage(env, v)
@@ -879,6 +898,8 @@ func refuseClosed(ctx context.Context, c forge.Client, env Env, verb string, n i
 
 func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit, tail int, runIndex int64) int {
 	switch v.Key() {
+	case "ci watch":
+		return ciWatch(ctx, c, env, o)
 	case "pr watch":
 		return watch(ctx, c, env, n, o)
 	case "pr status":
@@ -1438,6 +1459,15 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 			return fail(env, err)
 		}
 		row(env, strconv.Itoa(num), addr)
+		// Another repo needs its flags, or the command would watch this one.
+		where := ""
+		if o.host != "" {
+			where += " --host " + o.host
+		}
+		if o.repo != "" {
+			where += " --repo " + o.repo
+		}
+		sayWatch(env, fmt.Sprintf("vcs pr watch %d%s", num, where))
 	case "comment add":
 		id, addr, err := c.Comment(ctx, n, o.flags["body"])
 		if err != nil {

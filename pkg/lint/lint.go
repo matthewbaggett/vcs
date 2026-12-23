@@ -16,6 +16,8 @@ type Finding struct {
 	Column  int
 	Rule    string
 	Message string
+	// Source is the list that a lexi rule comes from. It is empty for Vale.
+	Source string
 }
 
 func (f Finding) String() string {
@@ -51,7 +53,7 @@ func (x *Lexi) Check(text string) ([]Finding, error) {
 	fs, err := x.l.Check(text, lexi.Markdown)
 	out := make([]Finding, 0, len(fs))
 	for _, f := range fs {
-		out = append(out, Finding{Checker: "lexi", Line: f.Line, Column: f.Column, Rule: f.RuleID, Message: f.Message})
+		out = append(out, Finding{Checker: "lexi", Line: f.Line, Column: f.Column, Rule: f.RuleID, Message: f.Message, Source: f.Source})
 	}
 	return out, err
 }
