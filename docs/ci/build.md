@@ -12,7 +12,8 @@ This page draws the build pipeline of vcs and explains it. It follows the
 ### Purpose
 
 The pipeline builds the `vcs` binary for six targets. A push to `main` makes a dev build. A
-tag `v*` makes a release. This way, anyone can download a binary.
+tag `v*` makes a release. This way, anyone can download a binary. It also builds a Docker
+image and pushes it to `ghcr.io/matthewbaggett/vcs`.
 
 ### Triggers
 
@@ -25,11 +26,12 @@ tag `v*` makes a release. This way, anyone can download a binary.
 
 ```mermaid
 flowchart LR
-  main_push["Push to main"]:::trigger --> jobs["Build, then publish"]:::job
+  main_push["Push to main"]:::trigger --> jobs["Build, then publish and image"]:::job
   tag_push["Tag v*"]:::trigger --> jobs
   jobs -- no go.mod --> skip["Nothing to build"]:::pass
   jobs -- main --> dev["Pre-release dev-short-sha"]:::pass
   jobs -- tag --> rel["Release with the tag name"]:::pass
+  jobs -- built --> img["Image at ghcr.io"]:::pass
   jobs -- any step red --> bad["Red check"]:::fail
   classDef trigger fill:#cfe8ff,stroke:#0b3a66,color:#0b3a66
   classDef job fill:#eeeeee,stroke:#222222,color:#222222
@@ -49,6 +51,7 @@ flowchart TD
   end
   build -- built is true --> publish
   build -- built is true, tag v* --> publish_github["Publish the GitHub release"]:::job
+  build -- built is true --> image["Publish the image"]:::job
   classDef job fill:#eeeeee,stroke:#222222,color:#222222
   classDef external fill:#e6d9f5,stroke:#3d1f66,color:#3d1f66
   classDef gate fill:#fff0b3,stroke:#5c4500,color:#5c4500
@@ -61,6 +64,7 @@ flowchart TD
 | `build` | Build the binaries | `ubuntu-latest` | Names the version, builds six binaries and a checksums file, uploads them as artifacts | None |
 | `publish` | Publish the release | `ubuntu-latest` | Creates the Forgejo release and attaches each file | `build` |
 | `publish-github` | Publish the GitHub release | `ubuntu-latest` | On a tag `v*` only. Creates the release on `matthewbaggett/vcs` at GitHub and attaches each file. Skips with a notice when the secret is absent | `build` |
+| `image` | Publish the image | `ubuntu-latest`, the host runner | Builds the Docker image and pushes it to `ghcr.io/matthewbaggett/vcs`. Skips the push with a notice when the secret is absent | `build` |
 
 ### Steps
 
@@ -92,6 +96,17 @@ flowchart TD
 
 A dev build never goes to GitHub. The job doesn't push code or tags. The mirror does that.
 
+`image` (runs only when `built` is true):
+
+1. Check out the repo.
+2. Build the image from `Dockerfile`, with the version as a build argument. A `v*` tag gives the
+   image tags `<version>` and `latest`. A push to `main` gives `dev-<short sha>` and `dev`.
+3. Run the image with `--version`.
+4. Stop with a notice and a pass when `GHCR_TOKEN` is absent.
+5. Log in to `ghcr.io` as `matthewbaggett`, then push both tags.
+
+The job sets no `container`, so it runs on the host runner. It needs a Docker daemon there.
+
 File names are `vcs_<version>_<os>_<arch>`, with `.exe` on windows.
 
 ### Inputs
@@ -106,6 +121,7 @@ File names are `vcs_<version>_<os>_<arch>`, with `.exe` on windows.
 |---|---|---|
 | `RELEASE_TOKEN` | `publish` | Optional. Overrides the job token when the job token can't write releases |
 | `GH_RELEASE_TOKEN` | `publish-github` | Optional. A GitHub token with release write access to `matthewbaggett/vcs`. The owner adds it. Forgejo refuses a secret name that starts with `GITHUB_`, so the name starts with `GH_`. Without it, the job skips |
+| `GHCR_TOKEN` | `image` | A token with the `write:packages` scope, to push the image to `ghcr.io`. Without it, the job builds the image and skips the push |
 | `github.token` | `publish` | The job token. The default for the release calls |
 
 ### Outputs
@@ -114,18 +130,23 @@ File names are `vcs_<version>_<os>_<arch>`, with `.exe` on windows.
 |---|---|---|
 | Workflow artifact `vcs-<version>` | `build` | The run page |
 | Release and six binaries and a checksums file | `publish` | Releases of `packages/vcs` |
-| Job outputs `version` and `built` | `build` | The `publish` job |
+| Job outputs `version` and `built` | `build` | The `publish`, `publish-github`, and `image` jobs. `built` gates all three |
+| Docker image, two tags | `image` | `ghcr.io/matthewbaggett/vcs` |
 
 ### Runners
 
 | Label | Image | Pin |
 |---|---|---|
-| `ubuntu-latest` | `ghcr.io/matthewbaggett/act-runner:php8.5-tools` | The tag in `container:` of each job. The image has Go |
+| `ubuntu-latest` | `ghcr.io/matthewbaggett/act-runner:php8.5-tools` | The tag in `container:` of `build`, `publish`, and `publish-github`. The image has Go |
+| `ubuntu-latest` | None. The `image` job runs on the host runner | No `container:` key. The host needs a Docker daemon |
 
 ### Failure modes
 
 | Symptom | Cause | Fix |
 |---|---|---|
+| `image` prints "Skipping the image push" | The secret `GHCR_TOKEN` is absent | Add the secret in the repository settings |
+| `image` fails on `docker build` | No Docker daemon on the runner, or a broken `Dockerfile` | Start the daemon, or run the build locally |
+| `image` fails on `docker push` | The token lacks the `write:packages` scope | Replace `GHCR_TOKEN` |
 | `publish` gets HTTP 401 or 403 | The job token can't write releases | Add the secret `RELEASE_TOKEN`, a token with release write access |
 | `publish-github` prints "Skipping" | The secret `GH_RELEASE_TOKEN` is absent | Add the secret in the repository settings |
 | `publish-github` gets HTTP 422 | The release exists at GitHub already | Delete it there, then re-run |
