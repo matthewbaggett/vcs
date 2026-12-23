@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"git.grey.ooo/packages/vcs/pkg/vault"
 )
 
 func fakeForge(t *testing.T, twoFactor bool) *httptest.Server {
@@ -65,16 +67,15 @@ func TestLoginSecondFactor(t *testing.T) {
 }
 
 func TestSaveLoadRemove(t *testing.T) {
-	dir := t.TempDir() + "/cfg"
+	dir := testVault(t.TempDir() + "/cfg")
 	if _, _, err := Load(dir, "h"); !errors.Is(err, ErrNoSession) {
 		t.Fatalf("empty load: %v", err)
 	}
 	if err := Save(dir, "h", "i_like_forgejo", "val"); err != nil {
 		t.Fatal(err)
 	}
-	st, _ := os.Stat(Path(dir, "h"))
-	if st.Mode().Perm() != 0o600 {
-		t.Errorf("mode %v", st.Mode().Perm())
+	if raw, err := os.ReadFile(dir.Path()); err != nil || strings.Contains(string(raw), "i_like_forgejo") {
+		t.Errorf("the vault is readable: %v", err)
 	}
 	if n, v, err := Load(dir, "h"); err != nil || v != "val" || n != "i_like_forgejo" {
 		t.Errorf("load %q %q %v", n, v, err)
@@ -157,12 +158,30 @@ func TestCheckAny(t *testing.T) {
 }
 
 func TestLoadOldFileHasLegacyName(t *testing.T) {
-	dir := t.TempDir()
-	if err := os.WriteFile(Path(dir, "h"), []byte(`{"host":"h","i_like_gitea":"old"}`), 0o600); err != nil {
+	dir := testVault(t.TempDir())
+	old := filepath.Join(dir.Dir, "session.h.json")
+	if err := os.WriteFile(old, []byte(`{"host":"h","i_like_gitea":"old"}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if n, v, err := Load(dir, "h"); err != nil || n != CookieName || v != "old" {
 		t.Errorf("n=%q v=%q err=%v", n, v, err)
+	}
+	if _, err := os.Stat(old); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("the old session file is still there: %v", err)
+	}
+}
+
+// A vault with a lost key gives no session, and says why.
+func TestLoadSaysWhyTheVaultDoesNotOpen(t *testing.T) {
+	dir := testVault(t.TempDir())
+	if err := Save(dir, "h", "session", "val"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.RemoveAll(dir.KeyDir); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := Load(dir, "h"); !errors.Is(err, ErrNoSession) || !errors.Is(err, vault.ErrLocked) {
+		t.Errorf("%v", err)
 	}
 }
 

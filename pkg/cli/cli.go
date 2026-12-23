@@ -21,21 +21,25 @@ import (
 	"git.grey.ooo/packages/vcs/pkg/lint"
 	"git.grey.ooo/packages/vcs/pkg/session"
 	"git.grey.ooo/packages/vcs/pkg/update"
+	"git.grey.ooo/packages/vcs/pkg/vault"
 )
 
 // Env is everything the verbs take from outside the process.
 type Env struct {
 	Stdout, Stderr io.Writer
 	Stdin          io.Reader
-	// ConfigDir holds the web sessions.
+	// ConfigDir holds the settings and the vault.
 	ConfigDir string
+	// Vault holds the tokens and the web sessions. A nil value takes a vault in ConfigDir with
+	// its key file there too, which only a test wants.
+	Vault *vault.Vault
 	// BaseURL returns the web address of a host, such as https://git.grey.ooo.
 	BaseURL func(host string) string
 	Getenv  func(string) string
 	// IsTerminal tells whether stdin and stdout are both terminals.
 	IsTerminal bool
-	// TermWidth is the width of standard output when it is a terminal, else 0. A nil value is 0.
-	TermWidth func() int
+	// Width gives the columns of the terminal. A nil value or 0 means unknown.
+	Width func() int
 	// ReadPassword reads a password from the terminal without an echo. A nil value turns the
 	// login prompt off.
 	ReadPassword func() (string, error)
@@ -210,7 +214,7 @@ func hint(v Verb, code int, o opts, env Env) {
 var valued = map[string]bool{"vale-config": true, "event": true, "path": true, "line": true, "inline-body": true, "user": true, "title": true, "repo": true, "host": true, "caller": true, "branch": true, "sha": true, "status": true, "limit": true, "tail": true, "o": true, "interval": true, "timeout": true, "body": true, "body-file": true, "head": true, "base": true, "file": true, "state": true, "label": true, "milestone": true, "method": true, "due": true, "desc": true, "add-label": true, "rm-label": true, "live": true, "query": true, "trace": true, "remote": true, "kind": true, "value-file": true, "from-env": true, "ref": true, "input": true, "stale-days": true, "max-mib": true, "sha256": true, "pr": true, "author": true, "auto": true, "daily": true, "result": true, "summary-file": true, "key": true}
 
 // boolean flags take no value.
-var boolean = map[string]bool{"failed": true, "comment": true, "all": true, "draft": true, "ci": true, "delete-branch": true, "mine": true, "check": true, "dry-run": true, "merge": true, "write": true, "pushed": true, "latest": true, "description": true, "allow-newest": true, "all-authors": true, "new": true, "include-self": true, "json": true, "inline": true, "header": true, "yes": true, "draw": true, "host-wide": true, "follow": true}
+var boolean = map[string]bool{"failed": true, "comment": true, "all": true, "draft": true, "ci": true, "delete-branch": true, "mine": true, "check": true, "dry-run": true, "merge": true, "write": true, "pushed": true, "latest": true, "description": true, "allow-newest": true, "all-authors": true, "new": true, "include-self": true, "json": true, "inline": true, "header": true, "yes": true, "draw": true, "host-wide": true, "follow": true, "graph": true, "no-graph": true}
 
 func parse(args []string) (opts, error) {
 	o := opts{flags: map[string]string{}}
@@ -711,7 +715,7 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 			runArg = o.pos[0]
 		}
 	case "ci jobs", "ci rerun", "ci artifacts":
-		if len(o.pos) != 1 {
+		if len(o.pos) != 1 || (o.flags["graph"] == "true" && o.flags["no-graph"] == "true") {
 			return usage(env, v)
 		}
 		runArg = o.pos[0]
@@ -982,12 +986,16 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 		if err != nil {
 			return fail(env, err)
 		}
-		for _, j := range jobs {
-			note := ""
-			if j.NoLog {
-				note = "no-log"
+		if wantGraph(env, o) {
+			printGraph(ctx, c, env, id, jobs)
+		} else {
+			for _, j := range jobs {
+				note := ""
+				if j.NoLog {
+					note = "no-log"
+				}
+				row(env, strconv.FormatInt(j.ID, 10), j.Name, j.Status, strconv.Itoa(j.Attempt), note)
 			}
-			row(env, strconv.FormatInt(j.ID, 10), j.Name, j.Status, strconv.Itoa(j.Attempt), note)
 		}
 		// The server ties an artifact to the run. A host without artifacts adds no row.
 		arts, err := c.CIArtifacts(ctx, id)
@@ -1636,11 +1644,11 @@ func sessionVerb(ctx context.Context, v Verb, o opts, env Env) int {
 			fprintf(env.Stderr, "vcs: %v\n", err)
 			return ExitFail
 		}
-		if err := session.Save(env.ConfigDir, host, name, val); err != nil {
+		if err := session.Save(env.vault(), host, name, val); err != nil {
 			fprintf(env.Stderr, "vcs: %v\n", err)
 			return ExitFail
 		}
-		saidSession(env, host)
+		saidSession(env)
 	case "import":
 		data, err := io.ReadAll(io.LimitReader(env.Stdin, 4096))
 		val := strings.Join(strings.Fields(string(data)), "")
@@ -1661,13 +1669,13 @@ func sessionVerb(ctx context.Context, v Verb, o opts, env Env) int {
 			fprintf(env.Stderr, "vcs: %v\n", err)
 			return ExitFail
 		}
-		if err := session.Save(env.ConfigDir, host, name, val); err != nil {
+		if err := session.Save(env.vault(), host, name, val); err != nil {
 			fprintf(env.Stderr, "vcs: %v\n", err)
 			return ExitFail
 		}
-		saidSession(env, host)
+		saidSession(env)
 	case "status":
-		name, val, err := session.Load(env.ConfigDir, host)
+		name, val, err := session.Load(env.vault(), host)
 		if err == nil {
 			err = session.Check(ctx, base, name, val)
 		}
@@ -1676,7 +1684,7 @@ func sessionVerb(ctx context.Context, v Verb, o opts, env Env) int {
 			return ExitNoSession
 		}
 	case "logout":
-		if err := session.Remove(env.ConfigDir, host); err != nil {
+		if err := session.Remove(env.vault(), host); err != nil {
 			fprintf(env.Stderr, "vcs: %v\n", err)
 			return ExitFail
 		}

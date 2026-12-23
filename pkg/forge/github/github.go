@@ -239,6 +239,7 @@ type runJSON struct {
 	HeadSHA      string `json:"head_sha"`
 	DisplayTitle string `json:"display_title"`
 	HTMLURL      string `json:"html_url"`
+	Path         string `json:"path"`
 	Event        string `json:"event"`
 	PullRequests []struct {
 		Number int `json:"number"`
@@ -282,7 +283,7 @@ func (c *Client) CIRuns(ctx context.Context, f forge.RunFilter) ([]forge.Run, er
 			if f.Status != "" && st != f.Status {
 				continue
 			}
-			kept = append(kept, forge.Run{ID: r.ID, Index: r.RunNumber, Status: st, Ref: r.ref(), SHA: r.HeadSHA, Title: r.DisplayTitle, URL: r.HTMLURL})
+			kept = append(kept, forge.Run{ID: r.ID, Index: r.RunNumber, Status: st, Ref: r.ref(), SHA: r.HeadSHA, Title: r.DisplayTitle, URL: r.HTMLURL, Workflow: r.Path})
 		}
 		if len(out.Runs) < 100 || (f.Limit > 0 && len(kept) >= f.Limit) || len(kept) >= forge.MaxRuns {
 			break

@@ -217,7 +217,7 @@ func poll(ctx context.Context, c forge.Client, env Env, n int, o opts) int {
 	}
 	waited := 0
 	last := ""
-	var jobs jobTracker
+	jobs := jobTracker{draw: &o}
 	noJobs := false
 	for {
 		ws, conflicted, fromServer, err := watchState(ctx, c, n)

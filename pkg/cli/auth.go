@@ -37,7 +37,7 @@ const adviceSetup = "run vcs auth setup"
 func init() {
 	NounPurpose["auth"] = "Find or collect the token of each forge."
 	Examples["auth setup"] = "$ vcs auth setup\nUse the token from tea config for git.example.com? [Y/n] y\ngit.example.com\ttea\tready as maria\n\nDone. vcs has a token for git.example.com.\n  Used for:    every repository of git.example.com\n  Account:     maria\n  Kept in:     the system keyring\n  To undo:     vcs auth logout --host git.example.com"
-	Examples["auth status"] = "$ vcs auth status\ngit.example.com\tforgejo\ttea\tready as maria\nwrite access is not tested. The verbs need write:repository, write:issue, and write:package\ngit.example.com: the token is in the file /home/maria/.config/vcs/tokens/git.example.com\nSecret files of vcs. Each is readable text with no encryption, and only your user can read it:\n  /home/maria/.config/vcs/tokens/git.example.com"
+	Examples["auth status"] = "$ vcs auth status\ngit.example.com\tforgejo\ttea\tready as maria\nwrite access is not tested. The verbs need write:repository, write:issue, and write:package\ngit.example.com: the token is in the vault /home/maria/.config/vcs/secrets.vault (encrypted; its key is in the system keyring)\nvcs holds these secrets in the vault /home/maria/.config/vcs/secrets.vault (encrypted; its key is in the system keyring):\n  token of git.example.com"
 	Examples["auth logout"] = "$ vcs auth logout --host git.example.com\nok"
 	hints := func(ok, fail, usage string) map[string]string {
 		return map[string]string{OutOK: ok, OutFail: fail, OutUsage: usage, OutUnavailable: "stop and ask the user. This host has no driver yet"}
@@ -46,10 +46,10 @@ func init() {
 		Verb{
 			Noun: "auth", Name: "setup",
 			Usage:   "vcs auth setup [--yes] [--new] [--host-wide] [--host <host>] [--repo <owner/name>]",
-			Summary: "Find a token for each forge of the repository, test it with read calls, and keep it. vcs keeps a token in the system keyring. When no keyring answers, such as on a Linux session with no Secret Service, vcs can keep it in a file in its config directory instead. That file has no encryption, and only your user can read it. Setup asks before it writes the file, and --yes accepts. When a keyring answers later, run setup again to move the token there. It looks in the environment, the vcs store, tea, fj, gh, and the git credential helpers. With no token that works, it goes through three steps: open the page for the smallest token, set what the token can do, and paste it at a hidden prompt. It keeps that token for this repository only. When a token reaches more than the repository, it says how to narrow it. It never prints a token.",
+			Summary: "Find a token for each forge of the repository, test it with read calls, and keep it. vcs keeps each token and web session in one encrypted file, secrets.vault, in its config directory. No password opens it. The system keyring holds its key. A Linux session with no Secret Service has no keyring. Then the key goes to a file under ~/.local/share/vcs/keys. Any program of your user can then read the secrets. Setup asks before it stores a token that way, and --yes accepts. When a keyring answers later, run setup again to move the key there. It looks in the environment, the vcs store, tea, fj, gh, and the git credential helpers. With no token that works, it goes through three steps: open the page for the smallest token, set what the token can do, and paste it at a hidden prompt. It keeps that token for this repository only. When a token reaches more than the repository, it says how to narrow it. It never prints a token.",
 			Output:  "One row for each forge: the host, the source, and the result. The other lines go to standard error.",
 			Flags: []Flag{
-				{"--yes", "Take the first token that works, and ask nothing about it. With no keyring, write the token file."},
+				{"--yes", "Take the first token that works, and ask nothing about it. With no keyring, keep the key of the vault in a file."},
 				{"--new", "Skip the found tokens, and paste a new one."},
 				{"--host-wide", "Keep a pasted token for every repository of the host, not for this repository only."},
 			},
@@ -59,15 +59,15 @@ func init() {
 		Verb{
 			Noun: "auth", Name: "status",
 			Usage:   "vcs auth status [--host <host>] [--repo <owner/name>]",
-			Summary: "Show which source gives the token of this repository on each forge, and test it with read calls. It says whether the keyring or a file holds a stored token, and it lists each secret file of vcs: token files and web session files. It never prints a token.",
-			Output:  "One row for each forge: the host, the kind, the source, and the result. The places of stored tokens and the secret files go to standard error.",
+			Summary: "Show which source gives the token of this repository on each forge, and test it with read calls. It says whether the vault or the keyring holds a stored token, where the key of the vault is, and which tokens and web sessions vcs holds. An old secret file moves into the vault on this first use. It never prints a token.",
+			Output:  "One row for each forge: the host, the kind, the source, and the result. The places of stored tokens and the names of the stored secrets go to standard error.",
 			Exits:   []string{"0 each forge has a token that works", "1 a forge has no token that works, or a call failed", "64 usage error", "69 no forge here has a driver"},
 			Hints:   hints("", "stop and ask the user to run vcs auth setup", "run vcs auth status"),
 		},
 		Verb{
 			Noun: "auth", Name: "logout",
 			Usage:   "vcs auth logout [--host <host>]",
-			Summary: "Delete the tokens that vcs stored for one host and for this repository. A token in another program stays there.",
+			Summary: "Delete the tokens that vcs stored for one host and for this repository. They leave the vault and the keyring. A token in another program stays there. A web session stays too, until vcs session logout ends it.",
 			Output:  "`ok`.",
 			Exits:   []string{"0 forgotten", "1 there is no host, or a file cannot change", "64 usage error"},
 			Hints:   hints("", "pass --host with the host to forget", "run vcs auth logout --host <host>"),
@@ -142,7 +142,7 @@ func authVerb(ctx context.Context, v Verb, o opts, env Env) int {
 		return ExitUnavailable
 	}
 	if v.Name == "status" {
-		defer listSecretFiles(env)
+		defer listSecrets(env)
 	}
 	forges := authForges(ctx, o, env)
 	if len(forges) == 0 {
@@ -478,7 +478,7 @@ func offerSession(ctx context.Context, f authForge, env Env) {
 	if f.kind == forge.KindGitHub || !env.IsTerminal || env.ReadPassword == nil {
 		return
 	}
-	if _, _, err := session.Load(env.ConfigDir, f.host); err == nil {
+	if _, _, err := session.Load(env.vault(), f.host); err == nil {
 		return
 	}
 	if !confirm(env, "Sign in to the web side of "+f.host+" too? ci rerun and board writes need it", false) {

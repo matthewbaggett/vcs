@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 
 	"git.grey.ooo/packages/vcs/pkg/session"
+	"git.grey.ooo/packages/vcs/pkg/vault"
 )
 
 // Exit codes of the binary, as docs/Commands lists them.
@@ -121,7 +122,7 @@ func Steps() []Step {
 		{Title: "Session login, no password", Dir: "plain", Args: []string{"session", "login", "--host", host}, Exit: usage, Want: "VCS_PASSWORD"},
 		{Title: "Session import, no cookie", Dir: "plain", Args: []string{"session", "import", "--host", host}, Exit: usage, Want: "usage:"},
 		{Title: "Session logout", Dir: "plain", Setup: func(r *Rig) error {
-			return session.Save(r.Config, host, "i_like_gitea", "cookie-value")
+			return session.Save(&vault.Vault{Dir: r.Config, KeyDir: vault.DefaultKeyDir(func(string) string { return "" }, filepath.Join(filepath.Dir(r.Config), "home"))}, host, "i_like_gitea", "cookie-value")
 		}, Args: []string{"session", "logout", "--host", host}, Exit: ok, Want: "ok"},
 		{Title: "Session logout, none", Dir: "plain", Args: []string{"session", "logout", "--host", host}, Exit: ok, Want: "ok"},
 

@@ -1,482 +1,343 @@
 package cli
 
-// ci graph draws the jobs of one run as a tree on a time axis. Piped, it prints rows.
+// The job graph of a run, drawn for a person at a terminal.
 
 import (
 	"context"
-	"errors"
-	"fmt"
-	"maps"
-	"slices"
+	"path"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
-	"unicode"
 	"unicode/utf8"
+
+	"gopkg.in/yaml.v3"
 
 	"git.grey.ooo/packages/vcs/pkg/forge"
 )
 
+// graphJob is one node: a job, the nodes that it waits on, and its time.
+type graphJob struct {
+	forge.Job
+	Needs []int // indexes into the same slice
+	Took  time.Duration
+}
+
+// wantGraph says whether to draw. The flags win. Without one, only a person at a terminal
+// gets a graph, so that pipes, scripts, and agents keep the plain rows.
+func wantGraph(env Env, o opts) bool {
+	switch {
+	case o.flags["no-graph"] == "true":
+		return false
+	case o.flags["graph"] == "true":
+		return true
+	}
+	return env.IsTerminal && !env.IsAgent(o.caller)
+}
+
+type workflowJob struct {
+	Name  string    `yaml:"name"`
+	Needs yaml.Node `yaml:"needs"`
+}
+
+// linkJobs matches each job to its entry in the workflow file, and records what it waits on.
+// A matrix job is "name (values)", and a job of a reusable workflow is "caller / job".
+func linkJobs(jobs []forge.Job, workflow []byte) ([]graphJob, bool) {
+	out := make([]graphJob, len(jobs))
+	for i, j := range jobs {
+		out[i] = graphJob{Job: j}
+	}
+	var file struct {
+		Jobs map[string]workflowJob `yaml:"jobs"`
+	}
+	if yaml.Unmarshal(workflow, &file) != nil || len(file.Jobs) == 0 {
+		return out, false
+	}
+	names := map[string]string{} // shown name -> key
+	for key, w := range file.Jobs {
+		names[key] = key
+		if w.Name != "" {
+			names[w.Name] = key
+		}
+	}
+	nodes := map[string][]int{} // key -> job indexes
+	keys := make([]string, len(jobs))
+	for i, j := range jobs {
+		name := j.Name
+		key, ok := names[name]
+		if !ok {
+			name, _, _ = strings.Cut(name, " / ")
+			if key, ok = names[name]; !ok {
+				name, _, _ = strings.Cut(name, " (")
+				key, ok = names[name]
+			}
+		}
+		if ok {
+			keys[i] = key
+			nodes[key] = append(nodes[key], i)
+		}
+	}
+	for i, key := range keys {
+		if key == "" {
+			continue
+		}
+		needs := file.Jobs[key].Needs
+		var list []string
+		var one string
+		if needs.Decode(&list) != nil && needs.Decode(&one) == nil {
+			list = []string{one}
+		}
+		for _, n := range list {
+			out[i].Needs = append(out[i].Needs, nodes[n]...)
+		}
+	}
+	return out, true
+}
+
+// order puts each job after the jobs that it waits on. Jobs of one depth keep their order.
+func order(jobs []graphJob) []int {
+	depth := make([]int, len(jobs))
+	// A pass for each job settles the longest chain. A loop in a bad file stops at the bound.
+	for range jobs {
+		for i, j := range jobs {
+			for _, n := range j.Needs {
+				depth[i] = max(depth[i], min(depth[n]+1, len(jobs)))
+			}
+		}
+	}
+	out := make([]int, len(jobs))
+	for i := range out {
+		out[i] = i
+	}
+	sort.SliceStable(out, func(a, b int) bool { return depth[out[a]] < depth[out[b]] })
+	return out
+}
+
+// The bits of a connector cell, and the box character for each set of bits.
 const (
-	drawWidth = 100 // the width of a drawing that has no terminal
-	minBar    = 16
-	maxBar    = 60
+	up = 1 << iota
+	down
+	left
+	right
 )
 
-// ciGraph prints the graph of one run, or of the newest run of each workflow of a branch.
-func ciGraph(ctx context.Context, c forge.Client, env Env, o opts, runIndex int64) int {
-	grapher, ok := c.(forge.RunGrapher)
-	if !ok {
-		return cannotDraw(env)
-	}
-	var ids []int64
-	if runIndex != 0 {
-		id, err := resolveRun(ctx, c, runIndex)
-		if err != nil {
-			return fail(env, err)
-		}
-		ids = []int64{id}
-	} else {
-		var code int
-		if ids, code = branchRuns(ctx, c, env, o.flags["branch"]); code != ExitOK {
-			return code
-		}
-	}
-	width := 0
-	if env.TermWidth != nil {
-		width = env.TermWidth()
-	}
-	drawing := width > 0 || o.flags["draw"] == "true"
-	colour := width > 0 && env.Getenv("NO_COLOR") == "" && env.Getenv("TERM") != "dumb"
-	if width == 0 {
-		width = drawWidth
-	}
-	now := time.Now
-	if env.Now != nil {
-		now = env.Now
-	}
-	for i, id := range ids {
-		g, err := grapher.CIRunGraph(ctx, id)
-		if errors.Is(err, forge.ErrUnsupported) {
-			return cannotDraw(env)
-		}
-		if err != nil {
-			return fail(env, err)
-		}
-		if !drawing {
-			graphRows(env, g)
-		} else {
-			if i > 0 {
-				fprintln(env.Stdout)
+var box = [16]rune{' ', '╵', '╷', '│', '╴', '┘', '┐', '┤', '╶', '└', '┌', '├', '─', '┴', '┬', '┼'}
+
+// lane is one vertical line: the job that it comes from, and the jobs still to reach.
+type lane struct{ waiting map[int]bool }
+
+// drawGraph returns the lines of the graph. Each job has one line. A line runs from each job
+// down to every job that waits on it.
+func drawGraph(jobs []graphJob, colour bool, width int) []string {
+	seq := order(jobs)
+	placed := map[int]bool{}
+	children := map[int]map[int]bool{}
+	for i, j := range jobs {
+		for _, n := range j.Needs {
+			if children[n] == nil {
+				children[n] = map[int]bool{}
 			}
-			fprint(env.Stdout, drawGraph(g, width, colour, now()))
-		}
-		for _, n := range g.Notes {
-			fprintf(env.Stderr, "vcs: %s\n", clean(n))
+			children[n][i] = true
 		}
 	}
-	return ExitOK
-}
-
-func cannotDraw(env Env) int {
-	fprintln(env.Stderr, "vcs: this forge cannot draw the jobs of a run")
-	return ExitUnavailable
-}
-
-// branchRuns finds the newest run of each workflow on the head of a branch. No name means the
-// branch that the checkout holds, and #<n> means the head of a pull request.
-func branchRuns(ctx context.Context, c forge.Client, env Env, branch string) ([]int64, int) {
-	if branch == "" {
-		branch = "HEAD"
-		if env.Exec != nil {
-			if out, code := gitOut(ctx, env, "rev-parse", "--abbrev-ref", "HEAD"); code == 0 {
-				branch = strings.TrimSpace(out)
-			}
-		}
-	}
-	var sha string
-	if number, ok := strings.CutPrefix(branch, "#"); ok {
-		n, err := strconv.Atoi(number)
-		if err != nil || n < 1 {
-			fprintf(env.Stderr, "vcs: %q is not a pull request number\n", branch)
-			return nil, ExitUsage
-		}
-		pr, err := c.PRStatus(ctx, n)
-		if err != nil {
-			return nil, fail(env, err)
-		}
-		sha = pr.HeadSHA
-	} else if sha, ok = commitOf(ctx, env, branch); !ok {
-		fprintf(env.Stderr, "vcs: no commit for %q. Give a branch, #<n>, or a run id\n", branch)
-		return nil, ExitFail
-	}
-	runs, err := c.CIRuns(ctx, forge.RunFilter{SHA: sha})
-	if err != nil {
-		return nil, fail(env, err)
-	}
-	newest := map[string]int64{}
-	for _, r := range runs {
-		newest[r.Workflow] = max(newest[r.Workflow], r.ID)
-	}
-	if len(newest) == 0 {
-		fprintf(env.Stderr, "vcs: no run for %s at %.7s\n", clean(branch), sha)
-		return nil, ExitFail
-	}
-	var ids []int64
-	for _, workflow := range slices.Sorted(maps.Keys(newest)) {
-		ids = append(ids, newest[workflow])
-	}
-	return ids, ExitOK
-}
-
-// graphRows prints one row for each job, for a script.
-func graphRows(env Env, g forge.RunGraph) {
-	start, _ := graphSpan(g, time.Time{})
-	for _, j := range g.Jobs {
-		from, long := "", ""
-		if !j.Started.IsZero() {
-			from = seconds(j.Started.Sub(start))
-			if !j.Stopped.IsZero() {
-				long = seconds(j.Stopped.Sub(j.Started))
-			}
-		}
-		needs := make([]string, len(j.Needs))
-		for i, n := range j.Needs {
-			needs[i] = strconv.FormatInt(n, 10)
-		}
-		row(env, strconv.FormatInt(j.ID, 10), j.Name, j.Status, from, long, strings.Join(needs, ","), strconv.FormatInt(g.ID, 10))
-	}
-}
-
-func seconds(d time.Duration) string { return strconv.FormatInt(int64(max(d, 0)/time.Second), 10) }
-
-// graphSpan is the time from the first start to the last end. A job that runs ends now.
-func graphSpan(g forge.RunGraph, now time.Time) (start, end time.Time) {
-	start, end = g.Started, g.Stopped
-	for _, j := range g.Jobs {
-		if j.Started.IsZero() {
-			continue
-		}
-		if start.IsZero() || j.Started.Before(start) {
-			start = j.Started
-		}
-		if j.Stopped.After(end) {
-			end = j.Stopped
-		}
-	}
-	if !finished(g.Status) && !start.IsZero() && now.After(end) {
-		end = now
-	}
-	return start, end
-}
-
-// node is one drawn job.
-type node struct {
-	job      forge.GraphJob
-	from, to time.Duration // from the start of the run
-	timed    bool
-	parent   *node
-	children []*node
-	longest  bool
-}
-
-// drawGraph renders a run as a tree. Each job is under the job that it waited for last.
-func drawGraph(g forge.RunGraph, width int, colour bool, now time.Time) string {
-	start, end := graphSpan(g, now)
-	span := max(end.Sub(start), time.Second)
-	paint := func(code, s string) string {
-		if !colour || code == "" || s == "" {
-			return s
-		}
-		return "\x1b[" + code + "m" + s + "\x1b[0m"
-	}
-
-	nodes := map[int64]*node{}
-	var order []*node
-	var skipped, failed []string
-	for _, j := range g.Jobs {
-		if j.Status == "skipped" {
-			skipped = append(skipped, clean(j.Name))
-			continue
-		}
-		if j.Wrapper {
-			continue
-		}
-		n := &node{job: j}
-		if !j.Started.IsZero() {
-			stop := j.Stopped
-			if stop.IsZero() {
-				stop = end
-			}
-			n.timed, n.from, n.to = true, max(j.Started.Sub(start), 0), max(stop.Sub(start), 0)
-		}
-		nodes[j.ID] = n
-		order = append(order, n)
-		if red(j.Status) {
-			failed = append(failed, fmt.Sprintf("%s %s: vcs ci log %d --tail 80", paint("31", "✖"), clean(j.Name), j.ID))
-		}
-	}
-	var roots []*node
-	for _, n := range order {
-		for _, id := range n.job.Needs {
-			p := nodes[id]
-			// The job that ended last is the one that held this job back.
-			if p != nil && !descends(p, n) && (n.parent == nil || p.to >= n.parent.to) {
-				n.parent = p
-			}
-		}
-		if n.parent == nil {
-			roots = append(roots, n)
-		}
-	}
-	for _, n := range order {
-		if n.parent != nil {
-			n.parent.children = append(n.parent.children, n)
-		}
-	}
-	var last *node
-	for _, n := range order {
-		if n.timed && (last == nil || n.to > last.to) {
-			last = n
-		}
-	}
-	for ; last != nil; last = last.parent {
-		last.longest = true
-	}
-
+	var lanes []*lane
 	type line struct {
-		tree string
-		n    *node
+		graph []rune
+		col   int // the column of the node, or none for a connector line
+		job   int
 	}
 	var lines []line
-	byStart := func(a, b *node) int {
-		if a.timed != b.timed {
-			if a.timed {
-				return -1
-			}
-			return 1
-		}
-		if a.from != b.from {
-			return int(a.from - b.from)
-		}
-		return int(a.job.ID - b.job.ID)
-	}
-	var walk func(n *node, lead, branch, below string)
-	walk = func(n *node, lead, branch, below string) {
-		lines = append(lines, line{lead + branch, n})
-		slices.SortFunc(n.children, byStart)
-		for i, k := range n.children {
-			if i == len(n.children)-1 {
-				walk(k, lead+below, "└─", "  ")
-			} else {
-				walk(k, lead+below, "├─", "│ ")
+	for _, i := range seq {
+		var feeding []int
+		before := make([]bool, len(lanes))
+		for c, l := range lanes {
+			before[c] = l != nil
+			if l != nil && l.waiting[i] {
+				feeding = append(feeding, c)
+				delete(l.waiting, i)
+				if len(l.waiting) == 0 {
+					lanes[c] = nil
+				}
 			}
 		}
+		col := 0
+		for col < len(lanes) && lanes[col] != nil {
+			col++
+		}
+		if col == len(lanes) {
+			lanes = append(lanes, nil)
+		}
+		if len(feeding) > 0 {
+			lo, hi := col, col
+			for _, c := range feeding {
+				lo, hi = min(lo, c), max(hi, c)
+			}
+			row := make([]rune, 0, 2*len(lanes))
+			for c := range lanes {
+				bits := 0
+				if c < len(before) && before[c] {
+					bits |= up
+				}
+				if lanes[c] != nil || c == col {
+					bits |= down
+				}
+				if c > lo && c <= hi {
+					bits |= left
+				}
+				if c >= lo && c < hi {
+					bits |= right
+				}
+				fill := ' '
+				if bits&right != 0 {
+					fill = '─'
+				}
+				row = append(row, box[bits], fill)
+			}
+			lines = append(lines, line{graph: row, col: -1})
+		}
+		row := make([]rune, 0, 2*len(lanes))
+		for c := range lanes {
+			r := ' '
+			switch {
+			case c == col:
+				r = '●'
+			case lanes[c] != nil:
+				r = '│'
+			}
+			row = append(row, r, ' ')
+		}
+		lines = append(lines, line{graph: row, col: col, job: i})
+		placed[i] = true
+		waiting := map[int]bool{}
+		for child := range children[i] {
+			if !placed[child] {
+				waiting[child] = true
+			}
+		}
+		if len(waiting) > 0 {
+			lanes[col] = &lane{waiting}
+		}
 	}
-	slices.SortFunc(roots, byStart)
-	for _, r := range roots {
-		walk(r, "", "", "")
-	}
-
-	label := len("JOB")
+	graphWidth := 0
 	for _, l := range lines {
-		label = max(label, utf8.RuneCountInString(l.tree)+2+utf8.RuneCountInString(clean(l.n.job.Name)))
-	}
-	// A narrow terminal cuts long names, and keeps room for the bars.
-	const timeCol = 7
-	label = min(label, max(width-timeCol-4-minBar, 20))
-	bar := min(max(width-label-timeCol-4, minBar), maxBar)
-	col := func(d time.Duration) int { return int(int64(d) * int64(bar) / int64(span)) }
-
-	var b strings.Builder
-	ref := g.Ref
-	if fullSHA.MatchString(ref) {
-		ref = ref[:7]
-	}
-	head := []string{g.Workflow, "run " + strconv.FormatInt(g.ID, 10), ref, g.Title}
-	fprintln(&b, cut(clean(strings.Join(head, "  ")), width))
-	jobs := "jobs"
-	if len(order) == 1 {
-		jobs = "job"
-	}
-	fprintf(&b, "%s %s  wall %s  %d %s, %d skipped\n\n", paint(tone(g.Status), glyph(g.Status)), clean(g.Status), short(end.Sub(start)), len(order), jobs, len(skipped))
-	fprintf(&b, "%s  %*s  %s\n", pad("JOB", label), timeCol, "TIME", axis(span, bar))
-	for _, l := range lines {
-		n := l.n
-		name := cut(l.tree+glyph(n.job.Status)+" "+clean(n.job.Name), label)
-		shown := strings.Replace(pad(name, label), glyph(n.job.Status), paint(tone(n.job.Status), glyph(n.job.Status)), 1)
-		took, graph := "-", ""
-		if n.timed {
-			took = short(n.to - n.from)
-			a := min(col(n.from), bar-1)
-			z := min(max(col(n.to), a+1), bar)
-			q := a
-			if n.parent != nil && n.parent.timed {
-				q = min(col(n.parent.to), a)
-			}
-			mark := "▒"
-			if n.longest {
-				mark = "█"
-			}
-			graph = strings.Repeat(" ", q) + paint("2", strings.Repeat("·", a-q)) + paint(tone(n.job.Status), strings.Repeat(mark, z-a))
-		}
-		fprintln(&b, strings.TrimRight(fmt.Sprintf("%s  %*s  %s", shown, timeCol, took, graph), " "))
-	}
-	fprintln(&b)
-	if len(skipped) > 0 {
-		fprintln(&b, wrap("⊘ skipped:", group(skipped), width))
-	}
-	for _, r := range failed {
-		fprintln(&b, r)
-	}
-	fprintln(&b, "█ longest chain   ▒ other jobs   · waiting")
-	return b.String()
-}
-
-// descends reports that n is p or an ancestor of p, so that p cannot be the parent of n.
-func descends(p, n *node) bool {
-	for ; p != nil; p = p.parent {
-		if p == n {
-			return true
-		}
-	}
-	return false
-}
-
-// group folds three or more names that start with the same two words into one entry.
-func group(names []string) []string {
-	stem := func(s string) string {
-		f := strings.Fields(s)
-		return strings.Join(f[:min(len(f), 2)], " ")
-	}
-	sets := map[string][]string{}
-	for _, n := range names {
-		sets[stem(n)] = append(sets[stem(n)], n)
+		graphWidth = max(graphWidth, utf8.RuneCountInString(strings.TrimRight(string(l.graph), " ")))
 	}
 	var out []string
-	for _, n := range names {
-		set := sets[stem(n)]
-		switch {
-		case len(set) < 3:
-			out = append(out, n)
-		case set[0] == n:
-			head, tail := []rune(n), []rune(n)
-			for _, other := range set[1:] {
-				o := []rune(other)
-				i := 0
-				for i < len(head) && i < len(o) && head[i] == o[i] {
-					i++
-				}
-				head = head[:i]
-				k := 0
-				for k < len(tail) && k < len(o) && tail[len(tail)-1-k] == o[len(o)-1-k] {
-					k++
-				}
-				tail = tail[len(tail)-k:]
-			}
-			out = append(out, fmt.Sprintf("%d × '%s…%s'", len(set), string(head), string(tail)))
+	for _, l := range lines {
+		if l.col < 0 {
+			out = append(out, strings.TrimRight(string(l.graph), " "))
+			continue
 		}
+		j := jobs[l.job]
+		mark, code := statusMark(j.Status)
+		graph := []rune(strings.TrimRight(string(l.graph), " "))
+		pad := strings.Repeat(" ", max(graphWidth-len(graph), 0))
+		tail := "  " + j.Status
+		if j.Took > 0 {
+			tail += "  " + j.Took.Round(time.Second).String()
+		}
+		if red(j.Status) && !j.NoLog {
+			tail += "  (vcs ci log " + strconv.FormatInt(j.ID, 10) + ")"
+		}
+		room := width - graphWidth - 3 - utf8.RuneCountInString(tail)
+		name := []rune(field(j.Name))
+		if width > 0 && len(name) > max(room, 8) {
+			name = append(name[:max(room, 8)-1], '…')
+		}
+		// The node shows the state, so a run with no colour still reads.
+		node := string(graph[:2*l.col]) + paint(colour, code, mark) + string(graph[2*l.col+1:])
+		out = append(out, node+pad+" "+string(name)+paint(colour, code, tail))
 	}
 	return out
 }
 
-// wrap lists items after a lead, and starts a new indented line before one passes the width.
-func wrap(lead string, items []string, width int) string {
-	lines, line := []string{}, lead
-	for i, item := range items {
-		if i < len(items)-1 {
-			item += ","
-		}
-		if line != lead && utf8.RuneCountInString(line)+1+utf8.RuneCountInString(item) > width {
-			lines, line = append(lines, line), " "
-		}
-		line += " " + item
-	}
-	return strings.Join(append(lines, line), "\n")
-}
-
-// axis labels the time columns with about four round steps.
-func axis(span time.Duration, bar int) string {
-	steps := []time.Duration{time.Second, 5 * time.Second, 10 * time.Second, 30 * time.Second, time.Minute, 2 * time.Minute, 4 * time.Minute, 5 * time.Minute, 10 * time.Minute, 15 * time.Minute, 30 * time.Minute, time.Hour, 2 * time.Hour, 6 * time.Hour, 24 * time.Hour}
-	step := steps[len(steps)-1]
-	for _, s := range steps {
-		if span/s <= 4 {
-			step = s
-			break
-		}
-	}
-	line := []rune(strings.Repeat(" ", bar+8))
-	for at := time.Duration(0); at <= span; at += step {
-		text := "0"
-		switch {
-		case at == 0:
-		case at%time.Hour == 0:
-			text = fmt.Sprintf("%dh", at/time.Hour)
-		case at%time.Minute == 0:
-			text = fmt.Sprintf("%dm", at/time.Minute)
-		default:
-			text = short(at)
-		}
-		c := int(int64(at) * int64(bar) / int64(span))
-		copy(line[c:], []rune(text))
-	}
-	return strings.TrimRight(string(line), " ")
-}
-
-// short writes a duration as 9s, 3m12s, or 1h04m.
-func short(d time.Duration) string {
-	s := int(d.Round(time.Second) / time.Second)
-	switch {
-	case s >= 3600:
-		return fmt.Sprintf("%dh%02dm", s/3600, s%3600/60)
-	case s >= 60:
-		return fmt.Sprintf("%dm%02ds", s/60, s%60)
-	}
-	return fmt.Sprintf("%ds", max(s, 0))
-}
-
-func glyph(status string) string {
+// statusMark gives the node sign and the colour code of a state.
+func statusMark(status string) (string, string) {
 	switch status {
-	case "success":
-		return "✔"
-	case "failure", "error":
-		return "✖"
-	case "running":
-		return "●"
+	case "success", "neutral":
+		return "✓", "32"
+	case "failure", "error", "action_required":
+		return "✗", "31"
+	case "running", "in_progress":
+		return "●", "33"
 	case "cancelled", "skipped":
-		return "⊘"
+		return "⊘", "90"
 	}
-	return "○"
+	return "○", "90"
 }
 
-// tone is the terminal colour of a state.
-func tone(status string) string {
-	switch status {
-	case "success":
-		return "32"
-	case "failure", "error":
-		return "31"
-	case "running":
-		return "33"
-	}
-	return "2"
-}
-
-// clean drops control characters, so that a job name cannot drive the terminal.
-func clean(s string) string {
-	return strings.Map(func(r rune) rune {
-		if unicode.IsControl(r) || unicode.Is(unicode.Cf, r) {
-			return -1
-		}
-		return r
-	}, s)
-}
-
-func cut(s string, n int) string {
-	if utf8.RuneCountInString(s) <= n {
+func paint(colour bool, code, s string) string {
+	if !colour {
 		return s
 	}
-	return string([]rune(s)[:max(n-1, 0)]) + "…"
+	return "\x1b[" + code + "m" + s + "\x1b[0m"
 }
 
-func pad(s string, n int) string { return s + strings.Repeat(" ", max(n-utf8.RuneCountInString(s), 0)) }
+// runRead is all that a drawing of one run needs.
+type runRead struct {
+	detail forge.RunDetail
+	nodes  []graphJob
+	linked bool // the workflow file gave the needs
+	times  map[int64]forge.JobTime
+	failed error // why the run or its times were not read
+}
+
+// readRun reads the names, the needs, and the times of the jobs of one run. It is the one reader
+// of ci jobs and ci graph.
+func readRun(ctx context.Context, c forge.Client, runID int64, jobs []forge.Job, now time.Time) runRead {
+	r := runRead{}
+	r.nodes, r.linked = linkJobs(jobs, nil)
+	d, ok := c.(forge.RunDescriber)
+	if !ok {
+		return r
+	}
+	info, err := d.RunDetail(ctx, runID)
+	if err != nil {
+		r.failed = err
+	} else {
+		r.detail = info
+		if wf, ok := c.(forge.WorkflowRunner); ok && info.Workflow != "" {
+			if text, err := wf.WorkflowFile(ctx, path.Base(info.Workflow), info.SHA); err == nil {
+				r.nodes, r.linked = linkJobs(jobs, text)
+			}
+		}
+	}
+	times, err := d.JobTimes(ctx, runID)
+	if err != nil {
+		r.failed = err
+		return r
+	}
+	r.times = times
+	for i := range r.nodes {
+		if t, ok := times[r.nodes[i].ID]; ok {
+			r.nodes[i].Took = t.Took(now)
+		}
+	}
+	return r
+}
+
+// printGraph reads one run and draws it. With no workflow file the graph has no lines, and
+// standard error says so. With no task list it has no times.
+func printGraph(ctx context.Context, c forge.Client, env Env, runID int64, jobs []forge.Job) {
+	r := readRun(ctx, c, runID, jobs, time.Now())
+	if !r.linked {
+		fprintf(env.Stderr, "vcs: cannot read the workflow file of run %d, so the graph has no lines\n", runID)
+	}
+	colour := env.IsTerminal && env.Getenv("NO_COLOR") == "" && env.Getenv("TERM") != "dumb"
+	for _, l := range drawGraph(r.nodes, colour, termWidth(env)) {
+		fprintln(env.Stdout, l)
+	}
+}
+
+// termWidth is COLUMNS, else the width of the terminal, else 80.
+func termWidth(env Env) int {
+	if n, err := strconv.Atoi(env.Getenv("COLUMNS")); err == nil && n > 0 {
+		return n
+	}
+	if env.Width != nil {
+		if n := env.Width(); n > 0 {
+			return n
+		}
+	}
+	return 80
+}

@@ -158,10 +158,11 @@ func main() {
 		Stderr:     os.Stderr,
 		Stdin:      os.Stdin,
 		ConfigDir:  configDir(),
+		Vault:      authSystem().Vault(),
 		Version:    buildVersion(),
 		Getenv:     os.Getenv,
 		IsTerminal: isTTY(os.Stdin) && isTTY(os.Stdout),
-		TermWidth: func() int {
+		Width: func() int {
 			w, _, err := term.GetSize(int(os.Stdout.Fd()))
 			if err != nil {
 				return 0
@@ -239,6 +240,10 @@ func client(warn io.Writer) func(host, repo string) (forge.Client, error) {
 			_, _ = fmt.Fprintf(warn, "vcs: %v\n", err)
 			return nil, forge.ErrUnsupported
 		}
+		// A vault that does not open gives no token and no session. Say why.
+		if _, err := authSystem().Vault().Names(); err != nil {
+			_, _ = fmt.Fprintf(warn, "vcs: %v\n", err)
+		}
 		// Forgejo and Gitea share one driver. GitHub has its own. GitHub Enterprise has none yet.
 		switch kind {
 		case forge.KindGitHub:
@@ -252,7 +257,7 @@ func client(warn io.Writer) func(host, repo string) (forge.Client, error) {
 			cfg.Login, cfg.Password = forge.NetrcLogin(host)
 		}
 		// A missing session is not an error here. A verb that needs one says so.
-		cfg.CookieName, cfg.Cookie, _ = session.Load(configDir(), host)
+		cfg.CookieName, cfg.Cookie, _ = session.Load(authSystem().Vault(), host)
 		return forgejo.New(cfg), nil
 	}
 }

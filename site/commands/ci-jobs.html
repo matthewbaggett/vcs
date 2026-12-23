@@ -14,10 +14,10 @@
 <p>List the jobs of one CI run.</p>
 <p>The command tree generates this page, so change the tree and not the page.</p>
 <h2 id="usage">Usage</h2>
-<pre><code class="language-text">vcs ci jobs &lt;run-id|run-address&gt;
+<pre><code class="language-text">vcs ci jobs &lt;run-id|run-address&gt; [--graph|--no-graph]
 </code></pre>
 <h2 id="output">Output</h2>
-<p>One row for each job, tab-separated: job-id, name, status, attempt, note. The note is <code>no-log</code> on a wrapper job. When the run made artifacts, one row follows for each artifact: <code>artifact</code>, artifact-id, name, uncompressed size in bytes, note. The note is <code>expired</code> for an artifact that the server removed. The server ties an artifact to the run, not to a job, so these rows come after all the job rows.</p>
+<p>At a terminal a person gets the job graph in place of the job rows. It shows the state and time of each job. A line runs to each job that waits on it. Pipes and agents get rows. One row for each job, tab-separated: job-id, name, status, attempt, note. The note is <code>no-log</code> on a wrapper job. When the run made artifacts, one row follows for each artifact: <code>artifact</code>, artifact-id, name, uncompressed size in bytes, note. The note is <code>expired</code> for an artifact that the server removed. The server ties an artifact to the run, not to a job, so these rows come after all the job rows.</p>
 <h2 id="example">Example</h2>
 <p>The output below is an example with made-up data, not a real run.</p>
 <pre><code class="language-text">$ vcs ci jobs 331
@@ -25,6 +25,25 @@
 903	publish	skipped	1	no-log
 artifact	77	coverage	20480	
 </code></pre>
+<h2 id="flags">Flags</h2>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--graph</code></td>
+<td>Draw the job graph, even when the output is not a terminal.</td>
+</tr>
+<tr>
+<td><code>--no-graph</code></td>
+<td>Keep the plain rows, with no graph.</td>
+</tr>
+</tbody>
+</table>
 <h2 id="exit-codes">Exit codes</h2>
 <ul>
 <li>0 printed the rows</li>

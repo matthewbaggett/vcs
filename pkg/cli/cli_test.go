@@ -209,7 +209,7 @@ func TestCIRunsAndJobs(t *testing.T) {
 	if _, out, _ := run(t, c, nil, true, "ci", "runs"); out != "9\t4\tfailure\t#3\ts\tt\thttps://git.example/o/r/actions/runs/4\n" {
 		t.Errorf("runs: %q", out)
 	}
-	if _, out, _ := run(t, c, nil, true, "ci", "jobs", "9"); out != "7\tw\tsuccess\t1\tno-log\n" {
+	if _, out, _ := run(t, c, nil, false, "ci", "jobs", "9"); out != "7\tw\tsuccess\t1\tno-log\n" {
 		t.Errorf("jobs: %q", out)
 	}
 	// A run address holds the index. The command finds the id.
@@ -344,7 +344,7 @@ func TestSessionVerbs(t *testing.T) {
 	if code, out := do("", nil, "session", "status"); code != ExitNoSession {
 		t.Errorf("status before: %d %q", code, out)
 	}
-	if code, out := do("", map[string]string{"VCS_PASSWORD": "pw"}, "session", "login", "--user", "me"); code != 0 || !strings.HasPrefix(out, "ok\n") || !strings.Contains(out, "session.git.example.json") || !strings.Contains(out, "no encryption") {
+	if code, out := do("", map[string]string{"VCS_PASSWORD": "pw"}, "session", "login", "--user", "me"); code != 0 || !strings.HasPrefix(out, "ok\n") || !strings.Contains(out, "secrets.vault") || !strings.Contains(out, "any program of your user can read it") {
 		t.Errorf("login: %d %q", code, out)
 	}
 	if code, _ := do("", nil, "session", "status"); code != 0 {
@@ -357,7 +357,7 @@ func TestSessionVerbs(t *testing.T) {
 	if code, _ := do("bad\n", nil, "session", "import"); code != ExitFail {
 		t.Errorf("import bad: %d", code)
 	}
-	if code, out := do(" good \n", nil, "session", "import"); code != 0 || !strings.Contains(out, "session.git.example.json") {
+	if code, out := do(" good \n", nil, "session", "import"); code != 0 || !strings.Contains(out, "secrets.vault") {
 		t.Errorf("import good: %d", code)
 	}
 	if code, _ := do("i_like_gitea=good\n", nil, "session", "import"); code != 0 {
@@ -448,7 +448,7 @@ func TestCIArtifactsRows(t *testing.T) {
 }
 
 func TestCIJobsShowsArtifactRows(t *testing.T) {
-	code, out, _ := run(t, artFake(), nil, true, "ci", "jobs", "9")
+	code, out, _ := run(t, artFake(), nil, false, "ci", "jobs", "9")
 	want := "7\tw\tsuccess\t1\t\nartifact\t31\tcoverage\t2048\t\nartifact\t30\told\t9\texpired\n"
 	if code != 0 || out != want {
 		t.Errorf("jobs: %d %q", code, out)
@@ -456,7 +456,7 @@ func TestCIJobsShowsArtifactRows(t *testing.T) {
 	// A host with no artifact route still lists the jobs.
 	c := artFake()
 	c.arts = nil
-	if code, out, _ := run(t, c, nil, true, "ci", "jobs", "9"); code != 0 || out != "7\tw\tsuccess\t1\t\n" {
+	if code, out, _ := run(t, c, nil, false, "ci", "jobs", "9"); code != 0 || out != "7\tw\tsuccess\t1\t\n" {
 		t.Errorf("no artifacts: %d %q", code, out)
 	}
 }

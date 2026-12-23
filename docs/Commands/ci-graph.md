@@ -12,7 +12,7 @@ vcs ci graph [<run-id|run-address> | --branch <name|#n>] [--draw]
 
 ## Output
 
-On a terminal, a drawing: state, name, time, and a bar for each job. NO_COLOR turns the colour off. A pipe gets one tab-separated row for each job, with no header: job-id, name, status, start, duration, needs, run-id. The start counts seconds from the start of the run. Needs holds job ids with commas. An unknown start or duration is empty.
+At a terminal a person gets a drawing: state, name, time, and a bar for each job. NO_COLOR turns the colour off. Pipes and agents get one tab-separated row for each job, with no header: job-id, name, status, start, duration, needs, run-id. The start counts seconds from the start of the run. Needs holds job ids with commas. An unknown start or duration is empty.
 
 ## Example
 
@@ -21,15 +21,15 @@ The output below is an example with made-up data, not a real run.
 ```text
 $ vcs ci graph 331 --draw
 ci.yml  run 331  #12  Add the retry
-✖ failure  wall 3m00s  3 jobs, 1 skipped
+✗ failure  wall 3m00s  3 jobs, 1 skipped
 
 JOB            TIME  0         1m        2m        3m
-✔ changes       30s  █████
-├─✔ lint        45s       ▒▒▒▒▒▒▒
-└─✖ test      2m30s       █████████████████████████
+✓ changes       30s  █████
+├─✓ lint        45s       ▒▒▒▒▒▒▒
+└─✗ test      2m30s       █████████████████████████
 
 ⊘ skipped: publish
-✖ test: vcs ci log 902 --tail 80
+✗ test: vcs ci log 902 --tail 80
 █ longest chain   ▒ other jobs   · waiting
 ```
 
@@ -38,7 +38,7 @@ JOB            TIME  0         1m        2m        3m
 | Flag | Meaning |
 |---|---|
 | `--branch <name|#n>` | Draw the head of this branch, or of pull request `#<n>`. For a branch it takes the commit that origin holds. Give no run id with it. |
-| `--draw` | Draw the graph when standard output is not a terminal, at 100 columns and with no colour. |
+| `--draw` | Draw the graph for a pipe or an agent, at COLUMNS or 100 columns and with no colour. |
 
 ## Exit codes
 

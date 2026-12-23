@@ -101,27 +101,67 @@ On Linux that is <code>~/.config/vcs</code>.</p>
 <tr>
 <th>What</th>
 <th>Where</th>
-<th>File mode</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>A token</td>
-<td>The system keyring. With no keyring, a file under <code>tokens/</code></td>
-<td>0600</td>
+<td>Each token and each web session</td>
+<td><code>secrets.vault</code>, with 256-bit encryption</td>
 </tr>
 <tr>
-<td>The web session of a host</td>
-<td><code>session.&lt;host&gt;.json</code></td>
-<td>0600</td>
+<td>The key of that file</td>
+<td>The system keyring. With no keyring, a file under <code>~/.local/share/vcs/keys/</code></td>
 </tr>
 <tr>
 <td>The hosts that setup stored</td>
 <td><code>auth.json</code>. It holds no token</td>
-<td>0600</td>
 </tr>
 </tbody>
 </table>
+<p><code>XDG_DATA_HOME</code> moves the key directory. On Windows it is under <code>LOCALAPPDATA</code>. Each file that
+<code>vcs</code> writes here has mode 0600.</p>
+<p>No password and no prompt opens the vault. The file names the place of its key, so a later
+release can add a password as another place.</p>
+<h3 id="what-the-encryption-protects">What the encryption protects</h3>
+<table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Key in the keyring</th>
+<th>Key in a file</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Someone reads a copy of the config directory, such as a synced or committed dotfile</td>
+<td>Protected</td>
+<td>Protected</td>
+</tr>
+<tr>
+<td>Someone reads a copy of your whole home directory</td>
+<td>As safe as your keyring</td>
+<td>Not protected. The copy holds the key</td>
+</tr>
+<tr>
+<td>A program that runs as your user</td>
+<td>Not protected. It can ask an open keyring</td>
+<td>Not protected. It can read both files</td>
+</tr>
+</tbody>
+</table>
+<p>A key in a file does not make the secrets safe from a program that you run. An agent session is
+such a program. The environment variables of a token are never in the vault.</p>
+<h3 id="when-you-lose-the-key">When you lose the key</h3>
+<p>A missing or wrong key stops each verb from reading the vault. <code>vcs</code> changes nothing, and says
+what is wrong. Restore the key, or delete <code>secrets.vault</code> and sign in again.</p>
+<p>A key in the keyring needs that keyring. A shell with no keyring service, such as some SSH
+logins, cannot open such a vault. Export the token there instead.</p>
+<h3 id="old-secret-files">Old secret files</h3>
+<p>An earlier <code>vcs</code> kept each token in <code>tokens/&lt;name&gt;</code> and each session in <code>session.&lt;host&gt;.json</code>,
+as readable text. The first verb that uses the vault moves them into it. <code>vcs</code> deletes an old file
+only after the vault reads back. A token that an earlier <code>vcs</code> kept in the keyring moves too, when
+the keyring can hold the key.</p>
+<p>An earlier <code>vcs</code> cannot read the vault. Update each copy of <code>vcs</code> on the machine together.</p>
 <h3 id="rotation">Rotation</h3>
 <ol>
 <li>Make a new token on the forge.</li>

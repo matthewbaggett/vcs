@@ -7,13 +7,13 @@ The command tree generates this page, so change the tree and not the page.
 ## Usage
 
 ```text
-vcs pr watch <n> [--interval <seconds>] [--timeout <seconds>] [--remote <name>]
+vcs pr watch <n> [--interval <seconds>] [--timeout <seconds>] [--remote <name>] [--graph|--no-graph]
        vcs pr watch <n> --status
 ```
 
 ## Output
 
-A line for each job that changes state: time, run, job name, and state. A red job adds the vcs ci log command. One line each time the state changes: time, number, head, ci, and merge. Then a RESULT line. A failed check or a conflict adds a list before the RESULT line. With --status: watching #<n> pid=<pid>, or not watching #<n>.
+A person at a terminal also gets the job graph of a run. It shows the state and time of each job. A line runs to each job that waits on it. Pipes and agents get no graph. A line for each job that changes state: time, run, job name, and state. A red job adds the vcs ci log command. One line each time the state changes: time, number, head, ci, and merge. Then a RESULT line. A failed check or a conflict adds a list before the RESULT line. With --status: watching #<n> pid=<pid>, or not watching #<n>.
 
 ## Example
 
@@ -30,6 +30,8 @@ RESULT: every check passed and the pull request merges cleanly
 
 | Flag | Meaning |
 |---|---|
+| `--graph` | Draw the job graph, even when the output is not a terminal. |
+| `--no-graph` | Keep the plain rows, with no graph. |
 | `--interval` | Seconds between two polls. The default is 30. |
 | `--timeout` | Seconds to wait before the command gives up. The default is 3600. |
 | `--remote` | The git remote that holds the pull request refs. The default is origin. |
