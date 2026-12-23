@@ -59,7 +59,7 @@ func readPointer(path string) (repoPointer, error) {
 // very host and repository.
 func (s *System) repoKey(ctx context.Context, host, repo string) (Found, bool) {
 	key := RepoKey(host, repo)
-	if repo == "" || !validKey(key) {
+	if !strings.Contains(repo, "/") || !validKey(key) {
 		return Found{}, false
 	}
 	root, _, err := s.repoDir(ctx)
@@ -95,7 +95,7 @@ func (s *System) PointRepo(ctx context.Context, host, repo string) error {
 			return os.Remove(path)
 		}
 	} else {
-		if !validKey(RepoKey(host, repo)) {
+		if !strings.Contains(repo, "/") || !validKey(RepoKey(host, repo)) {
 			return errors.New("vcs cannot store a token under this name")
 		}
 		if err := s.ignore(ctx, root, common); err != nil {

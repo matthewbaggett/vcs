@@ -157,6 +157,13 @@ func authVerb(ctx context.Context, v Verb, o opts, env Env) int {
 			return fail(env, err)
 		}
 		if repo != "" {
+			owner := auth.OwnerKey(host, repo)
+			if err := sys.Remember(owner, ""); err != nil {
+				return fail(env, err)
+			}
+			if err := sys.Delete(ctx, owner); err != nil {
+				return fail(env, err)
+			}
 			if err := sys.PointRepo(ctx, host, ""); err != nil {
 				fprintf(env.Stderr, "vcs: %v\n", err)
 			}
@@ -235,7 +242,7 @@ func authStatus(ctx context.Context, f authForge, env Env) bool {
 		fprintf(env.Stderr, "vcs: %s: %v\n", f.host, err)
 		return false
 	}
-	repoOnly := found.Source == auth.SourceRepo
+	repoOnly := found.Source == auth.SourceRepo || found.Source == auth.SourceOwner
 	if repoOnly {
 		r = r.ForRepo(f.kind)
 	}
@@ -266,7 +273,7 @@ func authSetup(ctx context.Context, f authForge, o opts, env Env) bool {
 			fprintf(env.Stderr, "vcs: %s: %v\n", f.host, err)
 			return false
 		}
-		if fd.Source == auth.SourceRepo {
+		if fd.Source == auth.SourceRepo || fd.Source == auth.SourceOwner {
 			r = r.ForRepo(f.kind)
 		}
 		fprintf(env.Stderr, "  found in %s: %s\n", fd.Detail, describe(r))
@@ -309,7 +316,7 @@ func authSetup(ctx context.Context, f authForge, o opts, env Env) bool {
 // authTake copies a found token into the store, unless it is there, and offers the web session.
 func authTake(ctx context.Context, f authForge, fd auth.Found, r auth.Report, found []auth.Found, env Env) bool {
 	sys := env.Auth.System
-	if fd.Source != auth.SourceRepo {
+	if fd.Source != auth.SourceRepo && fd.Source != auth.SourceOwner {
 		if fd.Source != auth.SourceStore {
 			where, err := sys.Save(ctx, f.host, fd.Token)
 			if err != nil {
@@ -382,6 +389,13 @@ func authPaste(ctx context.Context, f authForge, o opts, found []auth.Found, env
 			fprintf(env.Stderr, "vcs: %s\n", describe(r))
 			continue
 		}
+		if perRepo && r.OwnerWide {
+			owner := auth.Owner(f.repo)
+			fprintf(env.Stderr, "vcs: warning: this token reaches more than %s: %s\n", f.repo, r.Wider)
+			if confirm(env, "Use this token for every repository of "+owner+"?", false) {
+				return authOwner(ctx, f, tok, r, found, env)
+			}
+		}
 		where, err := sys.Save(ctx, key, tok)
 		if err != nil {
 			fprintf(env.Stderr, "vcs: %v\n", err)
@@ -397,7 +411,7 @@ func authPaste(ctx context.Context, f authForge, o opts, found []auth.Found, env
 		fprintf(env.Stderr, "Stored in %s.\n", where)
 		if perRepo {
 			fprintf(env.Stderr, "%s points this checkout at it. Git ignores the file.\n", auth.RepoFileName)
-			if r.Wider != "" {
+			if r.Wider != "" && !r.OwnerWide {
 				fprintf(env.Stderr, "vcs: warning: this token reaches more than %s: %s\n", f.repo, r.Wider)
 			}
 			warnEnv(auth.SourceRepo, found, env)
@@ -410,6 +424,32 @@ func authPaste(ctx context.Context, f authForge, o opts, found []auth.Found, env
 	}
 	row(env, f.host, "none", "no token")
 	return false
+}
+
+// authOwner keeps a pasted token for every repository of the owner. A key of this repository
+// would win over it, so it goes away.
+func authOwner(ctx context.Context, f authForge, tok auth.Secret, r auth.Report, found []auth.Found, env Env) bool {
+	sys := env.Auth.System
+	key := auth.OwnerKey(f.host, f.repo)
+	where, err := sys.Save(ctx, key, tok)
+	if err == nil {
+		err = sys.Remember(key, auth.SourceOwner)
+	}
+	if err != nil {
+		fprintf(env.Stderr, "vcs: %v\n", err)
+		return false
+	}
+	// Outside a checkout there is no pointer to remove.
+	_ = sys.PointRepo(ctx, f.host, "")
+	if err := sys.Delete(ctx, auth.RepoKey(f.host, f.repo)); err != nil {
+		fprintf(env.Stderr, "vcs: %v\n", err)
+		return false
+	}
+	fprintf(env.Stderr, "Stored in %s, for every repository of %s.\n", where, auth.Owner(f.repo))
+	warnEnv(auth.SourceOwner, found, env)
+	row(env, f.host, auth.SourceOwner, describe(r))
+	offerSession(ctx, f, env)
+	return true
 }
 
 // offerSession asks to sign in to the web side. Rerun and board writes on Forgejo need it.

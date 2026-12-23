@@ -42,13 +42,22 @@ func (OSKeyring) Set(service, user, secret string) error {
 // Delete removes one entry.
 func (OSKeyring) Delete(service, user string) error { return keyring.Delete(service, user) }
 
-var repoRe = regexp.MustCompile(`^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$`)
+var repoRe = regexp.MustCompile(`^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)?$`)
 
 // RepoKey is the key of a token for one repository. The key of a token for a whole host is the
 // host alone.
 func RepoKey(host, repo string) string { return host + "/" + repo }
 
-// validKey accepts a host, or a host with owner/name.
+// Owner is the owner of an owner/name repository.
+func Owner(repo string) string {
+	owner, _, _ := strings.Cut(repo, "/")
+	return owner
+}
+
+// OwnerKey is the key of a token for every repository of the owner of repo.
+func OwnerKey(host, repo string) string { return host + "/" + Owner(repo) }
+
+// validKey accepts a host, a host with an owner, or a host with owner/name.
 func validKey(key string) bool {
 	host, repo, ok := strings.Cut(key, "/")
 	return hostRe.MatchString(host) && (!ok || repoRe.MatchString(repo) && !strings.Contains(repo, ".."))

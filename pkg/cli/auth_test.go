@@ -36,6 +36,11 @@ func newAuthRig(t *testing.T, stdin string, terminal bool, good ...string) *auth
 	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		for _, g := range good {
 			if r.Header.Get("Authorization") == "token "+g {
+				// A token with "wide" in its name reaches a second repository of the owner.
+				if r.URL.Path == "/repos/search" && strings.Contains(g, "wide") {
+					_, _ = w.Write([]byte(`{"data":[{"full_name":"o/two","private":true}]}`))
+					return
+				}
 				_, _ = w.Write([]byte(`{"login":"maria"}`))
 				return
 			}
@@ -244,5 +249,38 @@ func TestAuthSetupHostWideAndNoGit(t *testing.T) {
 	}
 	if code := g.run(t, "auth", "logout"); code != ExitOK {
 		t.Errorf("logout with no git: %d %q", code, g.err.String())
+	}
+}
+
+func TestAuthSetupOffersTheOwner(t *testing.T) {
+	// The answers: yes for the owner, and no for the web session.
+	g := newAuthRig(t, "y\nn\n", true, "pasted-wide")
+	g.pasted = []string{"pasted-wide"}
+	if code := g.run(t, "auth", "setup"); code != ExitOK || !strings.HasPrefix(g.out.String(), "git.example\towner\t") {
+		t.Fatalf("%d %q %q", code, g.out.String(), g.err.String())
+	}
+	if !strings.Contains(g.err.String(), "every repository of o?") {
+		t.Errorf("no offer: %q", g.err.String())
+	}
+	if _, err := os.Stat(g.pointer); !os.IsNotExist(err) {
+		t.Error("an owner key wrote the pointer")
+	}
+	if code := g.run(t, "auth", "status"); code != ExitOK || !strings.Contains(g.out.String(), "\towner\t") {
+		t.Errorf("status: %d %q", code, g.out.String())
+	}
+	if code := g.run(t, "auth", "logout"); code != ExitOK {
+		t.Fatalf("logout: %d %q", code, g.err.String())
+	}
+	if code := g.run(t, "auth", "status"); code != ExitFail {
+		t.Errorf("after logout: %d %q", code, g.out.String())
+	}
+}
+
+func TestAuthSetupKeepsAWideTokenForTheRepository(t *testing.T) {
+	// An empty answer is no.
+	g := newAuthRig(t, "\nn\n", true, "pasted-wide")
+	g.pasted = []string{"pasted-wide"}
+	if code := g.run(t, "auth", "setup"); code != ExitOK || !strings.HasPrefix(g.out.String(), "git.example\trepo\t") {
+		t.Fatalf("%d %q %q", code, g.out.String(), g.err.String())
 	}
 }

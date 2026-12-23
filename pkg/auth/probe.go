@@ -26,6 +26,9 @@ type Report struct {
 	// Wider says how far the token reaches beyond the repository. It is empty when the read
 	// calls show nothing, which proves nothing about public repositories or write access.
 	Wider string
+	// OwnerWide is true when the token reaches other repositories of the same owner, so it can
+	// serve them all.
+	OwnerWide bool
 }
 
 // Good reports whether a verb can use the token.
@@ -204,24 +207,24 @@ func Probe(ctx context.Context, hc *http.Client, kind forge.Kind, base, repo str
 	switch {
 	case repo == "" || r.NoRepo:
 	case classic:
-		r.Wider = "a classic token reaches every repository of the account"
+		r.Wider, r.OwnerWide = "a classic token reaches every repository of the account", true
 	default:
-		r.Wider = wider(get, kind, repo)
+		r.Wider, r.OwnerWide = wider(get, kind, repo)
 	}
 	return r, nil
 }
 
 // wider lists the private repositories that the token can read, and reports any beyond repo.
 // Each token reads public repositories, so they show nothing. A refused or unknown answer
-// gives an empty result.
-func wider(get func(string) (reply, error), kind forge.Kind, repo string) string {
+// gives an empty result. The second result is true when one of them has the owner of repo.
+func wider(get func(string) (reply, error), kind forge.Kind, repo string) (string, bool) {
 	path := "/repos/search?is_private=true&limit=50"
 	if isGitHub(kind) {
 		path = "/user/repos?visibility=private&per_page=100"
 	}
 	res, err := get(path)
 	if err != nil || res.status != http.StatusOK {
-		return ""
+		return "", false
 	}
 	type item struct {
 		Name    string `json:"full_name"`
@@ -250,11 +253,11 @@ func wider(get func(string) (reply, error), kind forge.Kind, repo string) string
 	}
 	switch {
 	case other > 0:
-		return fmt.Sprintf("it reaches %d more private repositories, %d of them outside %s", same+other, other, owner)
+		return fmt.Sprintf("it reaches %d more private repositories, %d of them outside %s", same+other, other, owner), same > 0
 	case same > 0:
-		return fmt.Sprintf("it reaches %d more private repositories of %s", same, owner)
+		return fmt.Sprintf("it reaches %d more private repositories of %s", same, owner), true
 	}
-	return ""
+	return "", false
 }
 
 // ForRepo drops the areas that a token for one repository cannot hold, so they do not show as

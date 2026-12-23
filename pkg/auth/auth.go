@@ -37,6 +37,7 @@ func (s Secret) Reveal() string { return string(s) }
 const (
 	SourceEnv   = "env"
 	SourceRepo  = "repo"
+	SourceOwner = "owner"
 	SourceStore = "store"
 	SourceTea   = "tea"
 	SourceFJ    = "fj"
@@ -87,7 +88,7 @@ var hostRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9.-]*(:[0-9]+)?$`)
 func isGitHub(kind forge.Kind) bool { return kind == forge.KindGitHub }
 
 // Find returns each token that the machine holds for a host, in source order: the environment,
-// then the key of this repository, then each source of the host. A token that two sources hold
+// then the keys of this repository and of its owner, then each source of the host. A token that two sources hold
 // appears once, under the first.
 func (s *System) Find(ctx context.Context, kind forge.Kind, host, repo string) []Found {
 	var out []Found
@@ -102,6 +103,7 @@ func (s *System) Find(ctx context.Context, kind forge.Kind, host, repo string) [
 		add(s.Lookup(ctx, kind, host, src))
 		if src == SourceEnv {
 			add(s.repoKey(ctx, host, repo))
+			add(s.ownerKey(ctx, host, repo))
 		}
 	}
 	return out
@@ -293,14 +295,30 @@ func (s *System) Remember(host, source string) error {
 	return writePrivate(s.recordPath(), append(data, '\n'))
 }
 
+// ownerKey reads the key that setup stored for every repository of an owner.
+func (s *System) ownerKey(ctx context.Context, host, repo string) (Found, bool) {
+	key := OwnerKey(host, repo)
+	if !strings.Contains(repo, "/") || !validKey(key) {
+		return Found{}, false
+	}
+	if r, err := s.Records(); err != nil || r[key] == "" {
+		return Found{}, false
+	}
+	tok, detail := s.fromStore(ctx, key)
+	return found(SourceOwner, detail, tok)
+}
+
 // Current returns the token that a verb uses for a host and a repository: the environment, then
-// the key of the repository, then the stored key of the host, then the tea config. It reports
-// false when there is none.
+// the key of the repository, then the key of its owner, then the stored key of the host, then
+// the tea config. It reports false when there is none.
 func (s *System) Current(ctx context.Context, kind forge.Kind, host, repo string) (Found, bool) {
 	if f, ok := s.Lookup(ctx, kind, host, SourceEnv); ok {
 		return f, true
 	}
 	if f, ok := s.repoKey(ctx, host, repo); ok {
+		return f, true
+	}
+	if f, ok := s.ownerKey(ctx, host, repo); ok {
 		return f, true
 	}
 	if r, err := s.Records(); err == nil && r[host] != "" {

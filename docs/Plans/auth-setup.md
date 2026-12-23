@@ -23,6 +23,8 @@ one host and skips the remotes.
 | Keyring access | The `go-keyring` module |
 | Scope of a key | A key can serve one repository. A file in the checkout, which git does not commit, points at it |
 | Size of a token | Ask for the smallest token, and probe to see if it reaches more |
+| A wider token | Warn, and offer to reuse it for the whole owner. The default is no |
+| A found token that is wide | Take it after a yes, and name `--new` |
 
 ## Where `vcs` looks
 
@@ -32,6 +34,7 @@ For each host, `setup` looks in this order. It never prints a value.
 |---|---|
 | Environment | Forgejo and Gitea: `VCS_TOKEN`, then `FORGEJO_TOKEN_FILE`. GitHub: `GITHUB_TOKEN`, then `GH_TOKEN` |
 | Key of this repository | The keyring entry that `.vcs-auth.json` points at |
+| Key of its owner | The keyring entry `<host>/<owner>`, when `setup` stored one |
 | `vcs` store | The host key that an earlier setup stored |
 | `tea` config | The login of the host |
 | `fj` keys file | The entry of the host |
@@ -49,8 +52,9 @@ the first good one. It copies the token that it takes. A rotated token needs a n
 
 1. The environment. It always wins.
 2. The key of the repository.
-3. The stored key of the host. `auth.json` in the config directory names each such host.
-4. The `tea` config.
+3. The key of its owner.
+4. The stored key of the host. `auth.json` in the config directory names each such owner and host.
+5. The `tea` config.
 
 ## Keys of one repository
 
@@ -103,6 +107,10 @@ need.
 | GitHub classic | It reaches every repository of the account |
 | Other | The count of other private repositories that it can list, and how many have another owner |
 
+When a pasted token reaches other repositories of the same owner, `setup` offers to keep it for
+the whole owner. The default is no. A found token is often wider than one repository: `setup`
+takes it after a yes, and names `--new` for a narrow one.
+
 Each token reads public repositories, so they show nothing. The list calls are
 `/user/repos?visibility=private` on GitHub and `/repos/search?is_private=true` on Forgejo. A
 run on a local Forgejo 17 proved the Forgejo call: a token for one repository shows no other
@@ -130,13 +138,6 @@ When a call fails and `vcs` has no token, or the server refuses the token, the e
 | Sources, probe, store, pointer file | `pkg/auth` |
 | Verbs | `pkg/cli/auth.go` |
 | Wiring | `cmd/vcs/main.go` |
-
-## Still to decide
-
-| Point | Recommendation |
-|---|---|
-| A token that reaches more than the repository | Say so, and offer to keep it for the whole owner. The default is no. Today `setup` only says so |
-| A found token is wider than one repository | Take it after a yes, and name `--new`. The code does this |
 
 ## Tests
 

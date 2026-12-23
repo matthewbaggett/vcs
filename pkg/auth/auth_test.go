@@ -209,7 +209,7 @@ func TestStore(t *testing.T) {
 		}
 	}
 	m := newMachine(t)
-	for _, key := range []string{"", "h/../x", "h/o/r/s", "-x", "h/.."} {
+	for _, key := range []string{"", "h/../x", "h/o/r/s", "-x", "h/o/.."} {
 		if _, err := m.Save(ctx, key, "tok"); err == nil {
 			t.Errorf("%q was stored", key)
 		}
@@ -448,7 +448,7 @@ func TestWider(t *testing.T) {
 		for kind, body := range map[forge.Kind]string{forge.KindGitHub: "[" + c.list + "]", forge.KindForgejo: `{"data":[` + c.list + `]}`} {
 			s := answer(body)
 			r, err := Probe(context.Background(), s.Client(), kind, s.URL, "o/r", "t")
-			if err != nil || r.Wider != c.want {
+			if err != nil || r.Wider != c.want || r.OwnerWide != (c.want != "") {
 				t.Errorf("%s %s: %q %v", kind, c.name, r.Wider, err)
 			}
 		}
@@ -500,5 +500,30 @@ func TestExec(t *testing.T) {
 	out, err := Exec(context.Background(), Command{Name: "cat", Stdin: "in"})
 	if err != nil || out != "in" {
 		t.Skipf("no cat here: %v", err)
+	}
+}
+
+func TestOwnerKey(t *testing.T) {
+	ctx := context.Background()
+	m := newMachine(t)
+	m.ring.entries["vcs/"+OwnerKey(host, "o/r")] = "from-owner"
+	get := func(repo string) string {
+		f, _ := m.Current(ctx, forge.KindForgejo, host, repo)
+		return f.Source + " " + f.Token.Reveal()
+	}
+	if got := get("o/r"); got != " " {
+		t.Errorf("a key with no record was read: %q", got)
+	}
+	if err := m.Remember(OwnerKey(host, "o/r"), SourceOwner); err != nil {
+		t.Fatal(err)
+	}
+	if got := get("o/other"); got != "owner from-owner" {
+		t.Errorf("another repository of the owner: %q", got)
+	}
+	if got := get("x/r"); got != " " {
+		t.Errorf("another owner: %q", got)
+	}
+	if got := sourcesOf(m.Find(ctx, forge.KindForgejo, host, "o/r")); got != "owner=from-owner" {
+		t.Errorf("find: %q", got)
 	}
 }
