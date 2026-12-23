@@ -302,6 +302,7 @@ func TestMiseCases(t *testing.T) {
 		{"the pin is a table section", fixture{files: map[string]string{"mise.toml": "[tools.\"github:matthewbaggett/vcs\"]\nversion = \"0.0.10\"\nrename_exe = \"vcs\"\n"}}, nil},
 		{"the file is .mise.toml", fixture{files: map[string]string{"mise.toml": "", ".mise.toml": read(t, "mise.toml")}}, nil},
 		{"the pin is latest", fixture{files: map[string]string{"mise.toml": "[tools]\n\"github:matthewbaggett/vcs\" = { version = \"latest\", rename_exe = \"vcs\" }\n"}, version: "v0.0.20"}, nil},
+		{"a dotted key", fixture{files: map[string]string{"mise.toml": "[settings]\npipx.uvx = true\n\n" + read(t, "mise.toml")}}, nil},
 		{"the pin equals this binary", fixture{version: "v0.0.10"}, nil},
 		{"the pin is above this binary", fixture{version: "v0.0.9"}, nil},
 		{"the pin is below this binary", fixture{version: "v0.1.0"}, []want{{"mise-pin", Warn, "0.0.10 in mise.toml is older than this binary v0.1.0"}}},
