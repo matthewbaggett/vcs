@@ -49,6 +49,6 @@ A person never sees these. An agent sees one as a `vcs: next:` line on stderr.
 | Outcome | Hint |
 |---|---|
 | fail | check the token, and the host and repo in the remote |
-| ok | none |
+| ok | answer each row. After a fix, run vcs git push, then vcs pr watch <n> |
 | unavailable | this host cannot list feedback yet |
 | usage | run vcs help pr feedback list |

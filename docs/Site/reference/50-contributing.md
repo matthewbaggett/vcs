@@ -9,6 +9,10 @@ Open issues and pull requests on the canonical repository. Never push to the Git
 Name a branch `type/short-description`. The types are feature, fix, docs, chore, refactor, test, ci,
 perf, build, and revert. Never commit to `main`.
 
+A project can add a type. Give it an executable `scripts/lint-branch-name.sh` that takes the branch
+name and exits 0 for each name it accepts. For a type outside the list, `vcs` asks that script. The
+shape `type/short-description` stays.
+
 ## The gate
 
 Run each check before a commit.
@@ -21,6 +25,12 @@ Run each check before a commit.
 | Coverage | `.claude/check-coverage.sh` reaches 75% |
 | Prose | `.claude/agent-standards/bin/lint-prose-quality.php --base origin/main` |
 | Wiring | `.claude/check-wiring.sh --ci` |
+
+## Generated files
+
+CI also runs one check that you do not need to run. It scans for known faults in the modules with
+`govulncheck`. It fails on a fault that has a fix, in a function that the code calls. The
+`fault-scan` artifact of each run holds the result.
 
 ## Generated files
 

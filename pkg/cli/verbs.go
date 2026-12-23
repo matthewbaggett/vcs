@@ -131,7 +131,7 @@ var Tree = []Verb{
 	{
 		Noun: "pr", Name: "create", Sends: true,
 		Usage:   "vcs pr create <title> --head <branch> [--base <branch>] (--body <text> | --body-file <path>) [--draft]",
-		Summary: "Open a pull request. The command checks the branch name and the AI credit line, and the prose lint runs on the title and body. When the current branch is the head and holds a commit that origin lacks, a declared pre-push stage of hk.pkl runs first.",
+		Summary: "Open a pull request. The command checks the branch name and the AI credit line, and the prose lint runs on the title and body. When the current branch is the head and holds a commit that origin lacks, a declared pre-push stage of hk.pkl runs first. After it opens, a line on standard error names the vcs pr watch command for it.",
 		Output:  "One row: the number and the web address.",
 		Flags: []Flag{
 			{"--head", "The branch that holds the work. It must match type/short-description."},
@@ -143,7 +143,7 @@ var Tree = []Verb{
 		},
 		Exits: []string{"0 opened", "1 the call failed", "64 usage error", "65 a guard rule or the prose lint refuses the text, or a declared step did not pass, and the command sends nothing", "69 no usable driver, or a declared step cannot run"},
 		Hints: map[string]string{
-			OutOK:          "run vcs pr watch <n> until CI ends",
+			OutOK:          "",
 			OutFail:        "check the token, and that you pushed the branch",
 			OutUsage:       "give a title, --head, and one of --body or --body-file",
 			OutLint:        "fix each finding that vcs printed, then run the command again",
@@ -176,7 +176,7 @@ var Tree = []Verb{
 		Output:  "One line: `ready` and the number.",
 		Exits:   []string{"0 ready", "1 the call failed, the pull request is not found, or the pull request has the state closed or merged", "64 usage error", "69 no usable driver"},
 		Hints: map[string]string{
-			OutOK:          "run vcs pr status <n> to check the merge state",
+			OutOK:          "run vcs pr feedback list --pr <n>. Run vcs pr merge <n> only after the owner agrees",
 			OutFail:        "check the number and the token",
 			OutUsage:       "give the pull request number",
 			OutUnavailable: "stop and ask the user. This host has no driver yet",
@@ -253,7 +253,7 @@ var Tree = []Verb{
 		},
 		Exits: []string{"0 merged", "1 the call failed, the server refused the merge, or the pull request already merged", "64 usage error", "69 no usable driver, or the driver has no pr merge"},
 		Hints: map[string]string{
-			OutOK:          "run vcs pr status <n> to confirm the state says merged",
+			OutOK:          "run vcs pr status <n> to confirm the state says merged, then vcs issue list --state open for the next one",
 			OutFail:        "read the message. Check the merge state with vcs pr status <n>",
 			OutUsage:       "give the pull request number. The method is merge, rebase, rebase-merge or squash",
 			OutLint:        "the command sends no text, so this exit does not occur. Check the arguments",
@@ -295,8 +295,8 @@ var Tree = []Verb{
 	{
 		Noun: "pr", Name: "watch",
 		Usage:   "vcs pr watch <n> [--interval <seconds>] [--timeout <seconds>] [--remote <name>]\n       vcs pr watch <n> --status",
-		Summary: "Poll the checks and the merge state of one pull request until both settle.",
-		Output:  "One line each time the state changes: time, number, head, ci, and merge. Then a RESULT line. A failed check or a conflict adds a list before the RESULT line. With --status: watching #<n> pid=<pid>, or not watching #<n>.",
+		Summary: "Poll the checks and the merge state of one pull request until both settle. It also prints a line for each CI job that changes state.",
+		Output:  "A line for each job that changes state: time, run, job name, and state. A red job adds the vcs ci log command. One line each time the state changes: time, number, head, ci, and merge. Then a RESULT line. A failed check or a conflict adds a list before the RESULT line. With --status: watching #<n> pid=<pid>, or not watching #<n>.",
 		Flags: []Flag{
 			{"--interval", "Seconds between two polls. The default is 30."},
 			{"--timeout", "Seconds to wait before the command gives up. The default is 3600."},
@@ -306,7 +306,7 @@ var Tree = []Verb{
 		Exits: []string{"0 every check passed, every required check has a status, and the merge is clean", "1 a check failed, or a read failed", "2 the pull request conflicts with its base branch", "3 the pull request closed or merged", "4 the timeout came first", "5 another watcher of this pull request is alive", "64 usage error", "69 no usable driver"},
 		Hints: map[string]string{
 			OutOK:          "the pull request is good. Hand it off, or mark it ready with vcs pr ready <n>",
-			OutFail:        "read the last lines. If a check failed, run vcs ci runs --sha <head sha> --limit 3 and vcs ci log. If conflicted files show, merge main in. Then run vcs pr watch <n> again",
+			OutFail:        "run vcs ci failed <n>, fix the cause, push, then run vcs pr watch <n> again",
 			OutConflict:    "merge the base branch in, push, then run vcs pr watch <n> again",
 			OutTimeout:     "CI has not ended. Run vcs pr watch <n> again, with a longer --timeout when you need it",
 			OutBusy:        "another watcher has this pull request. Wait for it to end. It gives no result here",
@@ -456,7 +456,7 @@ var Tree = []Verb{
 		Output:  "A first row, tab-separated: number, title, state, labels, milestone, global id, web address. The id and the address stay empty when the driver has none. Then a blank line and the body. Then each comment: a blank line, a row of `comment`, the writer, and the date, and the text.",
 		Exits:   []string{"0 printed the issue", "1 the call failed or the issue is not found", "64 usage error", "69 no usable driver, or the driver has no issue view"},
 		Hints: map[string]string{
-			OutOK:          "",
+			OutOK:          "to work on it, run vcs git branch create <type/short-name>",
 			OutFail:        "check the number with vcs issue list",
 			OutUsage:       "run vcs issue view <n> with the number of one issue",
 			OutUnavailable: "stop and ask the user. This host has no issue view yet",
@@ -510,6 +510,43 @@ var Tree = []Verb{
 			OutUsage:       "give a file name such as deploy.yml, a --ref, and inputs as key=value",
 			OutUnavailable: "stop and ask the user. This host has no workflow dispatch yet",
 			OutNoSession:   "stop and ask the user for a token with the write:repository scope",
+		},
+	},
+	{
+		Noun: "ci", Name: "notify",
+		Usage:   "vcs ci notify --result <success|failure|cancelled|skipped> [--summary-file <path>] [--key <name>] [--label <name>] [--repo <owner/name>]",
+		Summary: "Make the issue tracker match the result of a workflow, so that a person sees a failed run that nobody watches. A failure opens an issue, or adds a comment to the one that is open. A success closes the open issue with a comment that links the run. A cancelled or skipped run does nothing. One workflow has at most one open issue, found by its label and its exact title, so do not rename it or remove the label. The command takes its token from NOTIFY_TOKEN, else GITHUB_TOKEN, and never from the store of vcs. The runner sets GITHUB_SERVER_URL, GITHUB_REPOSITORY, GITHUB_WORKFLOW, GITHUB_RUN_ID, GITHUB_RUN_NUMBER, and GITHUB_SHA. It works on Forgejo and Gitea.",
+		Output:  "One line that says what the command did: it opened, commented on, or closed an issue, or it had nothing to do.",
+		Flags: []Flag{
+			{"--result <value>", "The result of the job: success, failure, cancelled, or skipped. Required."},
+			{"--summary-file <path>", "A file to put in the issue of a failure. The command keeps the first 30000 bytes."},
+			{"--key <name>", "The name that tells one issue from another. The default is the workflow name."},
+			{"--label <name>", "The label of these issues. The default is ci-failure. The command makes it when it is not there."},
+		},
+		Exits: []string{"0 the tracker matches the result, or there was nothing to do", "1 a call failed", "64 usage error, or no token", "69 the host is not Forgejo or Gitea"},
+		Hints: map[string]string{
+			OutOK:          "",
+			OutFail:        "check that the token can write issues, then run the job again",
+			OutUsage:       "give --result, and in a workflow set NOTIFY_TOKEN",
+			OutUnavailable: "stop and ask the user. This host has no driver for ci notify",
+		},
+	},
+	{
+		Noun: "ci", Name: "watch",
+		Usage:   "vcs ci watch [<branch|tag|commit>] [--interval <seconds>] [--timeout <seconds>]",
+		Summary: "Follow every CI run of one commit, and print a line for each job that changes state. It works with no pull request. With no argument it takes the commit that you have checked out. For a branch it takes the commit that origin holds. After a push, a later vcs command also says once, on standard error, that a run turned red while nothing watched.",
+		Output:  "A line for each job that changes state: time, run, job name, and state. A red job adds the vcs ci log command. Then a RESULT line.",
+		Flags: []Flag{
+			{"--interval", "Seconds between two polls. The default is 30."},
+			{"--timeout", "Seconds to wait before the command gives up. The default is 3600."},
+		},
+		Exits: []string{"0 every run passed", "1 a run did not pass, the ref has no commit, or a read failed", "4 the timeout came first, or no run started", "64 usage error", "69 no usable driver, or the forge cannot list jobs"},
+		Hints: map[string]string{
+			OutOK:          "",
+			OutFail:        "read what vcs printed. For a red job, run the vcs ci log command that its line gives",
+			OutUsage:       "give at most one branch, tag, or commit",
+			OutTimeout:     "CI has not ended. Run vcs ci watch again, with a longer --timeout when you need it",
+			OutUnavailable: "stop and ask the user. This host cannot list jobs",
 		},
 	},
 	{
@@ -1021,11 +1058,11 @@ var Tree = []Verb{
 	{
 		Noun: "git", Name: "push",
 		Usage:   "vcs git [-C <dir>] push [<git push arguments>...]",
-		Summary: "Push with the guard checks: never a force-push, never a hook bypass. With no arguments it pushes the current branch, and sets the upstream when the branch has none that carries its name. When hk.pkl declares a pre-push stage, vcs runs it first, and a bad step stops the push. vcs then tells git to skip its own pre-push hook, so that the check runs once. With no hk.pkl and no pre-push hook, vcs runs its common set: a secret scan of the added lines, and go test on the changed packages. Git keeps a hook that does not call hk. It also keeps the hk hook when the push sends more than the current branch.",
+		Summary: "Push with the guard checks: never a force-push, never a hook bypass. With no arguments it pushes the current branch, and sets the upstream when the branch has none that carries its name. When hk.pkl declares a pre-push stage, vcs runs it first, and a bad step stops the push. vcs then tells git to skip its own pre-push hook, so that the check runs once. With no hk.pkl and no pre-push hook, vcs runs its common set: a secret scan of the added lines, and go test on the changed packages. Git keeps a hook that does not call hk. It also keeps the hk hook when the push sends more than the current branch. After a push, standard error names the command that watches the checks. It is vcs pr watch for a branch with an open pull request. It is vcs ci runs for any other branch.",
 		Output:  "The whole output of git push, after one line for each check.",
 		Exits:   []string{"0 pushed", "1 a check or git failed", "64 usage error, or a refused flag", "65 a declared step did not pass", "69 this build cannot run git, or a declared step cannot run"},
 		Hints: map[string]string{
-			OutOK:          "open or update the pull request",
+			OutOK:          "for a new branch, run vcs pr create <title> --body-file <file> --draft. For an open pull request, run vcs pr watch <n>",
 			OutFail:        "read the check or the git error that vcs printed. To fix a conflict, run vcs git merge origin/main, then push",
 			OutUsage:       "never force-push. Add new commits on top instead",
 			OutLint:        "fix each finding that vcs printed, then run the command again",
@@ -1079,7 +1116,7 @@ var Tree = []Verb{
 		Output:  "The whole output of the git command.",
 		Exits:   []string{"0 done", "1 a check or git failed", "64 usage error", "69 this build cannot run git, or the driver has no branch rename"},
 		Hints: map[string]string{
-			OutOK:          "",
+			OutOK:          "after a create, change the code, then run vcs git commit",
 			OutFail:        "read the check or the git error that vcs printed",
 			OutUsage:       "use create <name> [<start>], switch <name>, rename [<old>] <new> [--remote], delete <name> [--remote] [--force], or list",
 			OutUnavailable: "stop and ask the user. This build cannot run git",
@@ -1118,9 +1155,22 @@ var Tree = []Verb{
 		},
 	},
 	{
+		Noun: "guard", Name: "",
+		Usage:   "vcs guard < call.json",
+		Summary: "Check one tool call of Claude Code before it runs, as a PreToolUse hook does. It reads the call as JSON on standard input. It holds the rules of vcs-guard.sh and mcp-write-guard.sh of agent-standards, and needs no jq and no perl. It does not change any settings file. A call that it can not read passes, as with the scripts.",
+		Output:  "Nothing for a call that passes. For a refused call, one line of JSON with a deny decision and the reason. The exit code is 0 in both cases.",
+		Exits:   []string{"0 the call passed, or the refusal is on standard output", "64 usage error"},
+		Hints: map[string]string{
+			OutOK:          "",
+			OutFail:        "",
+			OutUsage:       "give no argument, and send the call on standard input",
+			OutUnavailable: "",
+		},
+	},
+	{
 		Noun: "doctor", Name: "",
 		Usage:   "vcs doctor [<dir>] [--json] [--ci]",
-		Summary: "Check that a project forces its agents to use vcs. It reads the Claude Code settings of the user, the project, and the local file, merged. It reads mise.toml, hk.pkl, and the git hooks too. The deny list must block gh, fj, tea, and each git write verb. Git reads must stay open. A PreToolUse hook with the matcher Bash must run an executable vcs-guard.sh. No env value or permission rule may bypass a guard. The file mise.toml must pin vcs with rename_exe. The file hk.pkl must have a pre-commit lint step and a pre-push test step. The git hooks must exist in the checkout. The command never edits a file and never calls the network.",
+		Summary: "Check that a project forces its agents to use vcs. It reads the Claude Code settings of the user, the project, and the local file, merged. It reads mise.toml, hk.pkl, and the git hooks too. The deny list must block gh, fj, tea, and each git write verb. Git reads must stay open. A PreToolUse hook with the matcher Bash must run an executable vcs-guard.sh. No env value or permission rule may bypass a guard. The file mise.toml must pin vcs with rename_exe. The file hk.pkl must have a pre-commit lint step and a pre-push test step. The git hooks must exist in the checkout. It also reports which permission rule covers vcs pr merge and vcs pr tick, each also after mise exec --. A rule in `permissions.deny` wins over one in `permissions.ask`, and that one wins over `permissions.allow`. With no rule it warns, because auto mode may refuse a merge. Only the person adds a permission rule. The command never edits a file and never calls the network.",
 		Output:  "A header, then one line for each check: `[ok]`, `[warn]`, or `[FIX]` with the step to take. A warning does not change the exit code. With --json, an object with ok and a list of checks, each with a name, a status, and a message.",
 		Flags: []Flag{
 			{"--json", "Print the report as JSON."},
@@ -1131,6 +1181,33 @@ var Tree = []Verb{
 			OutOK:          "",
 			OutFail:        "make each change that a `[FIX]` line names, in the file it names, then run vcs doctor again. If the step needs the user, ask the user",
 			OutUsage:       "run vcs doctor from a project root, or give one directory",
+			OutUnavailable: "",
+		},
+	},
+	{
+		Noun: "check", Name: "screenshots",
+		Usage:   "vcs check screenshots <base-ref> <head-ref>",
+		Summary: "Fail a pull request that changes what a user sees and carries no screenshot. It reads the files that the head adds since it left the base. A visual file is a template, an asset, or a public stylesheet or script. VISUAL_PATHS_RE names other paths. PR_BODY, PR_LABELS, and PR_ASSET_COUNT give the pull request. The label no-visual-change skips the check. It never calls the forge.",
+		Output:  "One line that starts with `screenshots:`. A failure lists the visual files and says how to add proof, on standard error.",
+		Exits:   []string{"0 exempt, labelled, or proven", "1 a visual change with no proof, or git could not compare the refs", "64 usage error"},
+		Hints: map[string]string{
+			OutOK:          "",
+			OutFail:        "add a commit-pinned screenshot link or an attachment to the pull request body, then run the command again",
+			OutUsage:       "give the base ref and the head ref",
+			OutUnavailable: "",
+		},
+	},
+	{
+		Noun: "check", Name: "attribution",
+		Usage:   "vcs check attribution [<base> [<head>]] | --file <path>",
+		Summary: "Fail a commit or a text that credits an AI tool. It reads each commit message from the base to the head. With no refs, it reads from `origin/main` to `HEAD`. With --file, it reads one file, such as a pull request body. It never calls the forge.",
+		Output:  "One line when clean. Else `FORBIDDEN ATTRIBUTION TRAILER`, then each line with its number.",
+		Flags:   []Flag{{"--file", "Check the text of this file in place of commits."}},
+		Exits:   []string{"0 clean", "1 a credit line, or git or the file gave an error", "64 usage error"},
+		Hints: map[string]string{
+			OutOK:          "",
+			OutFail:        "take the credit line out of each message or text that vcs named",
+			OutUsage:       "give up to two refs, or --file with a path",
 			OutUnavailable: "",
 		},
 	},
@@ -1183,7 +1260,7 @@ var Tree = []Verb{
 	{
 		Noun: "session", Name: "login",
 		Usage:   "vcs session login [--user <name>]",
-		Summary: "Sign in to the Forgejo web interface and keep the session. Some verbs, such as ci rerun, need it because the token API cannot do them. In a terminal it asks for the user name and the password, and hides the password. A script sets VCS_PASSWORD and passes --user. The password never goes in an argument.",
+		Summary: "Sign in to the Forgejo web interface and keep the session. Some verbs, such as ci rerun, need it because the token API cannot do them. In a terminal it asks for the user name and the password, and hides the password. A script sets VCS_PASSWORD and passes --user. The password never goes in an argument. The session cookie goes into a file in the config directory, as readable text that only your user can read. The command names the file.",
 		Output:  "`ok`.",
 		Flags:   []Flag{{"--user", "The user name. VCS_USER, then FORGEJO_USER, is the fallback. The password comes from VCS_PASSWORD, then FORGEJO_PASSWORD. Only login takes --user."}},
 		Exits:   []string{"0 signed in", "1 the server refused the login, or the account needs a second factor", "64 usage error"},
@@ -1197,7 +1274,7 @@ var Tree = []Verb{
 	{
 		Noun: "session", Name: "import",
 		Usage:   "vcs session import < cookie-value",
-		Summary: "Keep the " + session.CookieName + " cookie of a browser session, read from standard input. Use it for an account with a second factor.",
+		Summary: "Keep the " + session.CookieName + " cookie of a browser session, read from standard input. Use it for an account with a second factor. The cookie goes into a file in the config directory, as readable text that only your user can read. The command names the file.",
 		Output:  "`ok`.",
 		Exits:   []string{"0 saved", "1 the server did not accept the cookie", "64 usage error"},
 		Hints: map[string]string{
@@ -1335,7 +1412,7 @@ var Tree = []Verb{
 		},
 		Exits: []string{"0 done. An empty list is not an error", "1 a call to the forge failed", "64 usage error, or not in a git checkout", "69 this host has no feedback support"},
 		Hints: map[string]string{
-			OutOK:          "",
+			OutOK:          "answer each row. After a fix, run vcs git push, then vcs pr watch <n>",
 			OutFail:        "check the token, and the host and repo in the remote",
 			OutUsage:       "run vcs help pr feedback list",
 			OutUnavailable: "this host cannot list feedback yet",

@@ -16,6 +16,9 @@
 <h2 id="branches">Branches</h2>
 <p>Name a branch <code>type/short-description</code>. The types are feature, fix, docs, chore, refactor, test, ci,
 perf, build, and revert. Never commit to <code>main</code>.</p>
+<p>A project can add a type. Give it an executable <code>scripts/lint-branch-name.sh</code> that takes the branch
+name and exits 0 for each name it accepts. For a type outside the list, <code>vcs</code> asks that script. The
+shape <code>type/short-description</code> stays.</p>
 <h2 id="the-gate">The gate</h2>
 <p>Run each check before a commit.</p>
 <table>
@@ -53,6 +56,10 @@ perf, build, and revert. Never commit to <code>main</code>.</p>
 </tbody>
 </table>
 <h2 id="generated-files">Generated files</h2>
+<p>CI also runs one check that you do not need to run. It scans for known faults in the modules with
+<code>govulncheck</code>. It fails on a fault that has a fix, in a function that the code calls. The
+<code>fault-scan</code> artifact of each run holds the result.</p>
+<h2 id="generated-files-1">Generated files</h2>
 <p>Two folders hold generated files. Never edit them by hand.</p>
 <table>
 <thead>
@@ -86,6 +93,9 @@ plain words.</p>
 <li><a href="dependencies.html">Dependencies</a></li>
 <li><a href="install.html">Install</a></li>
 <li><a href="quickstart.html">Quickstart</a></li>
+<li><a href="work-loop.html">The work loop</a></li>
+<li><a href="loop-developer.html">The loop for a developer</a></li>
+<li><a href="loop-agent.html">The loop for an agent</a></li>
 <li><a href="concepts.html">Concepts</a></li>
 </ul>
 <h2>Reference</h2>
@@ -119,6 +129,11 @@ plain words.</p>
 <li><a href="commands/board-move.html">board move</a></li>
 <li><a href="commands/board-view.html">board view</a></li>
 </ul>
+<h2>vcs check</h2>
+<ul>
+<li><a href="commands/check-attribution.html">check attribution</a></li>
+<li><a href="commands/check-screenshots.html">check screenshots</a></li>
+</ul>
 <h2>vcs ci</h2>
 <ul>
 <li><a href="commands/ci-artifact-get.html">ci artifact get</a></li>
@@ -127,8 +142,10 @@ plain words.</p>
 <li><a href="commands/ci-failed.html">ci failed</a></li>
 <li><a href="commands/ci-jobs.html">ci jobs</a></li>
 <li><a href="commands/ci-log.html">ci log</a></li>
+<li><a href="commands/ci-notify.html">ci notify</a></li>
 <li><a href="commands/ci-rerun.html">ci rerun</a></li>
 <li><a href="commands/ci-runs.html">ci runs</a></li>
+<li><a href="commands/ci-watch.html">ci watch</a></li>
 </ul>
 <h2>vcs comment</h2>
 <ul>
@@ -156,6 +173,10 @@ plain words.</p>
 <li><a href="commands/git-push.html">git push</a></li>
 <li><a href="commands/git-rebase.html">git rebase</a></li>
 <li><a href="commands/git-stash.html">git stash</a></li>
+</ul>
+<h2>vcs guard</h2>
+<ul>
+<li><a href="commands/guard.html">guard</a></li>
 </ul>
 <h2>vcs help</h2>
 <ul>
@@ -258,6 +279,10 @@ plain words.</p>
 <li><a href="commands/time-add.html">time add</a></li>
 <li><a href="commands/time-list.html">time list</a></li>
 <li><a href="commands/time-total.html">time total</a></li>
+</ul>
+<h2>vcs update</h2>
+<ul>
+<li><a href="commands/update.html">update</a></li>
 </ul>
 <h2>vcs vale</h2>
 <ul>

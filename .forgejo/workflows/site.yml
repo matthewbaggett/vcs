@@ -17,6 +17,10 @@ jobs:
     name: Build the site
     runs-on: ubuntu-latest
     container: ghcr.io/matthewbaggett/act-runner:php8.5-tools
+    env:
+      # Fewer compiles at once, and an earlier memory cleanup. See issue 212.
+      GOFLAGS: -p=4
+      GOGC: "50"
     steps:
       - uses: actions/checkout@v7
       - name: Build the site

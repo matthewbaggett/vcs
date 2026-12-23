@@ -1,6 +1,6 @@
 # The `vcs pr watch` command
 
-Poll the checks and the merge state of one pull request until both settle.
+Poll the checks and the merge state of one pull request until both settle. It also prints a line for each CI job that changes state.
 
 The command tree generates this page, so change the tree and not the page.
 
@@ -13,7 +13,7 @@ vcs pr watch <n> [--interval <seconds>] [--timeout <seconds>] [--remote <name>]
 
 ## Output
 
-One line each time the state changes: time, number, head, ci, and merge. Then a RESULT line. A failed check or a conflict adds a list before the RESULT line. With --status: watching #<n> pid=<pid>, or not watching #<n>.
+A line for each job that changes state: time, run, job name, and state. A red job adds the vcs ci log command. One line each time the state changes: time, number, head, ci, and merge. Then a RESULT line. A failed check or a conflict adds a list before the RESULT line. With --status: watching #<n> pid=<pid>, or not watching #<n>.
 
 ## Example
 
@@ -55,7 +55,7 @@ A person never sees these. An agent sees one as a `vcs: next:` line on stderr.
 | busy | another watcher has this pull request. Wait for it to end. It gives no result here |
 | closed | the pull request has landed or someone closed it. You cannot watch it or mark it ready. Run vcs pr status <n> to see which. If it landed, pull the base branch |
 | conflict | merge the base branch in, push, then run vcs pr watch <n> again |
-| fail | read the last lines. If a check failed, run vcs ci runs --sha <head sha> --limit 3 and vcs ci log. If conflicted files show, merge main in. Then run vcs pr watch <n> again |
+| fail | run vcs ci failed <n>, fix the cause, push, then run vcs pr watch <n> again |
 | ok | the pull request is good. Hand it off, or mark it ready with vcs pr ready <n> |
 | timeout | CI has not ended. Run vcs pr watch <n> again, with a longer --timeout when you need it |
 | unavailable | stop and ask the user. This host has no driver yet |

@@ -172,6 +172,14 @@
 <td>0 the server accepted the dispatch; 1 the call failed, the workflow or the ref is missing, or the server has no dispatch route; 64 usage error, or an input name the workflow does not list; 69 no usable driver; 77 the server refused the token</td>
 </tr>
 <tr>
+<td><a href="commands/ci-notify.html"><code>vcs ci notify</code></a></td>
+<td>0 the tracker matches the result, or there was nothing to do; 1 a call failed; 64 usage error, or no token; 69 the host is not Forgejo or Gitea</td>
+</tr>
+<tr>
+<td><a href="commands/ci-watch.html"><code>vcs ci watch</code></a></td>
+<td>0 every run passed; 1 a run did not pass, the ref has no commit, or a read failed; 4 the timeout came first, or no run started; 64 usage error; 69 no usable driver, or the forge cannot list jobs</td>
+</tr>
+<tr>
 <td><a href="commands/ci-jobs.html"><code>vcs ci jobs</code></a></td>
 <td>0 printed the rows; 1 the call failed or the run is not found; 64 usage error; 69 no usable driver</td>
 </tr>
@@ -336,8 +344,20 @@
 <td>0 uploaded; 1 an upload or the comment failed; 64 usage error, or a file is not a plain file; 65 the comment text fails the prose lint, and the command sends nothing; 69 no usable driver, or no token (set VCS_TOKEN or FORGEJO_TOKEN_FILE, or sign in with tea)</td>
 </tr>
 <tr>
+<td><a href="commands/guard.html"><code>vcs guard</code></a></td>
+<td>0 the call passed, or the refusal is on standard output; 64 usage error</td>
+</tr>
+<tr>
 <td><a href="commands/doctor.html"><code>vcs doctor</code></a></td>
 <td>0 every check is ok; 1 at least one check needs a fix; 64 usage error</td>
+</tr>
+<tr>
+<td><a href="commands/check-screenshots.html"><code>vcs check screenshots</code></a></td>
+<td>0 exempt, labelled, or proven; 1 a visual change with no proof, or git could not compare the refs; 64 usage error</td>
+</tr>
+<tr>
+<td><a href="commands/check-attribution.html"><code>vcs check attribution</code></a></td>
+<td>0 clean; 1 a credit line, or git or the file gave an error; 64 usage error</td>
 </tr>
 <tr>
 <td><a href="commands/hooks-detect.html"><code>vcs hooks detect</code></a></td>
@@ -419,6 +439,10 @@
 <td><a href="commands/auth-logout.html"><code>vcs auth logout</code></a></td>
 <td>0 forgotten; 1 there is no host, or a file cannot change; 64 usage error</td>
 </tr>
+<tr>
+<td><a href="commands/update.html"><code>vcs update</code></a></td>
+<td>0 up to date, updated, or vcs saved the setting; 1 the call failed, or this binary cannot update itself; 64 usage error</td>
+</tr>
 </tbody>
 </table>
 
@@ -431,6 +455,9 @@
 <li><a href="dependencies.html">Dependencies</a></li>
 <li><a href="install.html">Install</a></li>
 <li><a href="quickstart.html">Quickstart</a></li>
+<li><a href="work-loop.html">The work loop</a></li>
+<li><a href="loop-developer.html">The loop for a developer</a></li>
+<li><a href="loop-agent.html">The loop for an agent</a></li>
 <li><a href="concepts.html">Concepts</a></li>
 </ul>
 <h2>Reference</h2>
@@ -464,6 +491,11 @@
 <li><a href="commands/board-move.html">board move</a></li>
 <li><a href="commands/board-view.html">board view</a></li>
 </ul>
+<h2>vcs check</h2>
+<ul>
+<li><a href="commands/check-attribution.html">check attribution</a></li>
+<li><a href="commands/check-screenshots.html">check screenshots</a></li>
+</ul>
 <h2>vcs ci</h2>
 <ul>
 <li><a href="commands/ci-artifact-get.html">ci artifact get</a></li>
@@ -472,8 +504,10 @@
 <li><a href="commands/ci-failed.html">ci failed</a></li>
 <li><a href="commands/ci-jobs.html">ci jobs</a></li>
 <li><a href="commands/ci-log.html">ci log</a></li>
+<li><a href="commands/ci-notify.html">ci notify</a></li>
 <li><a href="commands/ci-rerun.html">ci rerun</a></li>
 <li><a href="commands/ci-runs.html">ci runs</a></li>
+<li><a href="commands/ci-watch.html">ci watch</a></li>
 </ul>
 <h2>vcs comment</h2>
 <ul>
@@ -501,6 +535,10 @@
 <li><a href="commands/git-push.html">git push</a></li>
 <li><a href="commands/git-rebase.html">git rebase</a></li>
 <li><a href="commands/git-stash.html">git stash</a></li>
+</ul>
+<h2>vcs guard</h2>
+<ul>
+<li><a href="commands/guard.html">guard</a></li>
 </ul>
 <h2>vcs help</h2>
 <ul>
@@ -603,6 +641,10 @@
 <li><a href="commands/time-add.html">time add</a></li>
 <li><a href="commands/time-list.html">time list</a></li>
 <li><a href="commands/time-total.html">time total</a></li>
+</ul>
+<h2>vcs update</h2>
+<ul>
+<li><a href="commands/update.html">update</a></li>
 </ul>
 <h2>vcs vale</h2>
 <ul>

@@ -23,7 +23,7 @@
 <tbody>
 <tr>
 <td>A push to <code>main</code></td>
-<td>A pre-release named <code>dev-&lt;short sha&gt;</code></td>
+<td>A pre-release named <code>dev-&lt;short sha&gt;</code>, and the pre-release <code>dev</code></td>
 </tr>
 <tr>
 <td>A push of a tag <code>v*</code></td>
@@ -35,6 +35,33 @@
 <p>Each of these events also builds the image <code>ghcr.io/matthewbaggett/vcs</code>. A push to <code>main</code> tags it
 <code>dev-&lt;short sha&gt;</code> and <code>dev</code>. A tag <code>v*</code> tags it with the version and <code>latest</code>. The pipeline pushes
 the image when the repository holds the secret <code>GHCR_TOKEN</code>.</p>
+<h2 id="a-run-that-stops-half-way">A run that stops half way</h2>
+<p>The script <code>.forgejo/scripts/release.sh</code> makes each release. A new release is a draft until it holds
+all its files, so it never counts as <code>latest</code> with a file missing. The script tries each upload five
+times. To repair a release, run the job again. The script uses the same release, and replaces each
+file of the same name.</p>
+<h2 id="the-names-latest-and-dev">The names latest and dev</h2>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>latest</code></td>
+<td>The newest stable <code>v*</code> release</td>
+</tr>
+<tr>
+<td><code>dev</code></td>
+<td>The newest build of <code>main</code></td>
+</tr>
+</tbody>
+</table>
+<p>Each push to <code>main</code> removes the release <code>dev</code> and its tag, and makes them again with the new files.
+It does this on Forgejo, and on GitHub with the secret <code>GH_RELEASE_TOKEN</code>. A run for an older commit of <code>main</code> changes nothing. It is a pre-release, so it
+never counts as <code>latest</code>, and <code>vcs update</code> does not move to it.</p>
 <h2 id="flow">Flow</h2>
 <figure>
 <svg viewBox="0 0 640 230" role="img" aria-label="A push to main or a tag v star starts the build. The build makes a pre-release or a release, and a Docker image." style="max-width:100%;height:auto" font-family="sans-serif" font-size="14" fill="currentColor">
@@ -80,6 +107,11 @@ the image when the repository holds the secret <code>GHCR_TOKEN</code>.</p>
 <td>On a tag <code>v*</code>, makes the GitHub release</td>
 </tr>
 <tr>
+<td><code>dev-github</code></td>
+<td>Publish dev to GitHub</td>
+<td>On a push to <code>main</code>, replaces the GitHub release <code>dev</code></td>
+</tr>
+<tr>
 <td><code>image</code></td>
 <td>Publish the image</td>
 <td>Builds the Docker image and pushes it</td>
@@ -110,7 +142,7 @@ host runner <code>ubuntu-latest</code>, which needs a Docker daemon.</p>
 </tr>
 <tr>
 <td><code>GH_RELEASE_TOKEN</code></td>
-<td><code>publish-github</code></td>
+<td><code>publish-github</code>, <code>dev-github</code></td>
 <td>The job prints a notice and passes</td>
 </tr>
 <tr>
@@ -137,6 +169,9 @@ and the wiring check.</p>
 <li><a href="dependencies.html">Dependencies</a></li>
 <li><a href="install.html">Install</a></li>
 <li><a href="quickstart.html">Quickstart</a></li>
+<li><a href="work-loop.html">The work loop</a></li>
+<li><a href="loop-developer.html">The loop for a developer</a></li>
+<li><a href="loop-agent.html">The loop for an agent</a></li>
 <li><a href="concepts.html">Concepts</a></li>
 </ul>
 <h2>Reference</h2>
@@ -170,6 +205,11 @@ and the wiring check.</p>
 <li><a href="commands/board-move.html">board move</a></li>
 <li><a href="commands/board-view.html">board view</a></li>
 </ul>
+<h2>vcs check</h2>
+<ul>
+<li><a href="commands/check-attribution.html">check attribution</a></li>
+<li><a href="commands/check-screenshots.html">check screenshots</a></li>
+</ul>
 <h2>vcs ci</h2>
 <ul>
 <li><a href="commands/ci-artifact-get.html">ci artifact get</a></li>
@@ -178,8 +218,10 @@ and the wiring check.</p>
 <li><a href="commands/ci-failed.html">ci failed</a></li>
 <li><a href="commands/ci-jobs.html">ci jobs</a></li>
 <li><a href="commands/ci-log.html">ci log</a></li>
+<li><a href="commands/ci-notify.html">ci notify</a></li>
 <li><a href="commands/ci-rerun.html">ci rerun</a></li>
 <li><a href="commands/ci-runs.html">ci runs</a></li>
+<li><a href="commands/ci-watch.html">ci watch</a></li>
 </ul>
 <h2>vcs comment</h2>
 <ul>
@@ -207,6 +249,10 @@ and the wiring check.</p>
 <li><a href="commands/git-push.html">git push</a></li>
 <li><a href="commands/git-rebase.html">git rebase</a></li>
 <li><a href="commands/git-stash.html">git stash</a></li>
+</ul>
+<h2>vcs guard</h2>
+<ul>
+<li><a href="commands/guard.html">guard</a></li>
 </ul>
 <h2>vcs help</h2>
 <ul>
@@ -309,6 +355,10 @@ and the wiring check.</p>
 <li><a href="commands/time-add.html">time add</a></li>
 <li><a href="commands/time-list.html">time list</a></li>
 <li><a href="commands/time-total.html">time total</a></li>
+</ul>
+<h2>vcs update</h2>
+<ul>
+<li><a href="commands/update.html">update</a></li>
 </ul>
 <h2>vcs vale</h2>
 <ul>

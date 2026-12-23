@@ -1,10 +1,16 @@
 package forge
 
 import (
+	"fmt"
+	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 )
+
+// netrcWarn gets the warning about a netrc file that other users can read.
+var netrcWarn io.Writer = os.Stderr
 
 // NetrcLogin returns the login and password that ~/.netrc holds for a host.
 // It returns empty strings when the file or the host is missing.
@@ -21,7 +27,12 @@ func NetrcLogin(host string) (login, password string) {
 	if err != nil {
 		return "", ""
 	}
-	return parseNetrc(string(data), host)
+	login, password = parseNetrc(string(data), host)
+	// Windows has no file mode of this kind.
+	if st, err := os.Stat(path); err == nil && password != "" && runtime.GOOS != "windows" && st.Mode().Perm()&0o044 != 0 {
+		_, _ = fmt.Fprintf(netrcWarn, "vcs: warning: other users can read %s, which holds a password. Run: chmod 600 %s\n", path, path)
+	}
+	return login, password
 }
 
 func parseNetrc(data, host string) (login, password string) {

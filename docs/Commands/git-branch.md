@@ -37,6 +37,6 @@ A person never sees these. An agent sees one as a `vcs: next:` line on stderr.
 | Outcome | Hint |
 |---|---|
 | fail | read the check or the git error that vcs printed |
-| ok | none |
+| ok | after a create, change the code, then run vcs git commit |
 | unavailable | stop and ask the user. This build cannot run git |
 | usage | use create <name> [<start>], switch <name>, rename [<old>] <new> [--remote], delete <name> [--remote] [--force], or list |

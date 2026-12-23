@@ -98,10 +98,76 @@ On macOS, run <code>shasum -a 256 -c</code> on the same file.</li>
 <li>Move it onto your <code>PATH</code> and name it <code>vcs</code>.</li>
 <li>Run <code>vcs session status</code> to see that it starts.</li>
 </ol>
-<h2 id="dev-builds">Dev builds</h2>
-<p>A push to <code>main</code> makes a pre-release named <code>dev-&lt;short sha&gt;</code>. It holds the same six binaries. Use
-it to try a change before the owner tags a release. The download links of this page show the newest
-pre-release when the mirror holds one.</p>
+<h2 id="updates">Updates</h2>
+<p>Once a day, a release build asks for the newest release. It reads one address:
+<code>https://api.github.com/repos/matthewbaggett/vcs/releases/latest</code>. The request holds the address
+and the <code>User-Agent</code> <code>vcs</code>. It holds no token and no version. A second process sends it, so your
+command does not wait.</p>
+<p>A newer release gives one notice a day on standard error. To update, run <code>vcs update</code>. It compares
+the download with the release checksums, and puts it in place in one rename. Windows keeps the old
+file as <code>vcs.exe.old</code>. See <a href="commands/update.html">update</a>.</p>
+<table>
+<thead>
+<tr>
+<th>To</th>
+<th>Run</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ask now, and change nothing</td>
+<td><code>vcs update --check</code></td>
+</tr>
+<tr>
+<td>Turn the automatic update on</td>
+<td><code>vcs update --auto on</code>. It is off until you do this</td>
+</tr>
+<tr>
+<td>Turn the daily check off</td>
+<td><code>vcs update --daily off</code>, or set <code>VCS_NO_UPDATE_CHECK=1</code></td>
+</tr>
+</tbody>
+</table>
+<p>The daily check does not run in CI, in a git script, in a development build, or without a terminal
+on standard error.</p>
+<p>A package manager keeps its own binary. For a binary that mise installed, the notice names
+<code>mise upgrade --bump github:matthewbaggett/vcs</code>. Without write access to the file, <code>vcs</code> only
+gives the notice.</p>
+<h2 id="the-names-latest-and-dev">The names latest and dev</h2>
+<p><code>latest</code> is the newest stable release. <code>dev</code> is the newest build of <code>main</code>. Use <code>latest</code> unless you
+want to try a change before the owner tags a release.</p>
+<table>
+<thead>
+<tr>
+<th>To</th>
+<th>With <code>latest</code></th>
+<th>With <code>dev</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Download for Linux on x86-64</td>
+<td><code>releases/latest/download/vcs_linux_amd64</code></td>
+<td><code>releases/download/dev/vcs_linux_amd64</code></td>
+</tr>
+<tr>
+<td>Run the image</td>
+<td><code>ghcr.io/matthewbaggett/vcs:latest</code></td>
+<td><code>ghcr.io/matthewbaggett/vcs:dev</code></td>
+</tr>
+</tbody>
+</table>
+<p>The download addresses start with <code>https://github.com/matthewbaggett/vcs/</code>. The file names hold no
+version. A stable release holds these names from the first tag after <code>v0.0.15</code>. The other files are
+<code>vcs_linux_arm64</code>, <code>vcs_darwin_amd64</code>, <code>vcs_darwin_arm64</code>, <code>vcs_windows_amd64.exe</code>,
+<code>vcs_windows_arm64.exe</code>, and <code>vcs_checksums.txt</code>.</p>
+<p>To pin the newest stable release with mise:</p>
+<pre><code class="language-bash">mise use github:matthewbaggett/vcs@latest
+</code></pre>
+<p>A <code>dev</code> binary reports <code>dev-&lt;short sha&gt;</code> as its version. It gives no update notice. To update it,
+download it again.</p>
+<p>A push to <code>main</code> also makes a pre-release named <code>dev-&lt;short sha&gt;</code> on Forgejo. It stays. Use it to go
+back to one build.</p>
 <h2 id="build-it-yourself">Build it yourself</h2>
 <p>You need the latest stable Go. Run this in a checkout:</p>
 <pre><code class="language-bash">go build ./cmd/vcs
@@ -118,6 +184,9 @@ pipeline</a>.</p>
 <li><a href="dependencies.html">Dependencies</a></li>
 <li><a href="install.html" aria-current="page">Install</a></li>
 <li><a href="quickstart.html">Quickstart</a></li>
+<li><a href="work-loop.html">The work loop</a></li>
+<li><a href="loop-developer.html">The loop for a developer</a></li>
+<li><a href="loop-agent.html">The loop for an agent</a></li>
 <li><a href="concepts.html">Concepts</a></li>
 </ul>
 <h2>Reference</h2>
@@ -151,6 +220,11 @@ pipeline</a>.</p>
 <li><a href="commands/board-move.html">board move</a></li>
 <li><a href="commands/board-view.html">board view</a></li>
 </ul>
+<h2>vcs check</h2>
+<ul>
+<li><a href="commands/check-attribution.html">check attribution</a></li>
+<li><a href="commands/check-screenshots.html">check screenshots</a></li>
+</ul>
 <h2>vcs ci</h2>
 <ul>
 <li><a href="commands/ci-artifact-get.html">ci artifact get</a></li>
@@ -159,8 +233,10 @@ pipeline</a>.</p>
 <li><a href="commands/ci-failed.html">ci failed</a></li>
 <li><a href="commands/ci-jobs.html">ci jobs</a></li>
 <li><a href="commands/ci-log.html">ci log</a></li>
+<li><a href="commands/ci-notify.html">ci notify</a></li>
 <li><a href="commands/ci-rerun.html">ci rerun</a></li>
 <li><a href="commands/ci-runs.html">ci runs</a></li>
+<li><a href="commands/ci-watch.html">ci watch</a></li>
 </ul>
 <h2>vcs comment</h2>
 <ul>
@@ -188,6 +264,10 @@ pipeline</a>.</p>
 <li><a href="commands/git-push.html">git push</a></li>
 <li><a href="commands/git-rebase.html">git rebase</a></li>
 <li><a href="commands/git-stash.html">git stash</a></li>
+</ul>
+<h2>vcs guard</h2>
+<ul>
+<li><a href="commands/guard.html">guard</a></li>
 </ul>
 <h2>vcs help</h2>
 <ul>
@@ -290,6 +370,10 @@ pipeline</a>.</p>
 <li><a href="commands/time-add.html">time add</a></li>
 <li><a href="commands/time-list.html">time list</a></li>
 <li><a href="commands/time-total.html">time total</a></li>
+</ul>
+<h2>vcs update</h2>
+<ul>
+<li><a href="commands/update.html">update</a></li>
 </ul>
 <h2>vcs vale</h2>
 <ul>

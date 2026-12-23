@@ -45,6 +45,6 @@ A person never sees these. An agent sees one as a `vcs: next:` line on stderr.
 |---|---|
 | fail | read the message. Check the merge state with vcs pr status <n> |
 | lint | the command sends no text, so this exit does not occur. Check the arguments |
-| ok | run vcs pr status <n> to confirm the state says merged |
+| ok | run vcs pr status <n> to confirm the state says merged, then vcs issue list --state open for the next one |
 | unavailable | stop and ask the user. This host has no pr merge yet |
 | usage | give the pull request number. The method is merge, rebase, rebase-merge or squash |

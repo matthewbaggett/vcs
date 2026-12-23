@@ -106,7 +106,7 @@ func Run(o Options) Report {
 }
 
 // SettingsReport runs the checks of the Claude Code settings: the deny list, the guard hook, the
-// bypasses, and the allow list. `vcs git commit` runs these.
+// bypasses, `permissions.allow`, and the rules that cover a merge. `vcs git commit` runs these.
 func SettingsReport(o Options) Report {
 	s, problems := loadSettings(o)
 	var r Report
@@ -115,6 +115,7 @@ func SettingsReport(o Options) Report {
 	r.Results = append(r.Results, checkGuardHook(o, s)...)
 	r.Results = append(r.Results, checkBypass(s)...)
 	r.Results = append(r.Results, checkAllow(s)...)
+	r.Results = append(r.Results, checkMerge(s)...)
 	return r
 }
 

@@ -218,6 +218,14 @@
 <td>Start one run of a workflow that has a workflow_dispatch trigger.</td>
 </tr>
 <tr>
+<td><a href="commands/ci-notify.html"><code>vcs ci notify</code></a></td>
+<td>Make the issue tracker match the result of a workflow, so that a person sees a failed run that nobody watches.</td>
+</tr>
+<tr>
+<td><a href="commands/ci-watch.html"><code>vcs ci watch</code></a></td>
+<td>Follow every CI run of one commit, and print a line for each job that changes state.</td>
+</tr>
+<tr>
 <td><a href="commands/ci-jobs.html"><code>vcs ci jobs</code></a></td>
 <td>List the jobs of one CI run.</td>
 </tr>
@@ -548,6 +556,21 @@
 </tr>
 </tbody>
 </table>
+<h2 id="vcs-guard"><code>vcs guard</code></h2>
+<table>
+<thead>
+<tr>
+<th>Verb</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="commands/guard.html"><code>vcs guard</code></a></td>
+<td>Check one tool call of Claude Code before it runs, as a PreToolUse hook does.</td>
+</tr>
+</tbody>
+</table>
 <h2 id="vcs-doctor"><code>vcs doctor</code></h2>
 <table>
 <thead>
@@ -560,6 +583,25 @@
 <tr>
 <td><a href="commands/doctor.html"><code>vcs doctor</code></a></td>
 <td>Check that a project forces its agents to use vcs.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="vcs-check"><code>vcs check</code></h2>
+<table>
+<thead>
+<tr>
+<th>Verb</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="commands/check-screenshots.html"><code>vcs check screenshots</code></a></td>
+<td>Fail a pull request that changes what a user sees and carries no screenshot.</td>
+</tr>
+<tr>
+<td><a href="commands/check-attribution.html"><code>vcs check attribution</code></a></td>
+<td>Fail a commit or a text that credits an AI tool.</td>
 </tr>
 </tbody>
 </table>
@@ -752,7 +794,7 @@
 <tbody>
 <tr>
 <td><a href="commands/auth-setup.html"><code>vcs auth setup</code></a></td>
-<td>Find a token for each forge of the repository, test it with read calls, and copy it into the system keyring.</td>
+<td>Find a token for each forge of the repository, test it with read calls, and keep it.</td>
 </tr>
 <tr>
 <td><a href="commands/auth-status.html"><code>vcs auth status</code></a></td>
@@ -761,6 +803,21 @@
 <tr>
 <td><a href="commands/auth-logout.html"><code>vcs auth logout</code></a></td>
 <td>Delete the tokens that vcs stored for one host and for this repository.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="vcs-update"><code>vcs update</code></h2>
+<table>
+<thead>
+<tr>
+<th>Verb</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="commands/update.html"><code>vcs update</code></a></td>
+<td>Replace this binary with the newest release.</td>
 </tr>
 </tbody>
 </table>
@@ -774,6 +831,9 @@
 <li><a href="dependencies.html">Dependencies</a></li>
 <li><a href="install.html">Install</a></li>
 <li><a href="quickstart.html">Quickstart</a></li>
+<li><a href="work-loop.html">The work loop</a></li>
+<li><a href="loop-developer.html">The loop for a developer</a></li>
+<li><a href="loop-agent.html">The loop for an agent</a></li>
 <li><a href="concepts.html">Concepts</a></li>
 </ul>
 <h2>Reference</h2>
@@ -807,6 +867,11 @@
 <li><a href="commands/board-move.html">board move</a></li>
 <li><a href="commands/board-view.html">board view</a></li>
 </ul>
+<h2>vcs check</h2>
+<ul>
+<li><a href="commands/check-attribution.html">check attribution</a></li>
+<li><a href="commands/check-screenshots.html">check screenshots</a></li>
+</ul>
 <h2>vcs ci</h2>
 <ul>
 <li><a href="commands/ci-artifact-get.html">ci artifact get</a></li>
@@ -815,8 +880,10 @@
 <li><a href="commands/ci-failed.html">ci failed</a></li>
 <li><a href="commands/ci-jobs.html">ci jobs</a></li>
 <li><a href="commands/ci-log.html">ci log</a></li>
+<li><a href="commands/ci-notify.html">ci notify</a></li>
 <li><a href="commands/ci-rerun.html">ci rerun</a></li>
 <li><a href="commands/ci-runs.html">ci runs</a></li>
+<li><a href="commands/ci-watch.html">ci watch</a></li>
 </ul>
 <h2>vcs comment</h2>
 <ul>
@@ -844,6 +911,10 @@
 <li><a href="commands/git-push.html">git push</a></li>
 <li><a href="commands/git-rebase.html">git rebase</a></li>
 <li><a href="commands/git-stash.html">git stash</a></li>
+</ul>
+<h2>vcs guard</h2>
+<ul>
+<li><a href="commands/guard.html">guard</a></li>
 </ul>
 <h2>vcs help</h2>
 <ul>
@@ -946,6 +1017,10 @@
 <li><a href="commands/time-add.html">time add</a></li>
 <li><a href="commands/time-list.html">time list</a></li>
 <li><a href="commands/time-total.html">time total</a></li>
+</ul>
+<h2>vcs update</h2>
+<ul>
+<li><a href="commands/update.html">update</a></li>
 </ul>
 <h2>vcs vale</h2>
 <ul>

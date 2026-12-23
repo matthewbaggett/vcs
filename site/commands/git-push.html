@@ -11,7 +11,7 @@
 <div class="layout">
 <main>
 <h1 id="the-vcs-git-push-command">The <code>vcs git push</code> command</h1>
-<p>Push with the guard checks: never a force-push, never a hook bypass. With no arguments it pushes the current branch, and sets the upstream when the branch has none that carries its name. When hk.pkl declares a pre-push stage, vcs runs it first, and a bad step stops the push. vcs then tells git to skip its own pre-push hook, so that the check runs once. With no hk.pkl and no pre-push hook, vcs runs its common set: a secret scan of the added lines, and go test on the changed packages. Git keeps a hook that does not call hk. It also keeps the hk hook when the push sends more than the current branch.</p>
+<p>Push with the guard checks: never a force-push, never a hook bypass. With no arguments it pushes the current branch, and sets the upstream when the branch has none that carries its name. When hk.pkl declares a pre-push stage, vcs runs it first, and a bad step stops the push. vcs then tells git to skip its own pre-push hook, so that the check runs once. With no hk.pkl and no pre-push hook, vcs runs its common set: a secret scan of the added lines, and go test on the changed packages. Git keeps a hook that does not call hk. It also keeps the hk hook when the push sends more than the current branch. After a push, standard error names the command that watches the checks. It is vcs pr watch for a branch with an open pull request. It is vcs ci runs for any other branch.</p>
 <p>The command tree generates this page, so change the tree and not the page.</p>
 <h2 id="usage">Usage</h2>
 <pre><code class="language-text">vcs git [-C &lt;dir&gt;] push [&lt;git push arguments&gt;...]
@@ -53,7 +53,7 @@ To forge.example:acme/app.git
 </tr>
 <tr>
 <td>ok</td>
-<td>open or update the pull request</td>
+<td>for a new branch, run vcs pr create <title> --body-file <file> --draft. For an open pull request, run vcs pr watch <n></td>
 </tr>
 <tr>
 <td>unavailable</td>
@@ -75,6 +75,9 @@ To forge.example:acme/app.git
 <li><a href="../dependencies.html">Dependencies</a></li>
 <li><a href="../install.html">Install</a></li>
 <li><a href="../quickstart.html">Quickstart</a></li>
+<li><a href="../work-loop.html">The work loop</a></li>
+<li><a href="../loop-developer.html">The loop for a developer</a></li>
+<li><a href="../loop-agent.html">The loop for an agent</a></li>
 <li><a href="../concepts.html">Concepts</a></li>
 </ul>
 <h2>Reference</h2>
@@ -108,6 +111,11 @@ To forge.example:acme/app.git
 <li><a href="../commands/board-move.html">board move</a></li>
 <li><a href="../commands/board-view.html">board view</a></li>
 </ul>
+<h2>vcs check</h2>
+<ul>
+<li><a href="../commands/check-attribution.html">check attribution</a></li>
+<li><a href="../commands/check-screenshots.html">check screenshots</a></li>
+</ul>
 <h2>vcs ci</h2>
 <ul>
 <li><a href="../commands/ci-artifact-get.html">ci artifact get</a></li>
@@ -116,8 +124,10 @@ To forge.example:acme/app.git
 <li><a href="../commands/ci-failed.html">ci failed</a></li>
 <li><a href="../commands/ci-jobs.html">ci jobs</a></li>
 <li><a href="../commands/ci-log.html">ci log</a></li>
+<li><a href="../commands/ci-notify.html">ci notify</a></li>
 <li><a href="../commands/ci-rerun.html">ci rerun</a></li>
 <li><a href="../commands/ci-runs.html">ci runs</a></li>
+<li><a href="../commands/ci-watch.html">ci watch</a></li>
 </ul>
 <h2>vcs comment</h2>
 <ul>
@@ -145,6 +155,10 @@ To forge.example:acme/app.git
 <li><a href="../commands/git-push.html" aria-current="page">git push</a></li>
 <li><a href="../commands/git-rebase.html">git rebase</a></li>
 <li><a href="../commands/git-stash.html">git stash</a></li>
+</ul>
+<h2>vcs guard</h2>
+<ul>
+<li><a href="../commands/guard.html">guard</a></li>
 </ul>
 <h2>vcs help</h2>
 <ul>
@@ -247,6 +261,10 @@ To forge.example:acme/app.git
 <li><a href="../commands/time-add.html">time add</a></li>
 <li><a href="../commands/time-list.html">time list</a></li>
 <li><a href="../commands/time-total.html">time total</a></li>
+</ul>
+<h2>vcs update</h2>
+<ul>
+<li><a href="../commands/update.html">update</a></li>
 </ul>
 <h2>vcs vale</h2>
 <ul>

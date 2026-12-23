@@ -151,11 +151,3 @@ func (s setupSummary) print(env Env, f authForge) {
 	}
 	line("To undo", "vcs auth logout --host "+f.host)
 }
-
-// keptIn names the place of a saved token, and says why it is not the keyring.
-func keptIn(where string) string {
-	if where == auth.InFile {
-		return where + " (no system keyring answered)"
-	}
-	return where
-}

@@ -42,6 +42,6 @@ A person never sees these. An agent sees one as a `vcs: next:` line on stderr.
 | Outcome | Hint |
 |---|---|
 | fail | check the number with vcs issue list |
-| ok | none |
+| ok | to work on it, run vcs git branch create <type/short-name> |
 | unavailable | stop and ask the user. This host has no issue view yet |
 | usage | run vcs issue view <n> with the number of one issue |

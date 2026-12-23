@@ -190,16 +190,35 @@ func (g gitRunner) branchOK() int {
 		fprintln(g.env.Stdout, "vcs: check branch-name: skipped (detached head)")
 		return -1
 	}
-	if r := guard.Branch(b); len(r) > 0 {
+	if r := g.guardBranch(b); len(r) > 0 {
 		return g.refuse(ExitFail, "guard: %s. Rename it: vcs git branch rename <type>/<short-description>", r[0])
 	}
 	return g.lintBranch(b)
 }
 
-// lintBranch runs the project's scripts/lint-branch-name.sh on a branch name, when the project has it.
-func (g gitRunner) lintBranch(b string) int {
+// guardBranch checks a branch name. A project with scripts/lint-branch-name.sh can add a type:
+// for a type that the guard does not know, the script decides. lintBranch then runs it and shows
+// what it says. The shape type/short-description holds in each case.
+func (g gitRunner) guardBranch(b string) []string {
+	r := guard.Branch(b)
+	if len(r) > 0 && guard.Shaped(b) && g.branchScript() != "" {
+		return nil
+	}
+	return r
+}
+
+// branchScript is the path of the project's scripts/lint-branch-name.sh, or empty.
+func (g gitRunner) branchScript() string {
 	top, code := g.query("rev-parse", "--show-toplevel")
 	if s := filepath.Join(top, "scripts", "lint-branch-name.sh"); code == 0 && isExec(s) {
+		return s
+	}
+	return ""
+}
+
+// lintBranch runs the project's scripts/lint-branch-name.sh on a branch name, when the project has it.
+func (g gitRunner) lintBranch(b string) int {
+	if s := g.branchScript(); s != "" {
 		var out bytes.Buffer
 		if g.env.Exec(g.ctx, s, []string{b}, &out, &out) != 0 {
 			fprint(g.env.Stderr, out.String())
@@ -582,6 +601,7 @@ func (g gitRunner) push(args []string) int {
 		if b := g.branchName(); b != "" {
 			g.prHint(b)
 		}
+		g.watchHint(args)
 	}
 	return code
 }
@@ -709,7 +729,7 @@ func (g gitRunner) branch(v Verb, args []string) int {
 		if len(names) < 1 || len(names) > 2 || force || remote || strings.HasPrefix(names[0], "-") {
 			return usage(g.env, v)
 		}
-		if r := guard.Branch(names[0]); len(r) > 0 {
+		if r := g.guardBranch(names[0]); len(r) > 0 {
 			return g.refuse(ExitFail, "guard: %s", r[0])
 		}
 		if c := g.lintBranch(names[0]); c >= 0 {
@@ -760,7 +780,7 @@ func (g gitRunner) branch(v Verb, args []string) int {
 		if _, code := g.query("show-ref", "--verify", "--quiet", "refs/heads/"+old); code != 0 {
 			return g.refuse(ExitFail, "no local branch %s", old)
 		}
-		if r := guard.Branch(next); len(r) > 0 {
+		if r := g.guardBranch(next); len(r) > 0 {
 			return g.refuse(ExitFail, "guard: %s", r[0])
 		}
 		if c := g.lintBranch(next); c >= 0 {

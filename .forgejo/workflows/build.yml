@@ -1,4 +1,5 @@
-# Build the vcs binaries. A push to main makes a dev build. A tag v* makes a release.
+# Build the vcs binaries. A push to main makes a dev build and the release `dev`. A tag v*
+# makes a release, which is then `latest`.
 name: Build
 
 on:
@@ -8,8 +9,17 @@ on:
     tags:
       - 'v*'
 
+# One run for a ref at a time, so that an older push does not move the tag dev back.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+
 env:
   CGO_ENABLED: "0"
+  # Fewer compiles at once, and an earlier memory cleanup. Without these the runner can kill
+  # the compiler. See issue 212.
+  GOFLAGS: -p=4
+  GOGC: "50"
 
 jobs:
   build:
@@ -53,6 +63,15 @@ jobs:
             done
           done
           (cd dist && sha256sum vcs_* > "vcs_${VERSION}_checksums.txt")
+          # A stable release also holds each file under a name with no version, so that the
+          # address releases/latest/download/<name> stays the same.
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            (cd dist
+              for os in linux darwin windows; do
+                for f in vcs_"${VERSION}"_"${os}"_*; do cp "$f" "vcs_${f#vcs_"${VERSION}"_}"; done
+              done
+              sha256sum vcs_linux_* vcs_darwin_* vcs_windows_* > vcs_checksums.txt)
+          fi
           echo "built=true" >> "$GITHUB_OUTPUT"
       # Forgejo supports upload-artifact v3 only.
       - name: Upload the artifacts
@@ -73,6 +92,7 @@ jobs:
       API: ${{ github.server_url }}/api/v1/repos/${{ github.repository }}
       TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
     steps:
+      - uses: actions/checkout@v7
       - name: Download the artifacts
         uses: actions/download-artifact@v3
         with:
@@ -80,24 +100,43 @@ jobs:
           path: dist
       # A dev build is a pre-release on a new tag named dev-<short sha>.
       # A v* tag already exists, so its release reuses the tag.
-      - name: Create the release
-        id: rel
+      - name: Publish the release
         run: |
           prerelease=false
           if [ "${GITHUB_REF_TYPE}" != "tag" ]; then prerelease=true; fi
-          jq -n --arg tag "$VERSION" --arg sha "$GITHUB_SHA" --argjson pre "$prerelease" \
-            '{tag_name: $tag, target_commitish: $sha, name: $tag, prerelease: $pre,
-              body: ("Build of commit " + $sha)}' > release.json
-          curl -fsS -X POST "$API/releases" \
-            -H "Authorization: token $TOKEN" -H "Content-Type: application/json" \
-            -d @release.json -o out.json
-          echo "id=$(jq -r .id out.json)" >> "$GITHUB_OUTPUT"
-      - name: Attach the files
+          TAG="$VERSION" PRERELEASE=$prerelease .forgejo/scripts/release.sh forgejo dist
+      - name: Replace the release dev
+        if: github.ref == 'refs/heads/main'
+        run: TAG=dev PRERELEASE=true ROLLING=1 HEAD_API="$API" HEAD_TOKEN="$TOKEN" .forgejo/scripts/release.sh forgejo dist
+
+  # A push to main also replaces the release `dev` on GitHub, where the public downloads are.
+  dev-github:
+    name: Publish dev to GitHub
+    needs: build
+    if: needs.build.outputs.built == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    container: ghcr.io/matthewbaggett/act-runner:php8.5-tools
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      API: https://api.github.com/repos/matthewbaggett/vcs
+      UPLOAD: https://uploads.github.com/repos/matthewbaggett/vcs
+      TOKEN: ${{ secrets.GH_RELEASE_TOKEN }}
+      HEAD_API: ${{ github.server_url }}/api/v1/repos/${{ github.repository }}
+      HEAD_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Download the artifacts
+        uses: actions/download-artifact@v3
+        with:
+          name: vcs-${{ needs.build.outputs.version }}
+          path: dist
+      - name: Replace the release dev
         run: |
-          for f in dist/*; do
-            curl -fsS -X POST "$API/releases/${{ steps.rel.outputs.id }}/assets?name=$(basename "$f")" \
-              -H "Authorization: token $TOKEN" -F "attachment=@$f" -o /dev/null
-          done
+          if [ -z "$TOKEN" ]; then
+            echo "::notice::The secret GH_RELEASE_TOKEN is absent. Skipping the GitHub release."
+            exit 0
+          fi
+          TAG=dev PRERELEASE=true ROLLING=1 .forgejo/scripts/release.sh github dist
 
   # A v* tag also makes a GitHub release. Without the secret the job prints a notice and passes.
   publish-github:
@@ -108,32 +147,24 @@ jobs:
     container: ghcr.io/matthewbaggett/act-runner:php8.5-tools
     env:
       VERSION: ${{ needs.build.outputs.version }}
-      GH_REPO: matthewbaggett/vcs
-      GH_TOKEN: ${{ secrets.GH_RELEASE_TOKEN }}
+      API: https://api.github.com/repos/matthewbaggett/vcs
+      UPLOAD: https://uploads.github.com/repos/matthewbaggett/vcs
+      TOKEN: ${{ secrets.GH_RELEASE_TOKEN }}
     steps:
+      - uses: actions/checkout@v7
       - name: Download the artifacts
-        if: env.GH_TOKEN != ''
+        if: env.TOKEN != ''
         uses: actions/download-artifact@v3
         with:
           name: vcs-${{ needs.build.outputs.version }}
           path: dist
-      - name: Create the release and attach the files
+      - name: Publish the release
         run: |
-          if [ -z "$GH_TOKEN" ]; then
+          if [ -z "$TOKEN" ]; then
             echo "::notice::The secret GH_RELEASE_TOKEN is absent. Skipping the GitHub release."
             exit 0
           fi
-          jq -n --arg tag "$VERSION" --arg sha "$GITHUB_SHA" \
-            '{tag_name: $tag, target_commitish: $sha, name: $tag, body: ("Build of commit " + $sha)}' > release.json
-          curl -fsS -X POST "https://api.github.com/repos/$GH_REPO/releases" \
-            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
-            -d @release.json -o out.json
-          id=$(jq -r .id out.json)
-          for f in dist/*; do
-            curl -fsS -X POST "https://uploads.github.com/repos/$GH_REPO/releases/$id/assets?name=$(basename "$f")" \
-              -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/octet-stream" \
-              --data-binary "@$f" -o /dev/null
-          done
+          TAG="$VERSION" PRERELEASE=false .forgejo/scripts/release.sh github dist
 
   # Push the image to ghcr.io. Without the secret GHCR_TOKEN the job prints a notice and passes.
   # The token needs the scope write:packages. The job needs a runner with a Docker daemon.

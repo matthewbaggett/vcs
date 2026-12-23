@@ -61,11 +61,56 @@ The checksum file is `vcs_<version>_checksums.txt`. It lists the sha256 sum of e
 5. Move it onto your `PATH` and name it `vcs`.
 6. Run `vcs session status` to see that it starts.
 
-## Dev builds
+## Updates
 
-A push to `main` makes a pre-release named `dev-<short sha>`. It holds the same six binaries. Use
-it to try a change before the owner tags a release. The download links of this page show the newest
-pre-release when the mirror holds one.
+Once a day, a release build asks for the newest release. It reads one address:
+`https://api.github.com/repos/matthewbaggett/vcs/releases/latest`. The request holds the address
+and the `User-Agent` `vcs`. It holds no token and no version. A second process sends it, so your
+command does not wait.
+
+A newer release gives one notice a day on standard error. To update, run `vcs update`. It compares
+the download with the release checksums, and puts it in place in one rename. Windows keeps the old
+file as `vcs.exe.old`. See [update](commands/update.md).
+
+| To | Run |
+|---|---|
+| Ask now, and change nothing | `vcs update --check` |
+| Turn the automatic update on | `vcs update --auto on`. It is off until you do this |
+| Turn the daily check off | `vcs update --daily off`, or set `VCS_NO_UPDATE_CHECK=1` |
+
+The daily check does not run in CI, in a git script, in a development build, or without a terminal
+on standard error.
+
+A package manager keeps its own binary. For a binary that mise installed, the notice names
+`mise upgrade --bump github:matthewbaggett/vcs`. Without write access to the file, `vcs` only
+gives the notice.
+
+## The names latest and dev
+
+`latest` is the newest stable release. `dev` is the newest build of `main`. Use `latest` unless you
+want to try a change before the owner tags a release.
+
+| To | With `latest` | With `dev` |
+|---|---|---|
+| Download for Linux on x86-64 | `releases/latest/download/vcs_linux_amd64` | `releases/download/dev/vcs_linux_amd64` |
+| Run the image | `ghcr.io/matthewbaggett/vcs:latest` | `ghcr.io/matthewbaggett/vcs:dev` |
+
+The download addresses start with `https://github.com/matthewbaggett/vcs/`. The file names hold no
+version. A stable release holds these names from the first tag after `v0.0.15`. The other files are
+`vcs_linux_arm64`, `vcs_darwin_amd64`, `vcs_darwin_arm64`, `vcs_windows_amd64.exe`,
+`vcs_windows_arm64.exe`, and `vcs_checksums.txt`.
+
+To pin the newest stable release with mise:
+
+```bash
+mise use github:matthewbaggett/vcs@latest
+```
+
+A `dev` binary reports `dev-<short sha>` as its version. It gives no update notice. To update it,
+download it again.
+
+A push to `main` also makes a pre-release named `dev-<short sha>` on Forgejo. It stays. Use it to go
+back to one build.
 
 ## Build it yourself
 
