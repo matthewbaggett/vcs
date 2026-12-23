@@ -2,10 +2,10 @@ package cli
 
 import (
 	"context"
-	"os"
-	"path/filepath"
 	"slices"
 	"strings"
+
+	"git.grey.ooo/packages/vcs/pkg/hooks"
 )
 
 const prePush = "pre-push"
@@ -16,6 +16,13 @@ func (g gitRunner) pushHooks(top string, args []string) (skip bool, code int) {
 	// A delete sends no commit, so there is nothing to check.
 	if slices.Contains(args, "--delete") || slices.Contains(args, "-d") {
 		return false, -1
+	}
+	if noHK(top) {
+		scope := hooks.ResolveScope(g.ctx, top, prePush)
+		if !pushesHead(args, g.branchName()) {
+			scope = hooks.Scope{Kind: hooks.ScopeTree, Reason: "whole tree (the push sends another ref)"}
+		}
+		return false, g.common(top, prePush, scope)
 	}
 	declared, code := g.declared(top, prePush)
 	if code >= 0 || len(declared) == 0 {
@@ -67,11 +74,17 @@ func beforePR(ctx context.Context, head string, env Env) int {
 	if code != 0 || top == "" {
 		return ExitOK
 	}
-	if _, err := os.Stat(filepath.Join(top, "hk.pkl")); err != nil || g.branchName() != head {
+	if g.branchName() != head {
 		return ExitOK
 	}
 	// A count that git cannot give means that origin does not hold the branch yet.
 	if n, code := g.query("rev-list", "--count", "origin/"+head+"..HEAD"); code == 0 && n == "0" {
+		return ExitOK
+	}
+	if noHK(top) {
+		if c := g.common(top, prePush, hooks.ResolveScope(ctx, top, prePush)); c >= 0 {
+			return c
+		}
 		return ExitOK
 	}
 	declared, c := g.declared(top, prePush)

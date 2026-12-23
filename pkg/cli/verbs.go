@@ -1001,7 +1001,7 @@ var Tree = []Verb{
 	{
 		Noun: "git", Name: "commit", Sends: true,
 		Usage:   "vcs git [-C <dir>] commit <git commit arguments>...",
-		Summary: "Commit with the guard checks. It refuses a hook bypass, a commit on main, a bad branch name, and an AI credit line. It runs the prose lint on the message. Then, when the repo has a .vale.ini and the index holds Markdown, it runs Vale on the staged .md files. It reads the index, not the working tree. Last, it runs the project's scripts/lint-branch-name.sh and the project checks. When hk.pkl declares a pre-commit or commit-msg stage, vcs runs it next, and a bad step stops the commit. vcs then tells git to skip its own commit hooks, so that each check runs once. Git keeps them when the message is not final, when git stages more files itself, or when a hook that does not call hk is in place. Then it runs git commit. When the message is not final and no commit-msg hook is in place, vcs runs that stage on the message of the new commit. A leading -C <dir> works as it does for git.",
+		Summary: "Commit with the guard checks. It refuses a hook bypass, a commit on main, a bad branch name, and an AI credit line. It runs the prose lint on the message. Then, when the repo has a .vale.ini and the index holds Markdown, it runs Vale on the staged .md files. It reads the index, not the working tree. Last, it runs the project's scripts/lint-branch-name.sh and the project checks. When hk.pkl declares a pre-commit or commit-msg stage, vcs runs it next, and a bad step stops the commit. vcs then tells git to skip its own commit hooks, so that each check runs once. Git keeps them when the message is not final, when git stages more files itself, or when a hook that does not call hk is in place. With no hk.pkl and no pre-commit hook, vcs runs its common set: ShellCheck, hadolint, actionlint, yamllint, gofmt, and go vet, each only for the files that need it. A check can be error, warn, or off under [checks] in .vcs.toml. Then it runs git commit. When the message is not final and no commit-msg hook is in place, vcs runs that stage on the message of the new commit. A leading -C <dir> works as it does for git.",
 		Output:  "The whole output of git commit, after one line for each check.",
 		Exits:   []string{"0 committed", "1 a check or git failed", "64 usage error, or a refused flag", "65 a bad message, a Vale finding in a staged .md file, no working Vale, or a declared step that did not pass", "69 this build cannot run git, or a declared step cannot run"},
 		Hints: map[string]string{
@@ -1015,7 +1015,7 @@ var Tree = []Verb{
 	{
 		Noun: "git", Name: "push",
 		Usage:   "vcs git [-C <dir>] push [<git push arguments>...]",
-		Summary: "Push with the guard checks: never a force-push, never a hook bypass. With no arguments it pushes the current branch, and sets the upstream when the branch has none that carries its name. When hk.pkl declares a pre-push stage, vcs runs it first, and a bad step stops the push. vcs then tells git to skip its own pre-push hook, so that the check runs once. Git keeps a hook that does not call hk. It also keeps the hk hook when the push sends more than the current branch.",
+		Summary: "Push with the guard checks: never a force-push, never a hook bypass. With no arguments it pushes the current branch, and sets the upstream when the branch has none that carries its name. When hk.pkl declares a pre-push stage, vcs runs it first, and a bad step stops the push. vcs then tells git to skip its own pre-push hook, so that the check runs once. With no hk.pkl and no pre-push hook, vcs runs its common set: a secret scan of the added lines, and go test on the changed packages. Git keeps a hook that does not call hk. It also keeps the hk hook when the push sends more than the current branch.",
 		Output:  "The whole output of git push, after one line for each check.",
 		Exits:   []string{"0 pushed", "1 a check or git failed", "64 usage error, or a refused flag", "65 a declared step did not pass", "69 this build cannot run git, or a declared step cannot run"},
 		Hints: map[string]string{
@@ -1132,7 +1132,7 @@ var Tree = []Verb{
 	{
 		Noun: "hooks", Name: "run",
 		Usage:   "vcs hooks run <stage> [<message-file>] [--all] [--json]",
-		Summary: "Run one stage of hk.pkl with hk, on what changed. A commit stage takes the staged files. A push stage takes the commits since the upstream. It runs the check of each step, never the fix. It never calls git with a write.",
+		Summary: "Run one stage of hk.pkl with hk, on what changed. A commit stage takes the staged files. A push stage takes the commits since the upstream. It runs the check of each step, never the fix. It never calls git with a write. With no hk.pkl, it runs the common set of vcs, which .vcs.toml switches.",
 		Output:  "On standard error, one line for each step: `vcs: check <stage>/<step>:` then `ok`, `skipped`, `failed`, or `not run`. A step that did not pass shows its own output. A last line counts the steps and names the scope. With --json, one object on standard output holds the same data.",
 		Flags: []Flag{
 			{"--all", "Run on the whole tree."},

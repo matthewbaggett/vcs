@@ -54,6 +54,8 @@ func (s *gitSim) exec(_ context.Context, name string, args []string, stdout, _ i
 	}
 	line := name + " " + strings.Join(args, " ")
 	switch {
+	case strings.HasPrefix(line, "git rev-parse --path-format") || strings.HasPrefix(line, "git config --get-regexp"):
+		return 1
 	case line == "git status --porcelain --untracked-files=no":
 		if s.dirty {
 			_, _ = io.WriteString(stdout, " M file\n")

@@ -136,7 +136,11 @@ func hooksRun(ctx context.Context, v Verb, o opts, env Env) int {
 		}
 		req.MessageFile = file
 	}
-	rep, err := hooks.RunStage(ctx, req)
+	run := hooks.RunStage
+	if noHK(req.Root) {
+		run = runCommonStage(env)
+	}
+	rep, err := run(ctx, req)
 	if err != nil {
 		fprintf(env.Stderr, "vcs: %v\n", err)
 		return ExitUnavailable
