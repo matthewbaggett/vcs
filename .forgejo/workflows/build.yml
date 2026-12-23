@@ -10,6 +10,10 @@ on:
 
 env:
   CGO_ENABLED: "0"
+  # Fewer compiles at once, and an earlier memory cleanup. Without these the runner can kill
+  # the compiler. See issue 212.
+  GOFLAGS: -p=4
+  GOGC: "50"
 
 jobs:
   build:

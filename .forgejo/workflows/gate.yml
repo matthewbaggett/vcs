@@ -14,6 +14,10 @@ jobs:
     container: ghcr.io/matthewbaggett/act-runner:php8.5-tools
     env:
       ALEX_ROOT: /opt/alex
+      # Fewer compiles at once, and an earlier memory cleanup. Without these the runner can kill
+      # the compiler. See issue 212.
+      GOFLAGS: -p=4
+      GOGC: "50"
     steps:
       - uses: actions/checkout@v7
         with:
