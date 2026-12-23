@@ -59,15 +59,29 @@ func pushedBranches(args []string, current string) []string {
 	return out
 }
 
+// toOrigin says whether a push went to origin: it named origin, or no remote at all.
+func toOrigin(args []string) bool {
+	for _, a := range args {
+		if !strings.HasPrefix(a, "-") {
+			return a == "origin"
+		}
+	}
+	return true
+}
+
 // openPulls gives the open pull request of each branch. Any fault gives an empty result,
 // because a reminder must never break a push that worked.
 func (g gitRunner) openPulls(ctx context.Context) map[string]int {
 	found := map[string]int{}
 	h, repo, ok := g.remote()
-	if !ok || g.env.NewClient == nil {
+	newClient := g.env.QuietClient
+	if newClient == nil {
+		newClient = g.env.NewClient
+	}
+	if !ok || newClient == nil {
 		return found
 	}
-	c, err := g.env.NewClient(h, repo)
+	c, err := newClient(h, repo)
 	if err != nil {
 		return found
 	}
@@ -94,12 +108,20 @@ func (g gitRunner) watchHint(args []string) {
 	if len(branches) == 0 {
 		return
 	}
+	// A push to another remote starts no run that vcs can name.
+	host, repo, ok := g.remote()
+	if !ok {
+		return
+	}
 	pulls := g.openPulls(g.ctx)
 	for _, b := range branches {
+		if sha, found := commitOf(g.ctx, g.env, b); found && toOrigin(args) {
+			rememberPush(g.env, pushed{Host: host, Repo: repo, Ref: b, SHA: sha})
+		}
 		if n := pulls[b]; n > 0 {
 			sayWatch(g.env, fmt.Sprintf("vcs pr watch %d", n))
 			continue
 		}
-		sayWatch(g.env, "vcs ci runs --branch "+b+" --limit 5")
+		sayWatch(g.env, "vcs ci watch "+b)
 	}
 }

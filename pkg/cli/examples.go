@@ -26,6 +26,7 @@ var Examples = map[string]string{
 	"issue view":        "$ vcs issue view 14\n14\tFix the retry\topen\tbug\tv1.2\n\nThe client gives up after one failed call.\n\ncomment\tmaria\t2026-11-20\nI can reproduce this.",
 	"ci failed":         "$ vcs ci failed 12\n331\t902\tgate\tgo vet found a problem in pkg/cli/cli.go",
 	"ci runs":           "$ vcs ci runs --branch '#12' --limit 2\n331\t41\tfailure\t#12\t29a8b0f4c2d1\tAdd the retry\thttps://forge.example/acme/app/actions/runs/331\n330\t40\tsuccess\t#12\t5888000a1bc3\tAdd the retry\thttps://forge.example/acme/app/actions/runs/330",
+	"ci watch":          "$ vcs ci watch feature/x\n2026-10-17T10:00:00Z run 331 test: running\n2026-10-17T10:02:00Z run 331 test: failure  (vcs ci log 902 --tail 80)\nRESULT: a run did not pass",
 	"ci jobs":           "$ vcs ci jobs 331\n902\tgate\tfailure\t1\t\n903\tpublish\tskipped\t1\tno-log\nartifact\t77\tcoverage\t20480\t",
 	"ci artifacts":      "$ vcs ci artifacts 331\n77\tcoverage\t20480\t\n78\tbinaries\t5242880\texpired",
 	"ci artifact get":   "$ vcs ci artifact get 331 coverage -o out/coverage.txt\nout/coverage.txt\t20480",

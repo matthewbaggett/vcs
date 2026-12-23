@@ -295,8 +295,8 @@ var Tree = []Verb{
 	{
 		Noun: "pr", Name: "watch",
 		Usage:   "vcs pr watch <n> [--interval <seconds>] [--timeout <seconds>] [--remote <name>]\n       vcs pr watch <n> --status",
-		Summary: "Poll the checks and the merge state of one pull request until both settle.",
-		Output:  "One line each time the state changes: time, number, head, ci, and merge. Then a RESULT line. A failed check or a conflict adds a list before the RESULT line. With --status: watching #<n> pid=<pid>, or not watching #<n>.",
+		Summary: "Poll the checks and the merge state of one pull request until both settle. It also prints a line for each CI job that changes state.",
+		Output:  "A line for each job that changes state: time, run, job name, and state. A red job adds the vcs ci log command. One line each time the state changes: time, number, head, ci, and merge. Then a RESULT line. A failed check or a conflict adds a list before the RESULT line. With --status: watching #<n> pid=<pid>, or not watching #<n>.",
 		Flags: []Flag{
 			{"--interval", "Seconds between two polls. The default is 30."},
 			{"--timeout", "Seconds to wait before the command gives up. The default is 3600."},
@@ -510,6 +510,24 @@ var Tree = []Verb{
 			OutUsage:       "give a file name such as deploy.yml, a --ref, and inputs as key=value",
 			OutUnavailable: "stop and ask the user. This host has no workflow dispatch yet",
 			OutNoSession:   "stop and ask the user for a token with the write:repository scope",
+		},
+	},
+	{
+		Noun: "ci", Name: "watch",
+		Usage:   "vcs ci watch [<branch|tag|commit>] [--interval <seconds>] [--timeout <seconds>]",
+		Summary: "Follow every CI run of one commit, and print a line for each job that changes state. It works with no pull request. With no argument it takes the commit that you have checked out. For a branch it takes the commit that origin holds. After a push, a later vcs command also says once, on standard error, that a run turned red while nothing watched.",
+		Output:  "A line for each job that changes state: time, run, job name, and state. A red job adds the vcs ci log command. Then a RESULT line.",
+		Flags: []Flag{
+			{"--interval", "Seconds between two polls. The default is 30."},
+			{"--timeout", "Seconds to wait before the command gives up. The default is 3600."},
+		},
+		Exits: []string{"0 every run passed", "1 a run did not pass, the ref has no commit, or a read failed", "4 the timeout came first, or no run started", "64 usage error", "69 no usable driver, or the forge cannot list jobs"},
+		Hints: map[string]string{
+			OutOK:          "",
+			OutFail:        "read what vcs printed. For a red job, run the vcs ci log command that its line gives",
+			OutUsage:       "give at most one branch, tag, or commit",
+			OutTimeout:     "CI has not ended. Run vcs ci watch again, with a longer --timeout when you need it",
+			OutUnavailable: "stop and ask the user. This host cannot list jobs",
 		},
 	},
 	{

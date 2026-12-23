@@ -44,6 +44,10 @@ type Env struct {
 	// NewClient builds a driver for a host and a repo. It returns forge.ErrUnsupported
 	// when the host has no driver.
 	NewClient func(host, repo string) (forge.Client, error)
+	// QuietClient is NewClient for a call that must print nothing. Nil means NewClient.
+	QuietClient func(host, repo string) (forge.Client, error)
+	// WatchDir holds the commits that a push sent. Empty turns the notice of a red run off.
+	WatchDir string
 	// Sleep waits between two polls. A nil value waits in real time.
 	Sleep func(ctx context.Context, d time.Duration)
 	// Now and Hostname feed the trace stamp. A nil value reads the clock and the host.
@@ -106,6 +110,7 @@ var ansiRe = regexp.MustCompile(`\x1b\[[0-9;]*m`)
 // Run runs one command line and returns the exit code.
 func Run(ctx context.Context, args []string, env Env) int {
 	args = expandAlias(args)
+	tellRed(ctx, env, args)
 	if len(args) >= 2 && args[0] == "git" {
 		// The git verbs pass their arguments to git. The flag parser would refuse most of them.
 		// A leading -C <dir> works as it does for git, and it comes before the verb.
@@ -189,7 +194,7 @@ func hint(v Verb, code int, o opts, env Env) {
 	}
 	// A code with no outcome gets no text. The success text is for exit 0 only.
 	out := outcomes[code]
-	if v.Key() == "pr watch" && watchOutcomes[code] != "" {
+	if v.Name == "watch" && watchOutcomes[code] != "" {
 		out = watchOutcomes[code]
 	}
 	if h := v.Hints[out]; h != "" {
@@ -675,6 +680,12 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 			fprintln(env.Stderr, "vcs: an artifact name has no path separator")
 			return ExitUsage
 		}
+	case "ci watch":
+		i, iok := intFlag(o, "interval", 30)
+		t, tok := intFlag(o, "timeout", 3600)
+		if len(o.pos) > 1 || !iok || i < 1 || !tok || t < 1 {
+			return usage(env, v)
+		}
 	case "ci jobs", "ci rerun", "ci artifacts":
 		if len(o.pos) != 1 {
 			return usage(env, v)
@@ -873,6 +884,8 @@ func refuseClosed(ctx context.Context, c forge.Client, env Env, verb string, n i
 
 func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit, tail int, runIndex int64) int {
 	switch v.Key() {
+	case "ci watch":
+		return ciWatch(ctx, c, env, o)
 	case "pr watch":
 		return watch(ctx, c, env, n, o)
 	case "pr status":
