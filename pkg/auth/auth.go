@@ -4,8 +4,6 @@ package auth
 
 import (
 	"context"
-	"encoding/base64"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -38,6 +36,7 @@ func (s Secret) Reveal() string { return string(s) }
 // The sources of a token, in the order that setup looks in them.
 const (
 	SourceEnv   = "env"
+	SourceRepo  = "repo"
 	SourceStore = "store"
 	SourceTea   = "tea"
 	SourceFJ    = "fj"
@@ -68,7 +67,8 @@ type System struct {
 	Getenv    func(string) string
 	Home      string
 	ConfigDir string
-	GOOS      string
+	// Keyring is the system keyring. A nil value leaves only the private file.
+	Keyring Keyring
 	// Run runs a program and returns its standard output. An error means it failed.
 	Run func(ctx context.Context, c Command) (string, error)
 }
@@ -86,16 +86,22 @@ var hostRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9.-]*(:[0-9]+)?$`)
 
 func isGitHub(kind forge.Kind) bool { return kind == forge.KindGitHub }
 
-// Find returns each token that the machine holds for a host, in source order. A token that two
-// sources hold appears once, under the first.
-func (s *System) Find(ctx context.Context, kind forge.Kind, host string) []Found {
+// Find returns each token that the machine holds for a host, in source order: the environment,
+// then the key of this repository, then each source of the host. A token that two sources hold
+// appears once, under the first.
+func (s *System) Find(ctx context.Context, kind forge.Kind, host, repo string) []Found {
 	var out []Found
 	seen := map[Secret]bool{}
-	for _, src := range sources {
-		f, ok := s.Lookup(ctx, kind, host, src)
+	add := func(f Found, ok bool) {
 		if ok && !seen[f.Token] {
 			seen[f.Token] = true
 			out = append(out, f)
+		}
+	}
+	for _, src := range sources {
+		add(s.Lookup(ctx, kind, host, src))
+		if src == SourceEnv {
+			add(s.repoKey(ctx, host, repo))
 		}
 	}
 	return out
@@ -129,11 +135,16 @@ func (s *System) Lookup(ctx context.Context, kind forge.Kind, host, source strin
 		}
 	case SourceGH:
 		if isGitHub(kind) {
-			tok, detail = s.fromGH(ctx, host)
+			tok, detail = s.fromGH(host)
 		}
 	case SourceGit:
 		tok, detail = s.fromGit(ctx, host), "git credential helper"
 	}
+	return found(source, detail, tok)
+}
+
+// found checks the shape of one value that a source gave.
+func found(source, detail, tok string) (Found, bool) {
 	tok = strings.TrimSpace(tok)
 	if tok == "" || strings.ContainsAny(tok, " \t\r\n") {
 		return Found{}, false
@@ -185,7 +196,7 @@ func (s *System) fromFJ(host string) (string, string) {
 }
 
 // fromGH reads hosts.yml of gh, and then the keyring entry that gh makes. It never runs gh.
-func (s *System) fromGH(ctx context.Context, host string) (string, string) {
+func (s *System) fromGH(host string) (string, string) {
 	dir := s.Getenv("GH_CONFIG_DIR")
 	if dir == "" {
 		base := s.Getenv("XDG_CONFIG_HOME")
@@ -213,57 +224,17 @@ func (s *System) fromGH(ctx context.Context, host string) (string, string) {
 	if h.Token != "" {
 		return h.Token, path
 	}
-	// gh keeps one entry for each account, so ask for the active one first. The search by
-	// service alone can return the entry of any account.
-	var out string
-	if h.User != "" {
-		out = s.ghKeyring(ctx, host, h.User)
+	if s.Keyring == nil {
+		return "", ""
 	}
-	if out == "" {
-		out = s.ghKeyring(ctx, host, "")
-	}
-	return decodeKeyring(out), "gh keyring entry"
-}
-
-// ghKeyring reads one keyring entry of gh. An empty user takes any account.
-func (s *System) ghKeyring(ctx context.Context, host, user string) string {
-	c := Command{Name: "secret-tool", Args: []string{"lookup", "service", "gh:" + host}}
-	by := []string{"username", user}
-	switch s.GOOS {
-	case "linux":
-	case "darwin":
-		c = Command{Name: "security", Args: []string{"find-generic-password", "-s", "gh:" + host, "-w"}}
-		by = []string{"-a", user}
-	default:
-		return ""
-	}
-	if user != "" {
-		c.Args = append(c.Args, by...)
-	}
-	out, err := s.Run(ctx, c)
-	if err != nil {
-		return ""
-	}
-	return strings.TrimSpace(out)
-}
-
-// decodeKeyring removes the wrapping that the keyring module of gh adds on macOS.
-func decodeKeyring(v string) string {
-	if rest, ok := strings.CutPrefix(v, "go-keyring-base64:"); ok {
-		b, err := base64.StdEncoding.DecodeString(rest)
-		if err != nil {
-			return ""
+	// gh keeps one entry for each account, and the active one under an empty user too. Ask for
+	// the account that hosts.yml names, so another account never answers.
+	for _, user := range []string{h.User, ""} {
+		if v, err := s.Keyring.Get("gh:"+host, user); err == nil && v != "" {
+			return v, "gh keyring entry"
 		}
-		return string(b)
 	}
-	if rest, ok := strings.CutPrefix(v, "go-keyring-encoded:"); ok {
-		b, err := hex.DecodeString(rest)
-		if err != nil {
-			return ""
-		}
-		return string(b)
-	}
-	return v
+	return "", ""
 }
 
 // fromGit asks the credential helpers of git. Every prompt is off, so it never waits for a person.
@@ -285,7 +256,8 @@ func (s *System) fromGit(ctx context.Context, host string) string {
 	return ""
 }
 
-// Record names the source that setup chose for each host. It holds no token.
+// Record names each host whose token setup stored, with the source it came from. It holds no
+// token.
 type Record map[string]string
 
 func (s *System) recordPath() string { return filepath.Join(s.ConfigDir, "auth.json") }
@@ -321,14 +293,18 @@ func (s *System) Remember(host, source string) error {
 	return writePrivate(s.recordPath(), append(data, '\n'))
 }
 
-// Current returns the token that a verb uses for a host: the environment, then the recorded
-// source, then the tea config. It reports false when there is none.
-func (s *System) Current(ctx context.Context, kind forge.Kind, host string) (Found, bool) {
+// Current returns the token that a verb uses for a host and a repository: the environment, then
+// the key of the repository, then the stored key of the host, then the tea config. It reports
+// false when there is none.
+func (s *System) Current(ctx context.Context, kind forge.Kind, host, repo string) (Found, bool) {
 	if f, ok := s.Lookup(ctx, kind, host, SourceEnv); ok {
 		return f, true
 	}
-	if r, err := s.Records(); err == nil && r[host] != "" && r[host] != SourceEnv {
-		if f, ok := s.Lookup(ctx, kind, host, r[host]); ok {
+	if f, ok := s.repoKey(ctx, host, repo); ok {
+		return f, true
+	}
+	if r, err := s.Records(); err == nil && r[host] != "" {
+		if f, ok := s.Lookup(ctx, kind, host, SourceStore); ok {
 			return f, true
 		}
 	}

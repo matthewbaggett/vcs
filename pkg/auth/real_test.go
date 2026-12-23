@@ -14,7 +14,7 @@ import (
 func realSystem(t *testing.T) *System {
 	t.Helper()
 	dir := t.TempDir()
-	return &System{Getenv: os.Getenv, Home: dir, ConfigDir: filepath.Join(dir, "vcs"), GOOS: "linux", Run: Exec}
+	return &System{Getenv: os.Getenv, Home: dir, ConfigDir: filepath.Join(dir, "vcs"), Keyring: OSKeyring{}, Run: Exec}
 }
 
 // The real git reads a fixture helper, and asks a person nothing when there is no helper.
@@ -45,7 +45,7 @@ func TestRealGitCredential(t *testing.T) {
 	}
 }
 
-// The real secret-tool stores, reads, and clears an entry. This test writes to the keyring of
+// The real keyring module stores, reads, and deletes an entry. This test writes to the keyring of
 // the D-Bus session that runs it, so it needs VCS_KEYRING_TEST=1. Run it under dbus-run-session
 // with a Secret Service of its own, never on the session of a person.
 func TestRealKeyring(t *testing.T) {
@@ -62,6 +62,10 @@ func TestRealKeyring(t *testing.T) {
 	if where, err = s.Save(ctx, host, "fixture-token-2"); err != nil || where != InKeyring {
 		t.Fatalf("replace: %q %v", where, err)
 	}
+	if where, err = s.Save(ctx, RepoKey(host, "o/r"), "fixture-repo"); err != nil || where != InKeyring {
+		t.Fatalf("repo key: %q %v", where, err)
+	}
+	t.Cleanup(func() { _ = s.Delete(ctx, RepoKey(host, "o/r")) })
 	if f, ok := s.Lookup(ctx, forge.KindForgejo, host, SourceStore); !ok || f.Token.Reveal() != "fixture-token-2" {
 		t.Fatalf("lookup: %v", ok)
 	}
@@ -74,13 +78,10 @@ func TestRealKeyring(t *testing.T) {
 
 	// gh keeps one entry for each account. hosts.yml names the active one.
 	store := func(user, secret string) {
-		c := Command{Name: "secret-tool", Args: []string{"store", "--label=fixture", "service", "gh:" + host, "username", user}, Stdin: secret}
-		if _, err := s.Run(ctx, c); err != nil {
+		if err := (OSKeyring{}).Set("gh:"+host, user, secret); err != nil {
 			t.Fatal(err)
 		}
-		t.Cleanup(func() {
-			_, _ = s.Run(ctx, Command{Name: "secret-tool", Args: []string{"clear", "service", "gh:" + host, "username", user}})
-		})
+		t.Cleanup(func() { _ = (OSKeyring{}).Delete("gh:"+host, user) })
 	}
 	store("old-account", "fixture-old")
 	store("maria", "fixture-active")

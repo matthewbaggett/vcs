@@ -4,8 +4,9 @@ This page takes you from a new install to a merged change.
 
 ## 1. Make a token
 
-Run the setup step in your checkout. It finds a token that is on your machine. With none, it opens
-the token page of your forge, and stores the token that you paste.
+Run the setup step in your checkout. It finds a token that is on your machine, and copies it into
+your keyring. With none, or with `--new`, it opens the token page of your forge. It keeps the token
+that you paste for this repository only, unless you give `--host-wide`.
 
 ```bash
 vcs auth setup

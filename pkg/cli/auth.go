@@ -36,7 +36,7 @@ const adviceSetup = "run vcs auth setup"
 
 func init() {
 	NounPurpose["auth"] = "Find or collect the token of each forge."
-	Examples["auth setup"] = "$ vcs auth setup\nUse the token from tea config for git.example.com? [Y/n] y\ngit.example.com\ttea\tready as maria"
+	Examples["auth setup"] = "$ vcs auth setup\nUse the token from tea config for git.example.com? [Y/n] y\nCopied to the system keyring.\ngit.example.com\ttea\tready as maria"
 	Examples["auth status"] = "$ vcs auth status\ngit.example.com\tforgejo\ttea\tready as maria\nwrite access is not tested. The verbs need write:repository, write:issue, and write:package"
 	Examples["auth logout"] = "$ vcs auth logout --host git.example.com\nok"
 	hints := func(ok, fail, usage string) map[string]string {
@@ -45,17 +45,21 @@ func init() {
 	Tree = append(Tree,
 		Verb{
 			Noun: "auth", Name: "setup",
-			Usage:   "vcs auth setup [--yes] [--host <host>] [--repo <owner/name>]",
-			Summary: "Find a token for each forge of the repository, test it with read calls, and record its source. It looks in the environment, the vcs store, tea, fj, gh, and the git credential helpers. With no token that works, it opens the token page and reads a pasted token from a hidden prompt. It never prints a token.",
+			Usage:   "vcs auth setup [--yes] [--new] [--host-wide] [--host <host>] [--repo <owner/name>]",
+			Summary: "Find a token for each forge of the repository, test it with read calls, and copy it into the system keyring. It looks in the environment, the vcs store, tea, fj, gh, and the git credential helpers. With no token that works, it opens the page for the smallest token, reads a pasted token from a hidden prompt, and keeps it for this repository only. It says when a token reaches more than the repository. It never prints a token.",
 			Output:  "One row for each forge: the host, the source, and the result. The other lines go to standard error.",
-			Flags:   []Flag{{"--yes", "Take the first token that works, and ask nothing about it."}},
-			Exits:   []string{"0 each forge has a token that works", "1 a forge has no token that works, or a call failed", "64 usage error", "69 no forge here has a driver"},
-			Hints:   hints("", "stop and ask the user to run vcs auth setup in a terminal. Never ask for a token in chat", "run vcs auth setup, or add --yes to take a found token"),
+			Flags: []Flag{
+				{"--yes", "Take the first token that works, and ask nothing about it."},
+				{"--new", "Skip the found tokens, and paste a new one."},
+				{"--host-wide", "Keep a pasted token for every repository of the host, not for this repository only."},
+			},
+			Exits: []string{"0 each forge has a token that works", "1 a forge has no token that works, or a call failed", "64 usage error", "69 no forge here has a driver"},
+			Hints: hints("", "stop and ask the user to run vcs auth setup in a terminal. Never ask for a token in chat", "run vcs auth setup, or add --yes to take a found token"),
 		},
 		Verb{
 			Noun: "auth", Name: "status",
 			Usage:   "vcs auth status [--host <host>] [--repo <owner/name>]",
-			Summary: "Show which source gives the token of each forge, and test it with read calls. It never prints a token.",
+			Summary: "Show which source gives the token of this repository on each forge, and test it with read calls. It never prints a token.",
 			Output:  "One row for each forge: the host, the kind, the source, and the result.",
 			Exits:   []string{"0 each forge has a token that works", "1 a forge has no token that works, or a call failed", "64 usage error", "69 no forge here has a driver"},
 			Hints:   hints("", "stop and ask the user to run vcs auth setup", "run vcs auth status"),
@@ -63,7 +67,7 @@ func init() {
 		Verb{
 			Noun: "auth", Name: "logout",
 			Usage:   "vcs auth logout [--host <host>]",
-			Summary: "Forget the source that setup recorded for one host, and delete a token that vcs stored. A token in another program stays there.",
+			Summary: "Delete the tokens that vcs stored for one host and for this repository. A token in another program stays there.",
 			Output:  "`ok`.",
 			Exits:   []string{"0 forgotten", "1 there is no host, or a file cannot change", "64 usage error"},
 			Hints:   hints("", "pass --host with the host to forget", "run vcs auth logout --host <host>"),
@@ -129,7 +133,8 @@ func (f authForge) system(env Env) *auth.System {
 }
 
 func authVerb(ctx context.Context, v Verb, o opts, env Env) int {
-	if len(o.pos) != 0 || (o.flags["yes"] != "" && v.Name != "setup") {
+	setupOnly := o.flags["yes"] + o.flags["new"] + o.flags["host-wide"]
+	if len(o.pos) != 0 || (setupOnly != "" && v.Name != "setup") {
 		return usage(env, v)
 	}
 	if env.Auth == nil {
@@ -144,12 +149,20 @@ func authVerb(ctx context.Context, v Verb, o opts, env Env) int {
 	sys := env.Auth.System
 	if v.Name == "logout" {
 		// Only the first host: the one of --host, or of the home remote.
-		host := forges[0].host
+		host, repo := forges[0].host, forges[0].repo
 		if err := sys.Remember(host, ""); err != nil {
 			return fail(env, err)
 		}
 		if err := sys.Delete(ctx, host); err != nil {
 			return fail(env, err)
+		}
+		if repo != "" {
+			if err := sys.PointRepo(ctx, host, ""); err != nil {
+				fprintf(env.Stderr, "vcs: %v\n", err)
+			}
+			if err := sys.Delete(ctx, auth.RepoKey(host, repo)); err != nil {
+				return fail(env, err)
+			}
 		}
 		fprintln(env.Stdout, "ok")
 		return ExitOK
@@ -203,11 +216,14 @@ func describe(r auth.Report) string {
 	if len(r.Missing) > 0 {
 		s += ", missing: " + strings.Join(r.Missing, ", ")
 	}
+	if r.Wider != "" {
+		s += "; " + r.Wider
+	}
 	return s
 }
 
 func authStatus(ctx context.Context, f authForge, env Env) bool {
-	found, ok := f.system(env).Current(ctx, f.kind, f.host)
+	found, ok := f.system(env).Current(ctx, f.kind, f.host, f.repo)
 	if !ok {
 		row(env, f.host, string(f.kind), "none", "no token")
 		fprintf(env.Stderr, "vcs: %s: %s\n", f.host, adviceSetup)
@@ -219,8 +235,12 @@ func authStatus(ctx context.Context, f authForge, env Env) bool {
 		fprintf(env.Stderr, "vcs: %s: %v\n", f.host, err)
 		return false
 	}
+	repoOnly := found.Source == auth.SourceRepo
+	if repoOnly {
+		r = r.ForRepo(f.kind)
+	}
 	row(env, f.host, string(f.kind), found.Source, describe(r))
-	if u := auth.Untested(f.kind); u != "" && r.Good() {
+	if u := auth.Untested(f.kind, repoOnly); u != "" && r.Good() {
 		fprintln(env.Stderr, u)
 	}
 	if !r.Good() {
@@ -232,7 +252,7 @@ func authStatus(ctx context.Context, f authForge, env Env) bool {
 // authSetup gets one forge to a token that works. It reports whether it did.
 func authSetup(ctx context.Context, f authForge, o opts, env Env) bool {
 	yes := o.flags["yes"] == "true"
-	found := f.system(env).Find(ctx, f.kind, f.host)
+	found := f.system(env).Find(ctx, f.kind, f.host, f.repo)
 	fprintf(env.Stderr, "%s (%s)\n", f.host, f.kind)
 
 	type candidate struct {
@@ -246,6 +266,9 @@ func authSetup(ctx context.Context, f authForge, o opts, env Env) bool {
 			fprintf(env.Stderr, "vcs: %s: %v\n", f.host, err)
 			return false
 		}
+		if fd.Source == auth.SourceRepo {
+			r = r.ForRepo(f.kind)
+		}
 		fprintf(env.Stderr, "  found in %s: %s\n", fd.Detail, describe(r))
 		switch {
 		case !r.Good():
@@ -256,7 +279,11 @@ func authSetup(ctx context.Context, f authForge, o opts, env Env) bool {
 		}
 	}
 	// A token with every scope comes before one that lacks some.
-	for _, c := range append(full, partial...) {
+	take := append(full, partial...)
+	if o.flags["new"] == "true" {
+		take, full, partial = nil, nil, nil
+	}
+	for _, c := range take {
 		if !yes {
 			if !env.IsTerminal {
 				break
@@ -265,48 +292,78 @@ func authSetup(ctx context.Context, f authForge, o opts, env Env) bool {
 				continue
 			}
 		}
-		return authTake(ctx, f, c.Source, c.Report, found, env)
+		return authTake(ctx, f, c.Found, c.Report, found, env)
 	}
 	if !env.IsTerminal || env.ReadPassword == nil {
 		if len(full)+len(partial) > 0 {
 			fprintf(env.Stderr, "vcs: %s: pass --yes to take a found token\n", f.host)
 		} else {
-			fprintf(env.Stderr, "vcs: %s: no token works. Run vcs auth setup in a terminal. The token page is %s\n", f.host, auth.TokenPage(f.kind, f.host))
+			fprintf(env.Stderr, "vcs: %s: no token taken. Run vcs auth setup in a terminal. The token page is %s\n", f.host, auth.TokenPage(f.kind, f.host, f.repo))
 		}
 		row(env, f.host, "none", "no token")
 		return false
 	}
-	return authPaste(ctx, f, found, env)
+	return authPaste(ctx, f, o, found, env)
 }
 
-// authTake records the source of a token and offers the web session.
-func authTake(ctx context.Context, f authForge, source string, r auth.Report, found []auth.Found, env Env) bool {
-	if err := env.Auth.System.Remember(f.host, source); err != nil {
-		fprintf(env.Stderr, "vcs: %v\n", err)
-		return false
+// authTake copies a found token into the store, unless it is there, and offers the web session.
+func authTake(ctx context.Context, f authForge, fd auth.Found, r auth.Report, found []auth.Found, env Env) bool {
+	sys := env.Auth.System
+	if fd.Source != auth.SourceRepo {
+		if fd.Source != auth.SourceStore {
+			where, err := sys.Save(ctx, f.host, fd.Token)
+			if err != nil {
+				fprintf(env.Stderr, "vcs: %v\n", err)
+				return false
+			}
+			fprintf(env.Stderr, "Copied to %s.\n", where)
+		}
+		if err := sys.Remember(f.host, fd.Source); err != nil {
+			fprintf(env.Stderr, "vcs: %v\n", err)
+			return false
+		}
 	}
-	if source != auth.SourceEnv && len(found) > 0 && found[0].Source == auth.SourceEnv {
-		fprintf(env.Stderr, "vcs: %s is set, and it wins over this choice. Unset it to use the choice\n", found[0].Detail)
+	warnEnv(fd.Source, found, env)
+	row(env, f.host, fd.Source, describe(r))
+	if r.Wider != "" && f.repo != "" {
+		fprintf(env.Stderr, "vcs: this token reaches more than %s. For a token of this repository only, run vcs auth setup --new\n", f.repo)
 	}
-	row(env, f.host, source, describe(r))
-	if u := auth.Untested(f.kind); u != "" {
+	if u := auth.Untested(f.kind, fd.Source == auth.SourceRepo); u != "" {
 		fprintln(env.Stderr, u)
 	}
 	offerSession(ctx, f, env)
 	return true
 }
 
+// warnEnv says that a token variable wins over the token that setup took.
+func warnEnv(source string, found []auth.Found, env Env) {
+	if source != auth.SourceEnv && len(found) > 0 && found[0].Source == auth.SourceEnv {
+		fprintf(env.Stderr, "vcs: %s is set, and it wins over this choice. Unset it to use the choice\n", found[0].Detail)
+	}
+}
+
 // authPaste opens the token page, reads a token from a hidden prompt, tests it, and stores it.
-func authPaste(ctx context.Context, f authForge, found []auth.Found, env Env) bool {
-	page := auth.TokenPage(f.kind, f.host)
-	fprintf(env.Stderr, "Make a token at %s\nTick these scopes: %s\n", page, strings.Join(auth.Scopes(f.kind), ", "))
+// Unless --host-wide is set, it asks for the smallest token and keeps it for this repository.
+func authPaste(ctx context.Context, f authForge, o opts, found []auth.Found, env Env) bool {
+	sys := env.Auth.System
+	perRepo := f.repo != "" && o.flags["host-wide"] != "true"
+	repo, key := "", f.host
+	if perRepo {
+		repo, key = f.repo, auth.RepoKey(f.host, f.repo)
+	}
+	page := auth.TokenPage(f.kind, f.host, repo)
+	fprintf(env.Stderr, "Make a token at %s\n", page)
+	if perRepo {
+		fprintln(env.Stderr, auth.PickRepo(f.kind, f.repo))
+	}
+	fprintf(env.Stderr, "Give it these scopes: %s\n", strings.Join(auth.Scopes(f.kind, perRepo), ", "))
 	if env.Auth.Open != nil {
 		if err := env.Auth.Open(page); err != nil {
 			fprintln(env.Stderr, "No browser opened. Open the address by hand.")
 		}
 	}
 	for try := 0; try < 3; try++ {
-		fprintf(env.Stderr, "Paste the token for %s (Enter skips): ", f.host)
+		fprintf(env.Stderr, "Paste the token for %s (Enter skips): ", key)
 		p, err := env.ReadPassword()
 		fprintln(env.Stderr)
 		tok := auth.Secret(strings.TrimSpace(p))
@@ -318,17 +375,38 @@ func authPaste(ctx context.Context, f authForge, found []auth.Found, env Env) bo
 			fprintf(env.Stderr, "vcs: %s: %v\n", f.host, err)
 			break
 		}
+		if perRepo {
+			r = r.ForRepo(f.kind)
+		}
 		if !r.Good() {
 			fprintf(env.Stderr, "vcs: %s\n", describe(r))
 			continue
 		}
-		where, err := env.Auth.System.Save(ctx, f.host, tok)
+		where, err := sys.Save(ctx, key, tok)
 		if err != nil {
 			fprintf(env.Stderr, "vcs: %v\n", err)
 			break
 		}
+		if perRepo {
+			if err := sys.PointRepo(ctx, f.host, f.repo); err != nil {
+				_ = sys.Delete(ctx, key)
+				fprintf(env.Stderr, "vcs: %v. Run vcs auth setup --host-wide to keep the token for the host\n", err)
+				break
+			}
+		}
 		fprintf(env.Stderr, "Stored in %s.\n", where)
-		return authTake(ctx, f, auth.SourceStore, r, found, env)
+		if perRepo {
+			fprintf(env.Stderr, "%s points this checkout at it. Git ignores the file.\n", auth.RepoFileName)
+			if r.Wider != "" {
+				fprintf(env.Stderr, "vcs: warning: this token reaches more than %s: %s\n", f.repo, r.Wider)
+			}
+			warnEnv(auth.SourceRepo, found, env)
+			row(env, f.host, auth.SourceRepo, describe(r))
+			fprintln(env.Stderr, auth.Untested(f.kind, true))
+			offerSession(ctx, f, env)
+			return true
+		}
+		return authTake(ctx, f, auth.Found{Source: auth.SourceStore, Token: tok}, r, found, env)
 	}
 	row(env, f.host, "none", "no token")
 	return false
@@ -384,7 +462,7 @@ func confirm(env Env, question string, def bool) bool {
 }
 
 // noToken names vcs auth setup after a call failed with no token for the host.
-func noToken(ctx context.Context, env Env, host string, code int) {
+func noToken(ctx context.Context, env Env, host, repo string, code int) {
 	if env.Auth == nil || (code != ExitFail && code != ExitUnavailable) {
 		return
 	}
@@ -392,7 +470,7 @@ func noToken(ctx context.Context, env Env, host string, code int) {
 	if err != nil {
 		return
 	}
-	if _, ok := env.Auth.System.Current(ctx, kind, host); !ok {
+	if _, ok := env.Auth.System.Current(ctx, kind, host, repo); !ok {
 		fprintf(env.Stderr, "vcs: no token for %s. To fix it, %s\n", host, adviceSetup)
 	}
 }

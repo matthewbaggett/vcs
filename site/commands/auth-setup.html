@@ -11,10 +11,10 @@
 <div class="layout">
 <main>
 <h1 id="the-vcs-auth-setup-command">The <code>vcs auth setup</code> command</h1>
-<p>Find a token for each forge of the repository, test it with read calls, and record its source. It looks in the environment, the vcs store, tea, fj, gh, and the git credential helpers. With no token that works, it opens the token page and reads a pasted token from a hidden prompt. It never prints a token.</p>
+<p>Find a token for each forge of the repository, test it with read calls, and copy it into the system keyring. It looks in the environment, the vcs store, tea, fj, gh, and the git credential helpers. With no token that works, it opens the page for the smallest token, reads a pasted token from a hidden prompt, and keeps it for this repository only. It says when a token reaches more than the repository. It never prints a token.</p>
 <p>The command tree generates this page, so change the tree and not the page.</p>
 <h2 id="usage">Usage</h2>
-<pre><code class="language-text">vcs auth setup [--yes] [--host &lt;host&gt;] [--repo &lt;owner/name&gt;]
+<pre><code class="language-text">vcs auth setup [--yes] [--new] [--host-wide] [--host &lt;host&gt;] [--repo &lt;owner/name&gt;]
 </code></pre>
 <h2 id="output">Output</h2>
 <p>One row for each forge: the host, the source, and the result. The other lines go to standard error.</p>
@@ -22,6 +22,7 @@
 <p>The output below is an example with made-up data, not a real run.</p>
 <pre><code class="language-text">$ vcs auth setup
 Use the token from tea config for git.example.com? [Y/n] y
+Copied to the system keyring.
 git.example.com	tea	ready as maria
 </code></pre>
 <h2 id="flags">Flags</h2>
@@ -36,6 +37,14 @@ git.example.com	tea	ready as maria
 <tr>
 <td><code>--yes</code></td>
 <td>Take the first token that works, and ask nothing about it.</td>
+</tr>
+<tr>
+<td><code>--new</code></td>
+<td>Skip the found tokens, and paste a new one.</td>
+</tr>
+<tr>
+<td><code>--host-wide</code></td>
+<td>Keep a pasted token for every repository of the host, not for this repository only.</td>
 </tr>
 </tbody>
 </table>

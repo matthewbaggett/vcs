@@ -1,6 +1,6 @@
 # The `vcs auth logout` command
 
-Forget the source that setup recorded for one host, and delete a token that vcs stored. A token in another program stays there.
+Delete the tokens that vcs stored for one host and for this repository. A token in another program stays there.
 
 The command tree generates this page, so change the tree and not the page.
 

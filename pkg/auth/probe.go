@@ -23,33 +23,65 @@ type Report struct {
 	Missing []string
 	// NoRepo is true when the token cannot read the repository.
 	NoRepo bool
+	// Wider says how far the token reaches beyond the repository. It is empty when the read
+	// calls show nothing, which proves nothing about public repositories or write access.
+	Wider string
 }
 
 // Good reports whether a verb can use the token.
 func (r Report) Good() bool { return !r.Rejected && !r.NoRepo }
 
-// Scopes are the scopes that the verbs need, by kind of forge.
-func Scopes(kind forge.Kind) []string {
-	if isGitHub(kind) {
+// Scopes are the scopes that the verbs need. With repoOnly, they are the ones that a token for
+// one repository can hold: Forgejo allows only the repository and issue scopes there.
+func Scopes(kind forge.Kind, repoOnly bool) []string {
+	switch {
+	case isGitHub(kind) && repoOnly:
+		return []string{"contents: write", "pull requests: write", "issues: write", "actions: write", "workflows: write"}
+	case isGitHub(kind):
 		return []string{"repo", "workflow"}
+	case repoOnly:
+		return []string{"write:repository", "write:issue"}
 	}
 	return []string{"read:user", "write:repository", "write:issue", "write:package"}
 }
 
-// Untested says what a read call cannot prove. It is empty for GitHub, which names its scopes.
-func Untested(kind forge.Kind) string {
-	if isGitHub(kind) {
+// Untested says what a read call cannot prove. It is empty for a GitHub token that names its
+// scopes.
+func Untested(kind forge.Kind, repoOnly bool) string {
+	if isGitHub(kind) && !repoOnly {
 		return ""
 	}
-	return "write access is not tested. The verbs need write:repository, write:issue, and write:package"
+	return "write access is not tested. The verbs need " + strings.Join(Scopes(kind, repoOnly), ", ")
 }
 
-// TokenPage is the address of the page that makes a token. It never holds a token.
-func TokenPage(kind forge.Kind, host string) string {
-	if isGitHub(kind) {
-		return "https://" + host + "/settings/tokens/new?description=vcs&scopes=" + strings.Join(Scopes(kind), ",")
+// TokenPage is the address of the page that makes a token. With a repo, it makes the smallest
+// token that the forge allows. The address never holds a token.
+func TokenPage(kind forge.Kind, host, repo string) string {
+	switch {
+	case !isGitHub(kind):
+		return "https://" + host + "/user/settings/applications"
+	case repo == "":
+		return "https://" + host + "/settings/tokens/new?description=vcs&scopes=" + strings.Join(Scopes(kind, false), ",")
 	}
-	return "https://" + host + "/user/settings/applications"
+	// A classic token cannot be limited to one repository. A fine-grained token can.
+	owner, name, _ := strings.Cut(repo, "/")
+	title := "vcs " + name
+	if len(title) > 40 {
+		title = title[:40]
+	}
+	q := url.Values{"name": {title}, "description": {"vcs for " + repo}, "target_name": {owner}, "expires_in": {"90"}}
+	for _, p := range []string{"contents", "pull_requests", "issues", "actions", "workflows"} {
+		q.Set(p, "write")
+	}
+	return "https://" + host + "/settings/personal-access-tokens/new?" + q.Encode()
+}
+
+// PickRepo says what the person must choose on the page, because no address can choose it.
+func PickRepo(kind forge.Kind, repo string) string {
+	if isGitHub(kind) {
+		return "Under Repository access, select 'Only select repositories', and pick " + repo + "."
+	}
+	return "Select 'Specific repositories', and pick " + repo + ". Forgejo has this choice from version 15."
 }
 
 // APIBase is the API root of a host.
@@ -87,7 +119,7 @@ func Probe(ctx context.Context, hc *http.Client, kind forge.Kind, base, repo str
 			return reply{}, err
 		}
 		defer func() { _ = resp.Body.Close() }()
-		body, err := io.ReadAll(io.LimitReader(resp.Body, 1<<16))
+		body, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
 		if resp.StatusCode >= 500 || resp.StatusCode == http.StatusTooManyRequests {
 			return reply{}, fmt.Errorf("the server answered HTTP %d", resp.StatusCode)
 		}
@@ -118,7 +150,7 @@ func Probe(ctx context.Context, hc *http.Client, kind forge.Kind, base, repo str
 		for _, s := range strings.Split(me.header.Get("X-OAuth-Scopes"), ",") {
 			have[strings.TrimSpace(s)] = true
 		}
-		for _, s := range Scopes(kind) {
+		for _, s := range Scopes(kind, false) {
 			if !have[s] {
 				r.Missing = append(r.Missing, s)
 			}
@@ -169,5 +201,74 @@ func Probe(ctx context.Context, hc *http.Client, kind forge.Kind, base, repo str
 			r.NoRepo = r.NoRepo || i == 0
 		}
 	}
+	switch {
+	case repo == "" || r.NoRepo:
+	case classic:
+		r.Wider = "a classic token reaches every repository of the account"
+	default:
+		r.Wider = wider(get, kind, repo)
+	}
 	return r, nil
+}
+
+// wider lists the private repositories that the token can read, and reports any beyond repo.
+// Each token reads public repositories, so they show nothing. A refused or unknown answer
+// gives an empty result.
+func wider(get func(string) (reply, error), kind forge.Kind, repo string) string {
+	path := "/repos/search?is_private=true&limit=50"
+	if isGitHub(kind) {
+		path = "/user/repos?visibility=private&per_page=100"
+	}
+	res, err := get(path)
+	if err != nil || res.status != http.StatusOK {
+		return ""
+	}
+	type item struct {
+		Name    string `json:"full_name"`
+		Private bool   `json:"private"`
+	}
+	var list []item
+	if isGitHub(kind) {
+		_ = json.Unmarshal(res.body, &list)
+	} else {
+		var out struct {
+			Data []item `json:"data"`
+		}
+		_ = json.Unmarshal(res.body, &out)
+		list = out.Data
+	}
+	owner, _, _ := strings.Cut(repo, "/")
+	same, other := 0, 0
+	for _, i := range list {
+		switch o, _, _ := strings.Cut(i.Name, "/"); {
+		case !i.Private || strings.EqualFold(i.Name, repo):
+		case strings.EqualFold(o, owner):
+			same++
+		default:
+			other++
+		}
+	}
+	switch {
+	case other > 0:
+		return fmt.Sprintf("it reaches %d more private repositories, %d of them outside %s", same+other, other, owner)
+	case same > 0:
+		return fmt.Sprintf("it reaches %d more private repositories of %s", same, owner)
+	}
+	return ""
+}
+
+// ForRepo drops the areas that a token for one repository cannot hold, so they do not show as
+// missing. Forgejo allows only the repository and issue scopes on such a token.
+func (r Report) ForRepo(kind forge.Kind) Report {
+	if isGitHub(kind) {
+		return r
+	}
+	var keep []string
+	for _, m := range r.Missing {
+		if m != "read:user" && m != "read:package" {
+			keep = append(keep, m)
+		}
+	}
+	r.Missing = keep
+	return r
 }

@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -22,6 +23,8 @@ type authRig struct {
 	out, err bytes.Buffer
 	pasted   []string
 	opened   []string
+	pointer  string // the per-repo file
+	noGit    bool
 }
 
 func newAuthRig(t *testing.T, stdin string, terminal bool, good ...string) *authRig {
@@ -43,9 +46,19 @@ func newAuthRig(t *testing.T, stdin string, terminal bool, good ...string) *auth
 	g := &authRig{vars: map[string]string{}}
 	sys := &auth.System{
 		Getenv: func(k string) string { return g.vars[k] }, Home: home, ConfigDir: filepath.Join(home, "vcs"),
-		// windows has no keyring call, so a pasted token goes to a file.
-		GOOS: "windows",
-		Run:  func(context.Context, auth.Command) (string, error) { return "", io.EOF },
+	}
+	common := filepath.Join(home, "repo", ".git")
+	g.pointer = filepath.Join(home, "repo", auth.RepoFileName)
+	// A fake git: it names the git directory of a checkout, and ignores every file. There is
+	// no keyring, so a stored token goes to a file.
+	sys.Run = func(_ context.Context, c auth.Command) (string, error) {
+		switch {
+		case c.Name == "git" && c.Args[0] == "rev-parse" && !g.noGit:
+			return common + "\n", os.MkdirAll(filepath.Dir(common), 0o700)
+		case c.Name == "git" && c.Args[0] == "-C":
+			return "", nil
+		}
+		return "", io.EOF
 	}
 	g.env = Env{
 		Stdout: &g.out, Stderr: &g.err, Stdin: strings.NewReader(stdin), IsTerminal: terminal,
@@ -98,6 +111,11 @@ func TestAuthSetupTakesAFoundToken(t *testing.T) {
 	if code := g.run(t, "auth", "status"); code != ExitOK || g.out.String() != "git.example\tforgejo\tenv\tready as maria\n" {
 		t.Errorf("status: %d %q", code, g.out.String())
 	}
+	// The copy serves after the variable goes away.
+	delete(g.vars, "VCS_TOKEN")
+	if code := g.run(t, "auth", "status"); code != ExitOK || !strings.Contains(g.out.String(), "\tstore\t") {
+		t.Errorf("after the variable: %d %q %q", code, g.out.String(), g.err.String())
+	}
 }
 
 func TestAuthSetupYesNeedsNoTerminal(t *testing.T) {
@@ -115,13 +133,16 @@ func TestAuthSetupPaste(t *testing.T) {
 	// No token is on the machine. The first paste is wrong. The answer to the web session is no.
 	g := newAuthRig(t, "n\n", true, "pasted-token")
 	g.pasted = []string{"bad-token", "pasted-token"}
-	if code := g.run(t, "auth", "setup"); code != ExitOK || g.out.String() != "git.example\tstore\tready as maria\n" {
+	if code := g.run(t, "auth", "setup"); code != ExitOK || g.out.String() != "git.example\trepo\tready as maria\n" {
 		t.Fatalf("%d %q %q", code, g.out.String(), g.err.String())
+	}
+	if data, err := os.ReadFile(g.pointer); err != nil || !strings.Contains(string(data), "git.example/o/r") {
+		t.Errorf("pointer: %q %v", data, err)
 	}
 	if len(g.opened) != 1 || g.opened[0] != "https://git.example/user/settings/applications" {
 		t.Errorf("opened %v", g.opened)
 	}
-	if code := g.run(t, "auth", "status"); code != ExitOK || !strings.Contains(g.out.String(), "\tstore\t") {
+	if code := g.run(t, "auth", "status"); code != ExitOK || !strings.Contains(g.out.String(), "\trepo\t") {
 		t.Errorf("status: %d %q", code, g.out.String())
 	}
 	if code := g.run(t, "auth", "logout"); code != ExitOK || g.out.String() != "ok\n" {
@@ -197,5 +218,31 @@ func TestAuthEnvTokenStaysHome(t *testing.T) {
 	want := "git.example\tenv\tready as maria\nother.example\tnone\tno token\n"
 	if g.out.String() != want {
 		t.Errorf("out %q", g.out.String())
+	}
+}
+
+func TestAuthSetupHostWideAndNoGit(t *testing.T) {
+	// --new skips the found token. --host-wide keeps the pasted one for the host.
+	g := newAuthRig(t, "n\n", true, "env-token", "pasted-token")
+	g.vars["VCS_TOKEN"] = "env-token"
+	g.pasted = []string{"pasted-token"}
+	if code := g.run(t, "auth", "setup", "--new", "--host-wide"); code != ExitOK || g.out.String() != "git.example\tstore\tready as maria\n" {
+		t.Fatalf("%d %q %q", code, g.out.String(), g.err.String())
+	}
+	if !strings.Contains(g.err.String(), "VCS_TOKEN is set") {
+		t.Errorf("no warning: %q", g.err.String())
+	}
+	if _, err := os.Stat(g.pointer); !os.IsNotExist(err) {
+		t.Error("a host-wide token wrote the pointer")
+	}
+	// Outside a checkout there is no place for the pointer, so no repository key stays.
+	g = newAuthRig(t, "", true, "pasted-token")
+	g.noGit = true
+	g.pasted = []string{"pasted-token"}
+	if code := g.run(t, "auth", "setup"); code != ExitFail || !strings.Contains(g.err.String(), "--host-wide") {
+		t.Errorf("no git: %d %q", code, g.err.String())
+	}
+	if code := g.run(t, "auth", "logout"); code != ExitOK {
+		t.Errorf("logout with no git: %d %q", code, g.err.String())
 	}
 }

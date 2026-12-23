@@ -120,7 +120,8 @@ its usage line.
 | Gitea | Forgejo | `VCS_TOKEN`, then the tea login for the host |
 | GitHub | GitHub | `GITHUB_TOKEN`, then `GH_TOKEN` |
 
-A token variable wins. Next comes the source that `vcs auth setup` recorded, and then the tea login.
+A token variable wins. Next come the key of the repository and the key of the host that
+`vcs auth setup` stored, and then the tea login.
 
 Forgejo and Gitea share one driver, because their web interfaces match. `vcs` asks the host once
 what forge it runs, and it saves the answer. A driver that lacks a call makes the verb exit 69.

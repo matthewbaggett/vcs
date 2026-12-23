@@ -2,13 +2,13 @@ package auth
 
 import (
 	"context"
-	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -16,15 +16,40 @@ import (
 	"git.grey.ooo/packages/vcs/pkg/forge"
 )
 
-// machine is a fake machine: a temporary home, a map of variables, and a fake command runner.
+// ring is a fake keyring, by "service/user". A broken one refuses each call.
+type ring struct {
+	entries map[string]string
+	broken  bool
+}
+
+func (r *ring) Get(service, user string) (string, error) {
+	if v, ok := r.entries[service+"/"+user]; ok && !r.broken {
+		return v, nil
+	}
+	return "", errors.New("not found")
+}
+
+func (r *ring) Set(service, user, secret string) error {
+	if r.broken {
+		return errors.New("locked")
+	}
+	r.entries[service+"/"+user] = secret
+	return nil
+}
+
+func (r *ring) Delete(service, user string) error {
+	delete(r.entries, service+"/"+user)
+	return nil
+}
+
+// machine is a fake machine: a temporary home, a map of variables, a fake keyring, and a fake
+// git.
 type machine struct {
 	*System
 	env   map[string]string
-	ring  map[string]string // keyring entries, by "service/user"
-	cred  string            // the password that git credential fill gives
+	ring  *ring
+	cred  string // the password that git credential fill gives
 	calls []Command
-	// ringBroken makes each keyring call fail.
-	ringBroken bool
 }
 
 func newMachine(t *testing.T) *machine {
@@ -34,54 +59,20 @@ func newMachine(t *testing.T) *machine {
 	t.Setenv("HOME", home)
 	t.Setenv("XDG_CONFIG_HOME", "")
 	t.Setenv("TEA_CONFIG", filepath.Join(home, ".config", "tea", "config.yml"))
-	m := &machine{env: map[string]string{}, ring: map[string]string{}}
+	m := &machine{env: map[string]string{}, ring: &ring{entries: map[string]string{}}}
 	m.System = &System{
 		Getenv: func(k string) string { return m.env[k] }, Home: home,
-		ConfigDir: filepath.Join(home, "vcs"), GOOS: "linux", Run: m.run,
+		ConfigDir: filepath.Join(home, "vcs"), Keyring: m.ring, Run: m.run,
 	}
 	return m
 }
 
 func (m *machine) run(_ context.Context, c Command) (string, error) {
 	m.calls = append(m.calls, c)
-	fail := errors.New("exit status 1")
-	if c.Name == "git" {
-		if m.cred == "" {
-			return "", fail
-		}
+	if c.Name == "git" && c.Args[0] == "credential" && m.cred != "" {
 		return "protocol=https\nusername=u\npassword=" + m.cred + "\n", nil
 	}
-	if m.ringBroken {
-		return "", fail
-	}
-	switch {
-	case c.Name == "secret-tool" && c.Args[0] == "lookup":
-		if v, ok := m.ring[strings.Join(c.Args[2:], "/")]; ok {
-			return v + "\n", nil
-		}
-	case c.Name == "secret-tool" && c.Args[0] == "store":
-		m.ring[strings.Join(c.Args[3:], "/")] = c.Stdin
-		return "", nil
-	case c.Name == "secret-tool" && c.Args[0] == "clear":
-		delete(m.ring, strings.Join(c.Args[2:], "/"))
-		return "", nil
-	case c.Name == "security" && c.Args[0] == "-i":
-		f := strings.Fields(c.Stdin)
-		m.ring["vcs/username/"+f[5]] = f[7]
-		return "", nil
-	case c.Name == "security" && c.Args[0] == "find-generic-password":
-		key := c.Args[2]
-		if c.Args[2] == "vcs" {
-			key = "vcs/username/" + c.Args[4]
-		}
-		if v, ok := m.ring[key]; ok {
-			return v + "\n", nil
-		}
-	case c.Name == "security" && c.Args[0] == "delete-generic-password":
-		delete(m.ring, "vcs/username/"+c.Args[4])
-		return "", nil
-	}
-	return "", fail
+	return "", errors.New("exit status 1")
 }
 
 func (m *machine) file(t *testing.T, rel, body string) string {
@@ -109,18 +100,18 @@ const host = "git.example"
 func TestFindReadsEachForgejoSource(t *testing.T) {
 	m := newMachine(t)
 	ctx := context.Background()
-	if got := m.Find(ctx, forge.KindForgejo, host); len(got) != 0 {
+	if got := m.Find(ctx, forge.KindForgejo, host, ""); len(got) != 0 {
 		t.Fatalf("a clean machine found %s", sourcesOf(got))
 	}
 	m.env["VCS_TOKEN"] = "from-env"
-	m.ring["vcs/username/"+host] = "from-store"
+	m.ring.entries["vcs/"+host] = "from-store"
 	m.file(t, ".config/tea/config.yml", "logins:\n  - name: t\n    url: https://git.example\n    token: from-tea\n")
 	m.file(t, ".local/share/forgejo-cli/keys.json", `{"hosts":{"git.example":{"token":"from-fj"}}}`)
 	// gh holds no Forgejo token.
 	m.file(t, ".config/gh/hosts.yml", "git.example:\n    oauth_token: from-gh\n")
 	m.cred = "from-git"
 	want := "env=from-env store=from-store tea=from-tea fj=from-fj git=from-git"
-	if got := sourcesOf(m.Find(ctx, forge.KindForgejo, host)); got != want {
+	if got := sourcesOf(m.Find(ctx, forge.KindForgejo, host, "")); got != want {
 		t.Errorf("found %q, want %q", got, want)
 	}
 }
@@ -146,35 +137,21 @@ func TestGHSources(t *testing.T) {
 	ctx := context.Background()
 	m := newMachine(t)
 	m.file(t, ".config/gh/hosts.yml", "github.com:\n    oauth_token: from-hosts\n")
-	if got := sourcesOf(m.Find(ctx, forge.KindGitHub, "github.com")); got != "gh=from-hosts" {
+	if got := sourcesOf(m.Find(ctx, forge.KindGitHub, "github.com", "")); got != "gh=from-hosts" {
 		t.Errorf("hosts.yml: %q", got)
 	}
 	m.file(t, ".config/gh/hosts.yml", "github.com:\n    user: maria\n")
-	m.ring["gh:github.com"] = "from-ring"
-	if got := sourcesOf(m.Find(ctx, forge.KindGitHub, "github.com")); got != "gh=from-ring" {
+	m.ring.entries["gh:github.com/"] = "from-active"
+	if got := sourcesOf(m.Find(ctx, forge.KindGitHub, "github.com", "")); got != "gh=from-active" {
 		t.Errorf("keyring: %q", got)
 	}
-	m.GOOS = "darwin"
-	m.ring["gh:github.com"] = "go-keyring-base64:" + base64.StdEncoding.EncodeToString([]byte("from-mac"))
-	if got := sourcesOf(m.Find(ctx, forge.KindGitHub, "github.com")); got != "gh=from-mac" {
-		t.Errorf("mac keyring: %q", got)
+	m.ring.entries["gh:github.com/maria"] = "from-maria"
+	if got := sourcesOf(m.Find(ctx, forge.KindGitHub, "github.com", "")); got != "gh=from-maria" {
+		t.Errorf("the named account: %q", got)
 	}
-	// The call names the active account of hosts.yml before it tries the service alone.
-	m.calls = nil
-	m.Find(ctx, forge.KindGitHub, "github.com")
-	asked := false
-	for _, c := range m.calls {
-		asked = asked || strings.HasSuffix(strings.Join(c.Args, " "), "-a maria")
-	}
-	if !asked {
-		t.Error("the active account was not asked for")
-	}
-	m.GOOS = "windows"
-	if got := m.Find(ctx, forge.KindGitHub, "github.com"); len(got) != 0 {
-		t.Errorf("windows: %s", sourcesOf(got))
-	}
-	if decodeKeyring("go-keyring-encoded:6162") != "ab" || decodeKeyring("go-keyring-base64:!") != "" || decodeKeyring("go-keyring-encoded:zz") != "" {
-		t.Error("decodeKeyring")
+	m.Keyring = nil
+	if got := m.Find(ctx, forge.KindGitHub, "github.com", ""); len(got) != 0 {
+		t.Errorf("no keyring: %s", sourcesOf(got))
 	}
 }
 
@@ -193,55 +170,50 @@ func TestGitCredentialCannotPrompt(t *testing.T) {
 func TestBadHostReadsNothing(t *testing.T) {
 	m := newMachine(t)
 	m.env["VCS_TOKEN"] = "x"
-	if got := m.Find(context.Background(), forge.KindForgejo, "-h\nhost=evil"); len(got) != 0 || len(m.calls) != 0 {
+	if got := m.Find(context.Background(), forge.KindForgejo, "-h\nhost=evil", "o/r"); len(got) != 0 || len(m.calls) != 0 {
 		t.Error("a bad host was looked up")
 	}
 }
 
 func TestStore(t *testing.T) {
 	ctx := context.Background()
-	for _, goos := range []string{"linux", "darwin", "windows"} {
-		m := newMachine(t)
-		m.GOOS = goos
-		where, err := m.Save(ctx, host, "tok-123")
-		want := InKeyring
-		if goos == "windows" {
-			want = InFile
-		}
-		if err != nil || where != want {
-			t.Fatalf("%s: %q %v", goos, where, err)
-		}
-		if f, ok := m.Lookup(ctx, forge.KindForgejo, host, SourceStore); !ok || f.Token.Reveal() != "tok-123" {
-			t.Errorf("%s: the token did not come back", goos)
-		}
-		for _, c := range m.calls {
-			if strings.Contains(c.Name+strings.Join(c.Args, " "), "tok-123") {
-				t.Errorf("%s: the token is in an argument", goos)
+	for _, broken := range []bool{false, true} {
+		for _, key := range []string{host, "git.example:3000", RepoKey(host, "o/r")} {
+			m := newMachine(t)
+			m.ring.broken = broken
+			where, err := m.Save(ctx, key, "tok-123")
+			want := InKeyring
+			if broken {
+				want = InFile
+			}
+			if err != nil || where != want {
+				t.Fatalf("%s: %q %v", key, where, err)
+			}
+			if tok, _ := m.fromStore(ctx, key); strings.TrimSpace(tok) != "tok-123" {
+				t.Errorf("%s: the token did not come back", key)
+			}
+			if broken {
+				st, err := os.Stat(m.tokenPath(key))
+				if err != nil || st.Mode().Perm() != 0o600 {
+					t.Errorf("%s: mode %v", key, err)
+				}
+			}
+			if err := m.Delete(ctx, key); err != nil {
+				t.Fatal(err)
+			}
+			if tok, _ := m.fromStore(ctx, key); tok != "" {
+				t.Errorf("%s: the token is still there", key)
 			}
 		}
-		if err := m.Delete(ctx, host); err != nil {
-			t.Fatal(err)
-		}
-		if _, ok := m.Lookup(ctx, forge.KindForgejo, host, SourceStore); ok {
-			t.Errorf("%s: the token is still there", goos)
-		}
 	}
-}
-
-func TestStoreFallsBackToAPrivateFile(t *testing.T) {
-	ctx := context.Background()
 	m := newMachine(t)
-	m.ringBroken = true
-	where, err := m.Save(ctx, "git.example:3000", "tok")
-	if err != nil || where != InFile {
-		t.Fatalf("%q %v", where, err)
-	}
-	st, err := os.Stat(m.tokenPath("git.example:3000"))
-	if err != nil || st.Mode().Perm() != 0o600 {
-		t.Errorf("mode: %v %v", st.Mode(), err)
-	}
-	if _, err := m.Save(ctx, host, "has space"); err == nil {
-		t.Error("a token with a space was stored")
+	for _, key := range []string{"", "h/../x", "h/o/r/s", "-x", "h/.."} {
+		if _, err := m.Save(ctx, key, "tok"); err == nil {
+			t.Errorf("%q was stored", key)
+		}
+		if err := m.Delete(ctx, key); err != nil {
+			t.Error(err)
+		}
 	}
 }
 
@@ -249,18 +221,18 @@ func TestCurrentOrder(t *testing.T) {
 	ctx := context.Background()
 	m := newMachine(t)
 	m.file(t, ".config/tea/config.yml", "logins:\n  - name: t\n    url: https://git.example\n    token: from-tea\n")
-	m.cred = "from-git"
 	get := func() string {
-		f, _ := m.Current(ctx, forge.KindForgejo, host)
+		f, _ := m.Current(ctx, forge.KindForgejo, host, "")
 		return f.Token.Reveal()
 	}
+	m.ring.entries["vcs/"+host] = "from-store"
 	if got := get(); got != "from-tea" || len(m.calls) != 0 {
 		t.Errorf("no record: %q, %d commands", got, len(m.calls))
 	}
-	if err := m.Remember(host, SourceGit); err != nil {
+	if err := m.Remember(host, SourceTea); err != nil {
 		t.Fatal(err)
 	}
-	if got := get(); got != "from-git" {
+	if got := get(); got != "from-store" {
 		t.Errorf("record: %q", got)
 	}
 	m.env["VCS_TOKEN"] = "from-env"
@@ -280,6 +252,104 @@ func TestCurrentOrder(t *testing.T) {
 	}
 	if got := get(); got != "from-tea" {
 		t.Errorf("broken record: %q", got)
+	}
+}
+
+// checkout makes a real git repository and points the machine at it, with no config of a person.
+func checkout(t *testing.T, m *machine) string {
+	t.Helper()
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("no git")
+	}
+	dir := filepath.Join(m.Home, "repo")
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
+	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
+	t.Chdir(dir)
+	m.Run = Exec
+	if _, err := m.git(context.Background(), "init", "--quiet"); err != nil {
+		t.Fatal(err)
+	}
+	return dir
+}
+
+func TestRepoKey(t *testing.T) {
+	ctx := context.Background()
+	m := newMachine(t)
+	dir := checkout(t, m)
+	m.ring.entries["vcs/"+RepoKey(host, "o/r")] = "from-repo"
+	get := func(repo string) string {
+		f, _ := m.Current(ctx, forge.KindForgejo, host, repo)
+		return f.Source + " " + f.Token.Reveal()
+	}
+	if got := get("o/r"); got != " " {
+		t.Errorf("a key with no pointer was read: %q", got)
+	}
+	if err := m.PointRepo(ctx, host, "o/r"); err != nil {
+		t.Fatal(err)
+	}
+	if got := get("o/r"); got != "repo from-repo" {
+		t.Errorf("pointed: %q", got)
+	}
+	if got := sourcesOf(m.Find(ctx, forge.KindForgejo, host, "o/r")); got != "repo=from-repo" {
+		t.Errorf("find: %q", got)
+	}
+	data, err := os.ReadFile(filepath.Join(dir, RepoFileName))
+	if err != nil || strings.Contains(string(data), "from-repo") {
+		t.Errorf("the file: %q %v", data, err)
+	}
+	status, err := m.git(ctx, "status", "--porcelain", "--untracked-files=all")
+	if err != nil || status != "" {
+		t.Errorf("git sees the file: %q %v", status, err)
+	}
+	// A pointer at the key of another repository or host counts for nothing.
+	for _, bad := range []string{`{"git.example":"git.example/o/other"}`, `{"git.example":"git.example"}`, `{broken`} {
+		if err := os.WriteFile(filepath.Join(dir, RepoFileName), []byte(bad), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if got := get("o/r"); got != " " {
+			t.Errorf("%s: %q", bad, got)
+		}
+	}
+	if err := m.PointRepo(ctx, host, "o/r"); err == nil {
+		t.Error("a broken file was overwritten")
+	}
+	if err := os.Remove(filepath.Join(dir, RepoFileName)); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.PointRepo(ctx, host, "o/.."); err == nil {
+		t.Error("a bad name was written")
+	}
+	if err := m.PointRepo(ctx, host, "o/r"); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if err := m.PointRepo(ctx, host, ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(dir, RepoFileName)); !os.IsNotExist(err) {
+		t.Error("the empty file stays")
+	}
+}
+
+func TestRepoFileNeedsIgnore(t *testing.T) {
+	ctx := context.Background()
+	m := newMachine(t)
+	dir := checkout(t, m)
+	// A rule of the project takes the file back out of the ignore list.
+	if err := os.WriteFile(filepath.Join(dir, ".gitignore"), []byte("!"+RepoFileName+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.PointRepo(ctx, host, "o/r"); err == nil {
+		t.Error("a file that git would commit was written")
+	}
+	t.Chdir(m.Home)
+	t.Setenv("GIT_CEILING_DIRECTORIES", filepath.Dir(m.Home))
+	if err := m.PointRepo(ctx, host, "o/r"); err == nil {
+		t.Error("written outside a checkout")
 	}
 }
 
@@ -351,17 +421,75 @@ func TestProbe(t *testing.T) {
 	}
 }
 
+func TestWider(t *testing.T) {
+	answer := func(body string) *httptest.Server {
+		s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path == "/repos/search" || r.URL.Path == "/user/repos" {
+				_, _ = w.Write([]byte(body))
+				return
+			}
+			_, _ = w.Write([]byte(`{"login":"maria"}`))
+		}))
+		t.Cleanup(s.Close)
+		return s
+	}
+	item := func(name string, private bool) string {
+		return fmt.Sprintf(`{"full_name":%q,"private":%v}`, name, private)
+	}
+	only := item("o/r", true) + "," + item("x/public", false)
+	cases := []struct{ name, list, want string }{
+		{"the repository only", only, ""},
+		{"the owner", only + "," + item("o/two", true), "it reaches 1 more private repositories of o"},
+		{"others", only + "," + item("o/two", true) + "," + item("x/y", true), "it reaches 2 more private repositories, 1 of them outside o"},
+	}
+	for _, c := range cases {
+		for kind, body := range map[forge.Kind]string{forge.KindGitHub: "[" + c.list + "]", forge.KindForgejo: `{"data":[` + c.list + `]}`} {
+			s := answer(body)
+			r, err := Probe(context.Background(), s.Client(), kind, s.URL, "o/r", "t")
+			if err != nil || r.Wider != c.want {
+				t.Errorf("%s %s: %q %v", kind, c.name, r.Wider, err)
+			}
+		}
+	}
+	s := server(t, "repo, workflow", nil)
+	if r, err := Probe(context.Background(), s.Client(), forge.KindGitHub, s.URL, "o/r", "t"); err != nil || !strings.Contains(r.Wider, "classic") {
+		t.Errorf("classic: %q %v", r.Wider, err)
+	}
+	r := Report{Missing: []string{"read:user", "write:issue", "read:package"}}
+	if got := strings.Join(r.ForRepo(forge.KindForgejo).Missing, ","); got != "write:issue" {
+		t.Errorf("ForRepo: %q", got)
+	}
+	if got := len(r.ForRepo(forge.KindGitHub).Missing); got != 3 {
+		t.Errorf("ForRepo on GitHub: %d", got)
+	}
+}
+
 func TestPagesAndScopes(t *testing.T) {
-	if got := TokenPage(forge.KindGitHub, "github.com"); got != "https://github.com/settings/tokens/new?description=vcs&scopes=repo,workflow" {
+	if got := TokenPage(forge.KindGitHub, "github.com", ""); got != "https://github.com/settings/tokens/new?description=vcs&scopes=repo,workflow" {
 		t.Error(got)
 	}
-	if got := TokenPage(forge.KindForgejo, host); got != "https://git.example/user/settings/applications" {
+	want := "https://github.com/settings/personal-access-tokens/new?actions=write&contents=write&description=vcs+for+o%2Fr" +
+		"&expires_in=90&issues=write&name=vcs+r&pull_requests=write&target_name=o&workflows=write"
+	if got := TokenPage(forge.KindGitHub, "github.com", "o/r"); got != want {
 		t.Error(got)
+	}
+	long := TokenPage(forge.KindGitHub, "github.com", "o/"+strings.Repeat("a", 60))
+	if !strings.Contains(long, "name=vcs+"+strings.Repeat("a", 36)+"&") {
+		t.Error(long)
+	}
+	if got := TokenPage(forge.KindForgejo, host, "o/r"); got != "https://git.example/user/settings/applications" {
+		t.Error(got)
+	}
+	if !strings.Contains(PickRepo(forge.KindGitHub, "o/r"), "o/r") || !strings.Contains(PickRepo(forge.KindForgejo, "o/r"), "version 15") {
+		t.Error("PickRepo")
+	}
+	if len(Scopes(forge.KindForgejo, true)) != 2 || len(Scopes(forge.KindGitHub, true)) != 5 {
+		t.Error("Scopes")
 	}
 	if APIBase(forge.KindGitHub, "github.com") != "https://api.github.com" || APIBase(forge.KindGitea, host) != "https://git.example/api/v1" {
 		t.Error("APIBase")
 	}
-	if Untested(forge.KindGitHub) != "" || Untested(forge.KindForgejo) == "" {
+	if Untested(forge.KindGitHub, false) != "" || Untested(forge.KindForgejo, false) == "" || Untested(forge.KindGitHub, true) == "" {
 		t.Error("Untested")
 	}
 }

@@ -3,10 +3,11 @@ module git.grey.ooo/packages/vcs
 go 1.27.3
 
 require (
-	github.com/BurntSushi/toml v0.3.1
 	git.grey.ooo/grey.ooo/lexi v0.2.1-0.20261126194215-111074718fb8
+	github.com/BurntSushi/toml v0.3.1
 	github.com/matthewbaggett/vale/v3 v3.28.2-fork.1.0.20261130113154-313ebeac4799
 	github.com/yuin/goldmark v1.8.6
+	github.com/zalando/go-keyring v0.2.9
 	golang.org/x/term v0.47.0
 	gopkg.in/yaml.v3 v3.0.1
 )
@@ -26,11 +27,13 @@ require (
 	github.com/clipperhouse/displaywidth v0.10.0 // indirect
 	github.com/clipperhouse/uax29/v2 v2.6.0 // indirect
 	github.com/d5/tengo/v2 v2.17.0 // indirect
+	github.com/danieljoos/wincred v1.2.3 // indirect
 	github.com/dlclark/regexp2 v1.11.5 // indirect
 	github.com/errata-ai/ini v1.63.0 // indirect
 	github.com/expr-lang/expr v1.17.7 // indirect
 	github.com/fatih/color v1.18.0 // indirect
 	github.com/gobwas/glob v1.1.0 // indirect
+	github.com/godbus/dbus/v5 v5.2.2 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/gookit/color v1.5.4 // indirect
 	github.com/huandu/xstrings v1.5.0 // indirect

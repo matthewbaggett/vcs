@@ -1,6 +1,6 @@
 # The `vcs auth status` command
 
-Show which source gives the token of each forge, and test it with read calls. It never prints a token.
+Show which source gives the token of this repository on each forge, and test it with read calls. It never prints a token.
 
 The command tree generates this page, so change the tree and not the page.
 

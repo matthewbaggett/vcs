@@ -63,12 +63,12 @@ func configDir() string {
 // authSystem is the real machine, as the auth package sees it.
 func authSystem() *auth.System {
 	home, _ := os.UserHomeDir()
-	return &auth.System{Getenv: os.Getenv, Home: home, ConfigDir: configDir(), GOOS: runtime.GOOS, Run: auth.Exec}
+	return &auth.System{Getenv: os.Getenv, Home: home, ConfigDir: configDir(), Keyring: auth.OSKeyring{}, Run: auth.Exec}
 }
 
-// token is the token that a verb uses for a host, or "".
-func token(kind forge.Kind, host string) string {
-	f, _ := authSystem().Current(context.Background(), kind, host)
+// token is the token that a verb uses for a repository, or "".
+func token(kind forge.Kind, host, repo string) string {
+	f, _ := authSystem().Current(context.Background(), kind, host, repo)
 	return f.Token.Reveal()
 }
 
@@ -159,12 +159,12 @@ func main() {
 			// Forgejo and Gitea share one driver. GitHub has its own. GitHub Enterprise has none yet.
 			switch kind {
 			case forge.KindGitHub:
-				return github.New(github.Config{Repo: repo, Token: token(kind, host)}), nil
+				return github.New(github.Config{Repo: repo, Token: token(kind, host, repo)}), nil
 			case forge.KindForgejo, forge.KindGitea:
 			default:
 				return nil, forge.ErrUnsupported
 			}
-			cfg := forgejo.Config{BaseURL: "https://" + host, Repo: repo, Token: token(kind, host)}
+			cfg := forgejo.Config{BaseURL: "https://" + host, Repo: repo, Token: token(kind, host, repo)}
 			if cfg.Token == "" {
 				cfg.Login, cfg.Password = forge.NetrcLogin(host)
 			}

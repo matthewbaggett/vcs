@@ -3,10 +3,13 @@ package auth
 import (
 	"context"
 	"errors"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"github.com/zalando/go-keyring"
 )
 
 // Where Save put a token.
@@ -15,11 +18,44 @@ const (
 	InFile    = "a file that only you can read"
 )
 
-// tokenRe is the shape of a token that the keyring call of macOS can carry without quotes.
-var tokenRe = regexp.MustCompile(`^[A-Za-z0-9._~+/=-]+$`)
+// service is the name of each entry of vcs in the keyring. The user of an entry is its key.
+const service = "vcs"
 
-func (s *System) tokenPath(host string) string {
-	return filepath.Join(s.ConfigDir, "tokens", strings.ReplaceAll(host, ":", "_"))
+// Keyring is the system keyring.
+type Keyring interface {
+	Get(service, user string) (string, error)
+	Set(service, user, secret string) error
+	Delete(service, user string) error
+}
+
+// OSKeyring is the keyring of the machine, through go-keyring.
+type OSKeyring struct{}
+
+// Get reads one entry.
+func (OSKeyring) Get(service, user string) (string, error) { return keyring.Get(service, user) }
+
+// Set writes one entry.
+func (OSKeyring) Set(service, user, secret string) error {
+	return keyring.Set(service, user, secret)
+}
+
+// Delete removes one entry.
+func (OSKeyring) Delete(service, user string) error { return keyring.Delete(service, user) }
+
+var repoRe = regexp.MustCompile(`^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$`)
+
+// RepoKey is the key of a token for one repository. The key of a token for a whole host is the
+// host alone.
+func RepoKey(host, repo string) string { return host + "/" + repo }
+
+// validKey accepts a host, or a host with owner/name.
+func validKey(key string) bool {
+	host, repo, ok := strings.Cut(key, "/")
+	return hostRe.MatchString(host) && (!ok || repoRe.MatchString(repo) && !strings.Contains(repo, ".."))
+}
+
+func (s *System) tokenPath(key string) string {
+	return filepath.Join(s.ConfigDir, "tokens", url.QueryEscape(key))
 }
 
 func writePrivate(path string, data []byte) error {
@@ -33,90 +69,52 @@ func writePrivate(path string, data []byte) error {
 	return os.Chmod(path, 0o600)
 }
 
-// Save keeps a pasted token in the keyring, or in a private file when the keyring fails. It
-// returns where the token went.
-func (s *System) Save(ctx context.Context, host string, tok Secret) (string, error) {
-	if !hostRe.MatchString(host) || !tokenRe.MatchString(tok.Reveal()) {
-		return "", errors.New("the host or the token holds a character that vcs cannot store")
+// Save keeps a token in the keyring, or in a private file when the keyring fails. It returns
+// where the token went. key is a host, or the RepoKey of a repository.
+func (s *System) Save(_ context.Context, key string, tok Secret) (string, error) {
+	if !validKey(key) || strings.TrimSpace(tok.Reveal()) == "" {
+		return "", errors.New("vcs cannot store a token under this name")
 	}
-	if s.keyringPut(ctx, host, tok) {
-		if err := os.Remove(s.tokenPath(host)); err != nil && !errors.Is(err, os.ErrNotExist) {
+	if s.Keyring != nil && s.Keyring.Set(service, key, tok.Reveal()) == nil {
+		if err := os.Remove(s.tokenPath(key)); err != nil && !errors.Is(err, os.ErrNotExist) {
 			return "", err
 		}
 		return InKeyring, nil
 	}
 	// An old keyring entry would win over the file.
-	s.keyringDelete(ctx, host)
-	if err := writePrivate(s.tokenPath(host), []byte(tok.Reveal()+"\n")); err != nil {
+	if s.Keyring != nil {
+		_ = s.Keyring.Delete(service, key)
+	}
+	if err := writePrivate(s.tokenPath(key), []byte(tok.Reveal()+"\n")); err != nil {
 		return "", err
 	}
 	return InFile, nil
 }
 
 // Delete removes a token that Save stored. A missing token is not an error.
-func (s *System) Delete(ctx context.Context, host string) error {
-	if !hostRe.MatchString(host) {
+func (s *System) Delete(_ context.Context, key string) error {
+	if !validKey(key) {
 		return nil
 	}
-	s.keyringDelete(ctx, host)
-	err := os.Remove(s.tokenPath(host))
+	if s.Keyring != nil {
+		_ = s.Keyring.Delete(service, key)
+	}
+	err := os.Remove(s.tokenPath(key))
 	if errors.Is(err, os.ErrNotExist) {
 		return nil
 	}
 	return err
 }
 
-func (s *System) fromStore(ctx context.Context, host string) (string, string) {
-	if tok := s.keyringGet(ctx, host); tok != "" {
-		return tok, InKeyring
+func (s *System) fromStore(_ context.Context, key string) (string, string) {
+	if s.Keyring != nil {
+		if tok, err := s.Keyring.Get(service, key); err == nil && tok != "" {
+			return tok, InKeyring
+		}
 	}
-	data, err := os.ReadFile(s.tokenPath(host))
+	data, err := os.ReadFile(s.tokenPath(key))
 	if err != nil {
 		return "", ""
 	}
 	return string(data), InFile
-}
-
-func (s *System) keyringGet(ctx context.Context, host string) string {
-	var c Command
-	switch s.GOOS {
-	case "linux":
-		c = Command{Name: "secret-tool", Args: []string{"lookup", "service", "vcs", "username", host}}
-	case "darwin":
-		c = Command{Name: "security", Args: []string{"find-generic-password", "-s", "vcs", "-a", host, "-w"}}
-	default:
-		return ""
-	}
-	out, err := s.Run(ctx, c)
-	if err != nil {
-		return ""
-	}
-	return strings.TrimSpace(out)
-}
-
-// keyringPut stores a token. The value goes on stdin. It reads the entry back, because
-// `security -i` can fail and still exit 0.
-func (s *System) keyringPut(ctx context.Context, host string, tok Secret) bool {
-	var c Command
-	switch s.GOOS {
-	case "linux":
-		c = Command{Name: "secret-tool", Args: []string{"store", "--label=vcs token for " + host, "service", "vcs", "username", host}, Stdin: tok.Reveal()}
-	case "darwin":
-		c = Command{Name: "security", Args: []string{"-i"}, Stdin: "add-generic-password -U -s vcs -a " + host + " -w " + tok.Reveal() + "\n"}
-	default:
-		return false
-	}
-	if _, err := s.Run(ctx, c); err != nil {
-		return false
-	}
-	return s.keyringGet(ctx, host) == tok.Reveal()
-}
-
-func (s *System) keyringDelete(ctx context.Context, host string) {
-	switch s.GOOS {
-	case "linux":
-		_, _ = s.Run(ctx, Command{Name: "secret-tool", Args: []string{"clear", "service", "vcs", "username", host}})
-	case "darwin":
-		_, _ = s.Run(ctx, Command{Name: "security", Args: []string{"delete-generic-password", "-s", "vcs", "-a", host}})
-	}
 }
