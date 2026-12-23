@@ -171,7 +171,7 @@ func hasConfigHook(o Options, event string) bool {
 	}
 	for _, l := range strings.Split(list, "\n") {
 		// Git names the file in the hooks directory "hook from hookdir". The file check covers it.
-		// A tab follows the state of an entry that does not run, such as "disabled".
+		// Git puts a state word and a tab before the name of an entry that does not run.
 		if l != "" && l != "hook from hookdir" && !strings.Contains(l, "\t") {
 			return true
 		}

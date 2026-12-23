@@ -439,7 +439,7 @@ func TestGitHookCases(t *testing.T) {
 		{"git config holds one hook and a file holds the other", fixture{hooks: []string{"pre-push"}, listed: map[string]string{"pre-commit": "hk-pre-commit"}}, nil, ""},
 		{"git config holds only the pre-commit hook", fixture{hooks: []string{}, listed: map[string]string{"pre-commit": "hk-pre-commit"}},
 			[]want{{"git-hooks-installed", Fix, "pre-push are not installed"}}, ""},
-		{"the config hooks are disabled", fixture{hooks: []string{}, listed: map[string]string{"pre-commit": "disabled\thk-pre-commit", "pre-push": "disabled\thk-pre-push"}},
+		{"the config hooks are turned off", fixture{hooks: []string{}, listed: map[string]string{"pre-commit": "disabled\thk-pre-commit", "pre-push": "disabled\thk-pre-push"}},
 			[]want{{"git-hooks-installed", Fix, "pre-commit and pre-push"}}, ""},
 		{"git lists only a hook file that cannot run", fixture{hooks: []string{}, listed: map[string]string{"pre-commit": "hook from hookdir", "pre-push": "hook from hookdir"}},
 			[]want{{"git-hooks-installed", Fix, "pre-commit and pre-push"}}, ""},
