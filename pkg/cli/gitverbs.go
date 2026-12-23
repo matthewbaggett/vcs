@@ -49,6 +49,8 @@ type gitRunner struct {
 	ctx context.Context
 	env Env
 	dir string // the -C directory. Empty means the current one
+	// ran collects the stages of hk.pkl that vcs ran ahead of git.
+	ran *[]string
 }
 
 // git puts -C <dir> in front of the arguments of a git call, when the verb got one.
@@ -396,6 +398,7 @@ func (g gitRunner) commit(args []string) int {
 	var later bool
 	if t, code := g.query("rev-parse", "--show-toplevel"); code == 0 && t != "" {
 		top = t
+		g.ran = &[]string{}
 		msg, found := message(args)
 		skip, after, c := g.commitHooks(top, args, msg, found)
 		if c >= 0 {
@@ -409,7 +412,10 @@ func (g gitRunner) commit(args []string) int {
 		}
 	}
 	g.note()
-	if code := g.run(append(call, args...)...); code != 0 || !later {
+	restore := g.skipInHK()
+	code := g.run(append(call, args...)...)
+	restore()
+	if code != 0 || !later {
 		return code
 	}
 	return g.checkNewMessage(top, head)
