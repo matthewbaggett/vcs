@@ -70,11 +70,45 @@ only when you say yes.
 The config directory is `VCS_CONFIG_DIR`, or else the `vcs` folder of your user config directory.
 On Linux that is `~/.config/vcs`.
 
-| What | Where | File mode |
+| What | Where |
+|---|---|
+| Each token and each web session | `secrets.vault`, with 256-bit encryption |
+| The key of that file | The system keyring. With no keyring, a file under `~/.local/share/vcs/keys/` |
+| The hosts that setup stored | `auth.json`. It holds no token |
+
+`XDG_DATA_HOME` moves the key directory. On Windows it is under `LOCALAPPDATA`. Each file that
+`vcs` writes here has mode 0600.
+
+No password and no prompt opens the vault. The file names the place of its key, so a later
+release can add a password as another place.
+
+### What the encryption protects
+
+| Threat | Key in the keyring | Key in a file |
 |---|---|---|
-| A token | The system keyring. With no keyring, a file under `tokens/` | 0600 |
-| The web session of a host | `session.<host>.json` | 0600 |
-| The hosts that setup stored | `auth.json`. It holds no token | 0600 |
+| Someone reads a copy of the config directory, such as a synced or committed dotfile | Protected | Protected |
+| Someone reads a copy of your whole home directory | As safe as your keyring | Not protected. The copy holds the key |
+| A program that runs as your user | Not protected. It can ask an open keyring | Not protected. It can read both files |
+
+A key in a file does not make the secrets safe from a program that you run. An agent session is
+such a program. The environment variables of a token are never in the vault.
+
+### When you lose the key
+
+A missing or wrong key stops each verb from reading the vault. `vcs` changes nothing, and says
+what is wrong. Restore the key, or delete `secrets.vault` and sign in again.
+
+A key in the keyring needs that keyring. A shell with no keyring service, such as some SSH
+logins, cannot open such a vault. Export the token there instead.
+
+### Old secret files
+
+An earlier `vcs` kept each token in `tokens/<name>` and each session in `session.<host>.json`,
+as readable text. The first verb that uses the vault moves them into it. `vcs` deletes an old file
+only after the vault reads back. A token that an earlier `vcs` kept in the keyring moves too, when
+the keyring can hold the key.
+
+An earlier `vcs` cannot read the vault. Update each copy of `vcs` on the machine together.
 
 ### Rotation
 

@@ -1,6 +1,6 @@
 # The `vcs auth logout` command
 
-Delete the tokens that vcs stored for one host and for this repository. A token in another program stays there.
+Delete the tokens that vcs stored for one host and for this repository. They leave the vault and the keyring. A token in another program stays there. A web session stays too, until vcs session logout ends it.
 
 The command tree generates this page, so change the tree and not the page.
 

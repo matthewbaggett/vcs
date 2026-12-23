@@ -10,7 +10,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 
@@ -185,7 +184,7 @@ func TestStore(t *testing.T) {
 			where, err := m.Save(ctx, key, "tok-123")
 			want := InKeyring
 			if broken {
-				want = InFile
+				want = m.Vault().KeyPlace()
 			}
 			if err != nil || where != want {
 				t.Fatalf("%s: %q %v", key, where, err)
@@ -193,12 +192,8 @@ func TestStore(t *testing.T) {
 			if tok, _ := m.fromStore(ctx, key); strings.TrimSpace(tok) != "tok-123" {
 				t.Errorf("%s: the token did not come back", key)
 			}
-			// Windows has no such mode. There the profile directory keeps the file private.
-			if broken && runtime.GOOS != "windows" {
-				st, err := os.Stat(m.tokenPath(key))
-				if err != nil || st.Mode().Perm() != 0o600 {
-					t.Errorf("%s: mode %v, %v", key, st, err)
-				}
+			if m.Place(ctx, key) != InVault {
+				t.Errorf("%s: place %q", key, m.Place(ctx, key))
 			}
 			if err := m.Delete(ctx, key); err != nil {
 				t.Fatal(err)
@@ -530,5 +525,36 @@ func TestOwnerKey(t *testing.T) {
 	}
 	if got := sourcesOf(m.Find(ctx, forge.KindForgejo, host, "o/r")); got != "owner=from-owner" {
 		t.Errorf("find: %q", got)
+	}
+}
+
+// A token that an earlier vcs kept in the keyring moves into the vault, when the keyring can
+// hold the key of the vault. It never moves to a vault whose key is in a file.
+func TestAKeyringTokenMovesIntoTheVault(t *testing.T) {
+	ctx := context.Background()
+	m := newMachine(t)
+	m.ring.entries["vcs/"+host] = "old-entry"
+	if tok, where := m.fromStore(ctx, host); tok != "old-entry" || where != InVault {
+		t.Fatalf("%q %q", tok, where)
+	}
+	if _, ok := m.ring.entries["vcs/"+host]; ok || m.Vault().KeyPlace() != InKeyring {
+		t.Errorf("entry %v, key %q", ok, m.Vault().KeyPlace())
+	}
+	if tok, where := m.fromStore(ctx, host); tok != "old-entry" || where != InVault {
+		t.Errorf("again: %q %q", tok, where)
+	}
+
+	m = newMachine(t)
+	m.ring.broken = true
+	if _, err := m.Save(ctx, "other.example", "t"); err != nil {
+		t.Fatal(err)
+	}
+	m.ring.broken = false
+	m.ring.entries["vcs/"+host] = "old-entry"
+	if tok, where := m.fromStore(ctx, host); tok != "old-entry" || where != InKeyring {
+		t.Errorf("%q %q", tok, where)
+	}
+	if m.ring.entries["vcs/"+host] != "old-entry" {
+		t.Error("the keyring entry is gone")
 	}
 }

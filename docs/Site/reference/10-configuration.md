@@ -23,7 +23,8 @@
 | `GH_TOKEN` | The token for GitHub, when you give no `GITHUB_TOKEN` | none |
 | `VCS_USER` | The user name for `vcs session login` | none |
 | `VCS_PASSWORD` | The password for `vcs session login` | none |
-| `VCS_CONFIG_DIR` | Where `vcs` keeps sessions and the forge cache | `os.UserConfigDir()/vcs` |
+| `VCS_CONFIG_DIR` | Where `vcs` keeps the vault and the forge cache | `os.UserConfigDir()/vcs` |
+| `XDG_DATA_HOME` | Where the key file of the vault goes, in `vcs/keys`, with no keyring | `~/.local/share` |
 | `VCS_HEAL_LABEL` | The label of `vcs pr heal` | `➕healing` |
 | `VCS_VALE_CONFIG` | The same as `--vale-config`. The flag wins | none |
 | `VCS_CALLER` | Set to `agent` or `human` | detected |

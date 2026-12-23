@@ -1283,7 +1283,7 @@ var Tree = []Verb{
 	{
 		Noun: "session", Name: "login",
 		Usage:   "vcs session login [--user <name>]",
-		Summary: "Sign in to the Forgejo web interface and keep the session. Some verbs, such as ci rerun, need it because the token API cannot do them. In a terminal it asks for the user name and the password, and hides the password. A script sets VCS_PASSWORD and passes --user. The password never goes in an argument. The session cookie goes into a file in the config directory, as readable text that only your user can read. The command names the file.",
+		Summary: "Sign in to the Forgejo web interface and keep the session. Some verbs, such as ci rerun, need it because the token API cannot do them. In a terminal it asks for the user name and the password, and hides the password. A script sets VCS_PASSWORD and passes --user. The password never goes in an argument. The session cookie goes into the encrypted file of vcs, secrets.vault, in the config directory. No password opens it. The command says where its key is.",
 		Output:  "`ok`.",
 		Flags:   []Flag{{"--user", "The user name. VCS_USER, then FORGEJO_USER, is the fallback. The password comes from VCS_PASSWORD, then FORGEJO_PASSWORD. Only login takes --user."}},
 		Exits:   []string{"0 signed in", "1 the server refused the login, or the account needs a second factor", "64 usage error"},
@@ -1297,7 +1297,7 @@ var Tree = []Verb{
 	{
 		Noun: "session", Name: "import",
 		Usage:   "vcs session import < cookie-value",
-		Summary: "Keep the " + session.CookieName + " cookie of a browser session, read from standard input. Use it for an account with a second factor. The cookie goes into a file in the config directory, as readable text that only your user can read. The command names the file.",
+		Summary: "Keep the " + session.CookieName + " cookie of a browser session, read from standard input. Use it for an account with a second factor. The cookie goes into the encrypted file of vcs, secrets.vault, in the config directory. The command says where its key is.",
 		Output:  "`ok`.",
 		Exits:   []string{"0 saved", "1 the server did not accept the cookie", "64 usage error"},
 		Hints: map[string]string{
@@ -1310,7 +1310,7 @@ var Tree = []Verb{
 	{
 		Noun: "session", Name: "status",
 		Usage:   "vcs session status",
-		Summary: "Tell whether the kept session is still good.",
+		Summary: "Tell whether the session that vcs keeps in its encrypted vault is still good. An old session file moves into the vault on this first use.",
 		Output:  "`ok`.",
 		Exits:   []string{"0 the session is good", "64 usage error", "77 no session, or the server no longer accepts it"},
 		Hints: map[string]string{
@@ -1325,12 +1325,12 @@ var Tree = []Verb{
 	{
 		Noun: "session", Name: "logout",
 		Usage:   "vcs session logout",
-		Summary: "Delete the kept session of this host.",
+		Summary: "Delete the session of this host from the encrypted vault of vcs. When the vault holds nothing more, vcs deletes it and its key.",
 		Output:  "`ok`.",
 		Exits:   []string{"0 deleted, or there was none", "1 the delete failed", "64 usage error"},
 		Hints: map[string]string{
 			OutOK:          "",
-			OutFail:        "check the permissions of the config directory",
+			OutFail:        "stop and tell the user what the error says about the vault",
 			OutUsage:       "run vcs session logout with no argument",
 			OutUnavailable: "",
 		},

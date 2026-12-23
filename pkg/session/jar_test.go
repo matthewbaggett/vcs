@@ -5,7 +5,13 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"git.grey.ooo/packages/vcs/pkg/vault"
 )
+
+func testVault(dir string) *vault.Vault {
+	return &vault.Vault{Dir: dir, KeyDir: filepath.Join(dir, "keys")}
+}
 
 const jar = "# Netscape HTTP Cookie File\n" +
 	"git.example\tFALSE\t/\tFALSE\t0\tother\tnope\n" +
@@ -20,7 +26,7 @@ func TestLoadFallsBackToAScriptJar(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("FORGEJO_SESSION_JAR", p)
-	name, value, err := Load(t.TempDir(), "git.example")
+	name, value, err := Load(testVault(t.TempDir()), "git.example")
 	if err != nil || name != "i_like_forgejo" || value != "newer" {
 		t.Errorf("got %q %q %v", name, value, err)
 	}
@@ -33,7 +39,7 @@ func TestTheJSONSessionBeatsTheJar(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("FORGEJO_SESSION_JAR", p)
-	dir := t.TempDir()
+	dir := testVault(t.TempDir())
 	if err := Save(dir, "git.example", "session", "mine"); err != nil {
 		t.Fatal(err)
 	}
@@ -45,7 +51,7 @@ func TestTheJSONSessionBeatsTheJar(t *testing.T) {
 // No JSON session, no jar, or a jar with no known cookie gives ErrNoSession.
 func TestNoJarGivesNoSession(t *testing.T) {
 	t.Setenv("FORGEJO_SESSION_JAR", filepath.Join(t.TempDir(), "absent.jar"))
-	if _, _, err := Load(t.TempDir(), "git.example"); !errors.Is(err, ErrNoSession) {
+	if _, _, err := Load(testVault(t.TempDir()), "git.example"); !errors.Is(err, ErrNoSession) {
 		t.Errorf("absent jar: %v", err)
 	}
 	p := filepath.Join(t.TempDir(), "other.jar")
@@ -53,7 +59,7 @@ func TestNoJarGivesNoSession(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("FORGEJO_SESSION_JAR", p)
-	if _, _, err := Load(t.TempDir(), "git.example"); !errors.Is(err, ErrNoSession) {
+	if _, _, err := Load(testVault(t.TempDir()), "git.example"); !errors.Is(err, ErrNoSession) {
 		t.Errorf("jar with no known cookie: %v", err)
 	}
 }
