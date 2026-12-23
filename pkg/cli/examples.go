@@ -72,6 +72,7 @@ var Examples = map[string]string{
 	"git branch":        "$ vcs git branch create fix/retry origin/main\nSwitched to a new branch 'fix/retry'",
 	"doctor":            "$ vcs doctor\nVCS DOCTOR: 12 ok, 2 to fix.\n  [ok]  deny-gh: gh is blocked\n  [FIX] deny-fj: add to permissions.deny in .claude/settings.json: Bash(fj), Bash(fj *). Use vcs for every fj read and write\n  [FIX] hk-pre-push: hk.pkl has no pre-push hook with a test step. Uncomment the pre-push hook in hk.pkl, and set a test command. Comments do not count",
 	"hooks run":         "$ vcs hooks run pre-commit\nvcs: check pre-commit/shellcheck: ok\nvcs: pre-commit: 1 ok, 0 failed, 0 skipped, 0 not run. Scope: staged files",
+	"hooks check":       "$ vcs hooks check\npre-commit\tok\t\npre-push\tmissing\thk.pkl declares the stage, and git has no hook for it",
 	"hooks detect":      "$ vcs hooks detect\ntool\thk\t2.13.0\tmise\ntask\thooks\thk install\nhook\tpre-commit\tshellcheck\thk\nfile\t.git/hooks/pre-commit",
 	"attach":            "$ vcs attach 14 trace.png --comment\ntrace.png\thttps://forge.example/attachments/6f1c2a\ncomment posted",
 	"session login":     "$ VCS_PASSWORD=... vcs session login --user maria\nok",

@@ -154,11 +154,27 @@ fails stops the verb, sends nothing, and exits 65. `vcs` has no `--no-verify` fl
 
 A rule can be `error`, `warn`, or `off` in `.vcs.toml`. The default is `error`. A rule set to
 `off` shows in `vcs lint config show`, so nobody turns a rule off in secret. The user file can
-make a rule stricter than the project file. It can't make one weaker.
+make a rule stricter than the project file. It cannot make one weaker.
 
 Each check prints one line, `vcs: check <name>: ok`, `skipped`, or the failure with the
-line and the rule. A check that can't run, such as a missing linter binary, exits 69. It
+line and the rule. A check that cannot run, such as a missing linter binary, exits 69. It
 never counts as a pass.
+
+### Hook detection
+
+`vcs` reads the checks that a project declares, and runs them itself. See
+[hook-detection.md](hook-detection.md).
+
+| Verb | What it does |
+|---|---|
+| `vcs hooks detect` | Lists the tools, tasks, hooks, and hook files of a project |
+| `vcs hooks run <stage>` | Runs one stage with hk, or the common set when there is no `hk.pkl` |
+| `vcs hooks check` | Reports an installed git hook that is missing or stale |
+
+`vcs git commit` runs `pre-commit` and `commit-msg` before git. `vcs git push` and
+`vcs pr create` run `pre-push`. A check thus runs even with no installed git hook. So a write verb
+does not run `hooks check` first, and `vcs hooks install` is not built. Install the hooks of a
+project with `hk install`. This differs from the Git hooks row of the Enforcement table.
 
 ## Messages for automation
 
@@ -206,7 +222,7 @@ Regeneration is automatic:
 1. A CI job builds the site on each push to `main` and commits `site/` only when it changes.
 2. The `pre-push` hook runs `vcs docs check`. It fails when `site/` is older than `docs/` or
    than the command tree.
-3. A change to a flag or a hint changes the command pages, so a code change can't leave the
+3. A change to a flag or a hint changes the command pages, so a code change cannot leave the
    docs behind.
 
 The site publishes from `site/` on the forge's pages feature, or on any static host.
@@ -269,8 +285,8 @@ A project that has no setting runs the linters with the defaults of this repo, a
 | Option | Cost | Verdict |
 |---|---|---|
 | Keep the scripts | No cost. Each tool probe makes a call slow. 15,600 lines of Bash is hard to test | Stop adding to it |
-| Patch `fj` upstream | `fj` is Rust. Upstream decides what lands | File the gaps. Don't wait |
-| Fork `tea` | Go, so close to this project's stack. Large, and Gitea first | Borrow its SDK use. Don't fork |
+| Patch `fj` upstream | `fj` is Rust. Upstream decides what lands | File the gaps. Do not wait |
+| Fork `tea` | Go, so close to this project's stack. Large, and Gitea first | Borrow its SDK use. Do not fork |
 | New Go binary | The `agent-tools` module already has Go, tests, and the prose linter | Choose this one |
 
 ## Build order
