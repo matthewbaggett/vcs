@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -22,46 +23,110 @@ const (
 	maxBar    = 60
 )
 
-// ciGraph prints the graph of one run.
+// ciGraph prints the graph of one run, or of the newest run of each workflow of a branch.
 func ciGraph(ctx context.Context, c forge.Client, env Env, o opts, runIndex int64) int {
 	grapher, ok := c.(forge.RunGrapher)
 	if !ok {
-		fprintln(env.Stderr, "vcs: this forge cannot draw the jobs of a run")
-		return ExitUnavailable
+		return cannotDraw(env)
 	}
-	id, err := resolveRun(ctx, c, runIndex)
-	if err != nil {
-		return fail(env, err)
-	}
-	g, err := grapher.CIRunGraph(ctx, id)
-	if errors.Is(err, forge.ErrUnsupported) {
-		fprintln(env.Stderr, "vcs: this forge cannot draw the jobs of a run")
-		return ExitUnavailable
-	}
-	if err != nil {
-		return fail(env, err)
+	var ids []int64
+	if runIndex != 0 {
+		id, err := resolveRun(ctx, c, runIndex)
+		if err != nil {
+			return fail(env, err)
+		}
+		ids = []int64{id}
+	} else {
+		var code int
+		if ids, code = branchRuns(ctx, c, env, o.flags["branch"]); code != ExitOK {
+			return code
+		}
 	}
 	width := 0
 	if env.TermWidth != nil {
 		width = env.TermWidth()
 	}
-	if width == 0 && o.flags["draw"] != "true" {
-		graphRows(env, g)
-	} else {
-		colour := width > 0 && env.Getenv("NO_COLOR") == "" && env.Getenv("TERM") != "dumb"
-		if width == 0 {
-			width = drawWidth
-		}
-		now := time.Now
-		if env.Now != nil {
-			now = env.Now
-		}
-		fprint(env.Stdout, drawGraph(g, width, colour, now()))
+	drawing := width > 0 || o.flags["draw"] == "true"
+	colour := width > 0 && env.Getenv("NO_COLOR") == "" && env.Getenv("TERM") != "dumb"
+	if width == 0 {
+		width = drawWidth
 	}
-	for _, n := range g.Notes {
-		fprintf(env.Stderr, "vcs: %s\n", clean(n))
+	now := time.Now
+	if env.Now != nil {
+		now = env.Now
+	}
+	for i, id := range ids {
+		g, err := grapher.CIRunGraph(ctx, id)
+		if errors.Is(err, forge.ErrUnsupported) {
+			return cannotDraw(env)
+		}
+		if err != nil {
+			return fail(env, err)
+		}
+		if !drawing {
+			graphRows(env, g)
+		} else {
+			if i > 0 {
+				fprintln(env.Stdout)
+			}
+			fprint(env.Stdout, drawGraph(g, width, colour, now()))
+		}
+		for _, n := range g.Notes {
+			fprintf(env.Stderr, "vcs: %s\n", clean(n))
+		}
 	}
 	return ExitOK
+}
+
+func cannotDraw(env Env) int {
+	fprintln(env.Stderr, "vcs: this forge cannot draw the jobs of a run")
+	return ExitUnavailable
+}
+
+// branchRuns finds the newest run of each workflow on the head of a branch. No name means the
+// branch that the checkout holds, and #<n> means the head of a pull request.
+func branchRuns(ctx context.Context, c forge.Client, env Env, branch string) ([]int64, int) {
+	if branch == "" {
+		branch = "HEAD"
+		if env.Exec != nil {
+			if out, code := gitOut(ctx, env, "rev-parse", "--abbrev-ref", "HEAD"); code == 0 {
+				branch = strings.TrimSpace(out)
+			}
+		}
+	}
+	var sha string
+	if number, ok := strings.CutPrefix(branch, "#"); ok {
+		n, err := strconv.Atoi(number)
+		if err != nil || n < 1 {
+			fprintf(env.Stderr, "vcs: %q is not a pull request number\n", branch)
+			return nil, ExitUsage
+		}
+		pr, err := c.PRStatus(ctx, n)
+		if err != nil {
+			return nil, fail(env, err)
+		}
+		sha = pr.HeadSHA
+	} else if sha, ok = commitOf(ctx, env, branch); !ok {
+		fprintf(env.Stderr, "vcs: no commit for %q. Give a branch, #<n>, or a run id\n", branch)
+		return nil, ExitFail
+	}
+	runs, err := c.CIRuns(ctx, forge.RunFilter{SHA: sha})
+	if err != nil {
+		return nil, fail(env, err)
+	}
+	newest := map[string]int64{}
+	for _, r := range runs {
+		newest[r.Workflow] = max(newest[r.Workflow], r.ID)
+	}
+	if len(newest) == 0 {
+		fprintf(env.Stderr, "vcs: no run for %s at %.7s\n", clean(branch), sha)
+		return nil, ExitFail
+	}
+	var ids []int64
+	for _, workflow := range slices.Sorted(maps.Keys(newest)) {
+		ids = append(ids, newest[workflow])
+	}
+	return ids, ExitOK
 }
 
 // graphRows prints one row for each job, for a script.
@@ -79,7 +144,7 @@ func graphRows(env Env, g forge.RunGraph) {
 		for i, n := range j.Needs {
 			needs[i] = strconv.FormatInt(n, 10)
 		}
-		row(env, strconv.FormatInt(j.ID, 10), j.Name, j.Status, from, long, strings.Join(needs, ","))
+		row(env, strconv.FormatInt(j.ID, 10), j.Name, j.Status, from, long, strings.Join(needs, ","), strconv.FormatInt(g.ID, 10))
 	}
 }
 
@@ -224,9 +289,17 @@ func drawGraph(g forge.RunGraph, width int, colour bool, now time.Time) string {
 	col := func(d time.Duration) int { return int(int64(d) * int64(bar) / int64(span)) }
 
 	var b strings.Builder
-	head := []string{g.Workflow, "run " + strconv.FormatInt(g.ID, 10), g.Ref, g.Title}
+	ref := g.Ref
+	if fullSHA.MatchString(ref) {
+		ref = ref[:7]
+	}
+	head := []string{g.Workflow, "run " + strconv.FormatInt(g.ID, 10), ref, g.Title}
 	fprintln(&b, cut(clean(strings.Join(head, "  ")), width))
-	fprintf(&b, "%s %s  wall %s  %d jobs, %d skipped\n\n", paint(tone(g.Status), glyph(g.Status)), clean(g.Status), short(end.Sub(start)), len(order), len(skipped))
+	jobs := "jobs"
+	if len(order) == 1 {
+		jobs = "job"
+	}
+	fprintf(&b, "%s %s  wall %s  %d %s, %d skipped\n\n", paint(tone(g.Status), glyph(g.Status)), clean(g.Status), short(end.Sub(start)), len(order), jobs, len(skipped))
 	fprintf(&b, "%s  %*s  %s\n", pad("JOB", label), timeCol, "TIME", axis(span, bar))
 	for _, l := range lines {
 		n := l.n

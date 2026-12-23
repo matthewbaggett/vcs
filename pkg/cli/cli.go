@@ -703,7 +703,14 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 		if len(o.pos) > 1 || !iok || i < 1 || !tok || t < 1 {
 			return usage(env, v)
 		}
-	case "ci graph", "ci jobs", "ci rerun", "ci artifacts":
+	case "ci graph":
+		if len(o.pos) > 1 || (len(o.pos) == 1 && o.flags["branch"] != "") {
+			return usage(env, v)
+		}
+		if len(o.pos) == 1 {
+			runArg = o.pos[0]
+		}
+	case "ci jobs", "ci rerun", "ci artifacts":
 		if len(o.pos) != 1 {
 			return usage(env, v)
 		}

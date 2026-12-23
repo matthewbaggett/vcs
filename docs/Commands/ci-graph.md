@@ -1,18 +1,18 @@
 # The `vcs ci graph` command
 
-Draw the jobs of one CI run as a tree on a time axis. Each job is under the job that it waited for last. The drawing leaves out the other needs of a job. The longest chain of jobs shows why the run took its time.
+Draw the jobs of one CI run as a tree on a time axis. Each job is under the job that it waited for last. The drawing leaves out the other needs of a job. The longest chain of jobs shows why the run took its time. With no run id, it draws the newest run of each workflow on the head of the current branch.
 
 The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 
 ```text
-vcs ci graph <run-id|run-address> [--draw]
+vcs ci graph [<run-id|run-address> | --branch <name|#n>] [--draw]
 ```
 
 ## Output
 
-On a terminal, a drawing: state, name, time, and a bar for each job. NO_COLOR turns the colour off. A pipe gets one tab-separated row for each job, with no header: job-id, name, status, start, duration, needs. The start counts seconds from the start of the run. Needs holds job ids with commas. An unknown start or duration is empty.
+On a terminal, a drawing: state, name, time, and a bar for each job. NO_COLOR turns the colour off. A pipe gets one tab-separated row for each job, with no header: job-id, name, status, start, duration, needs, run-id. The start counts seconds from the start of the run. Needs holds job ids with commas. An unknown start or duration is empty.
 
 ## Example
 
@@ -37,12 +37,13 @@ JOB            TIME  0         1m        2m        3m
 
 | Flag | Meaning |
 |---|---|
+| `--branch <name|#n>` | Draw the head of this branch, or of pull request `#<n>`. For a branch it takes the commit that origin holds. Give no run id with it. |
 | `--draw` | Draw the graph when standard output is not a terminal, at 100 columns and with no colour. |
 
 ## Exit codes
 
 - 0 printed the graph
-- 1 the call failed or the run is not found
+- 1 the call failed, the run is not found, or the branch has no run
 - 64 usage error
 - 69 no usable driver, or the forge cannot draw a run
 
@@ -55,4 +56,4 @@ A person never sees these. An agent sees one as a `vcs: next:` line on stderr.
 | fail | get the run-id again with vcs ci runs |
 | ok | for a failed job, run vcs ci log <job-id> --tail 80 |
 | unavailable | use vcs ci jobs, which lists the jobs |
-| usage | give a run-id or the web address of a run |
+| usage | give a run-id, the web address of a run, or --branch |

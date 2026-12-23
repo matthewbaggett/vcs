@@ -108,6 +108,8 @@ type Run struct {
 	SHA    string
 	Title  string
 	URL    string
+	// Workflow is the file name of the workflow, when the server gives it.
+	Workflow string
 }
 
 // Job is one job of a CI run.

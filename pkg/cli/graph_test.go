@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"io"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -54,7 +56,7 @@ func graph(t *testing.T, c forge.Client, width int, env map[string]string, args 
 
 func TestCIGraphPipedRows(t *testing.T) {
 	code, out, _ := graph(t, &graphFake{g: sample()}, 0, nil, "331")
-	want := "3\ttest\tfailure\t30\t150\t1\n4\tpublish\tskipped\t\t\t2,3\n"
+	want := "3\ttest\tfailure\t30\t150\t1\t331\n4\tpublish\tskipped\t\t\t2,3\t331\n"
 	if code != ExitOK || !strings.Contains(out, want) || strings.Contains(out, "\x1b") {
 		t.Errorf("code %d, out:\n%s", code, out)
 	}
@@ -107,7 +109,8 @@ func TestCIGraphFailures(t *testing.T) {
 		"no grapher":  {&fake{}, []string{"331"}, ExitUnavailable},
 		"unsupported": {&graphFake{err: forge.ErrUnsupported}, []string{"331"}, ExitUnavailable},
 		"read fails":  {&graphFake{err: errors.New("boom")}, []string{"331"}, ExitFail},
-		"no run":      {&graphFake{}, nil, ExitUsage},
+		"two targets": {&graphFake{}, []string{"331", "--branch", "x"}, ExitUsage},
+		"bad number":  {&graphFake{}, []string{"--branch", "#x"}, ExitUsage},
 	} {
 		if code, _, _ := graph(t, tc.c, 0, nil, tc.args...); code != tc.want {
 			t.Errorf("%s: code %d, want %d", name, code, tc.want)
@@ -119,5 +122,72 @@ func TestGroupSkipped(t *testing.T) {
 	got := group([]string{"Ship", "Cancel the run after Test fails", "Cancel the run after Lint fails", "Cancel the run after Build fails"})
 	if len(got) != 2 || got[1] != "3 × 'Cancel the run after … fails'" && !strings.HasPrefix(got[1], "3 × 'Cancel the run after ") {
 		t.Errorf("group = %q", got)
+	}
+}
+
+// branchFake holds the runs of a branch head, and remembers which runs the command drew.
+type branchFake struct {
+	graphFake
+	runs  []forge.Run
+	drawn []int64
+	sha   string
+}
+
+func (f *branchFake) CIRuns(_ context.Context, filter forge.RunFilter) ([]forge.Run, error) {
+	f.sha = filter.SHA
+	return f.runs, f.err
+}
+
+func (f *branchFake) CIRunGraph(_ context.Context, id int64) (forge.RunGraph, error) {
+	f.drawn = append(f.drawn, id)
+	g := sample()
+	g.ID = id
+	return g, nil
+}
+
+func (f *branchFake) PRStatus(context.Context, int) (forge.PRStatus, error) {
+	return forge.PRStatus{HeadSHA: "abc123def456"}, nil
+}
+
+func TestCIGraphBranch(t *testing.T) {
+	runs := []forge.Run{{ID: 9, Workflow: "site.yml"}, {ID: 8, Workflow: "ci.yml"}, {ID: 5, Workflow: "ci.yml"}}
+	git := func(_ context.Context, _ string, args []string, stdout, _ io.Writer) int {
+		if args[1] == "--abbrev-ref" {
+			_, _ = io.WriteString(stdout, "feature/x\n")
+			return 0
+		}
+		if !strings.Contains(args[len(args)-1], "feature/x") {
+			return 1
+		}
+		_, _ = io.WriteString(stdout, testSHA+"\n")
+		return 0
+	}
+	for name, tc := range map[string]struct {
+		args []string
+		runs []forge.Run
+		sha  string
+		code int
+		want []int64
+	}{
+		"current branch": {nil, runs, testSHA, ExitOK, []int64{8, 9}},
+		"named branch":   {[]string{"--branch", "feature/x"}, runs, testSHA, ExitOK, []int64{8, 9}},
+		"pull request":   {[]string{"--branch", "#12"}, runs, "abc123def456", ExitOK, []int64{8, 9}},
+		"no such branch": {[]string{"--branch", "gone"}, runs, "", ExitFail, nil},
+		"no run":         {nil, nil, testSHA, ExitFail, nil},
+	} {
+		f := &branchFake{runs: tc.runs}
+		var out, errb bytes.Buffer
+		env := Env{
+			Stdout: &out, Stderr: &errb, Getenv: func(string) string { return "" }, Exec: git,
+			RemoteURL: func() (string, error) { return "https://git.example/o/r.git", nil },
+			NewClient: func(string, string) (forge.Client, error) { return f, nil },
+		}
+		code := Run(context.Background(), append([]string{"ci", "graph", "--draw"}, tc.args...), env)
+		if code != tc.code || f.sha != tc.sha || !slices.Equal(f.drawn, tc.want) {
+			t.Errorf("%s: code %d, sha %q, drawn %v: %s", name, code, f.sha, f.drawn, errb.String())
+		}
+		if len(tc.want) == 2 && !strings.Contains(out.String(), "waiting\n\nci.yml  run 9") {
+			t.Errorf("%s: two graphs:\n%s", name, out.String())
+		}
 	}
 }
