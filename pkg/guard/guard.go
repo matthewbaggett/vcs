@@ -9,6 +9,7 @@ import (
 
 var (
 	typeRe    = regexp.MustCompile(`^(feature|fix|docs|chore|refactor|test|ci|perf|build|revert)/[a-z0-9]+(-[a-z0-9]+)*$`)
+	shapeRe   = regexp.MustCompile(`^[a-z0-9]+/[a-z0-9]+(-[a-z0-9]+)*$`)
 	creditRe  = regexp.MustCompile(`(?im)^\s*(co-authored-by:.*(claude|anthropic|copilot|gpt|openai|gemini|\bai\b|noreply@anthropic\.com)|.*generated with \[?claude|.*🤖)`)
 	protected = map[string]bool{"main": true, "master": true}
 )
@@ -20,6 +21,10 @@ func Branch(name string) []string {
 	}
 	return nil
 }
+
+// Shaped reports whether a name has the type/short-description shape, with any type. A project
+// can add a type of its own, and its check decides that.
+func Shaped(name string) bool { return shapeRe.MatchString(name) }
 
 // Commit checks a commit on a branch, with its message.
 func Commit(branch, message string) []string {

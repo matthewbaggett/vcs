@@ -16,6 +16,9 @@
 <h2 id="branches">Branches</h2>
 <p>Name a branch <code>type/short-description</code>. The types are feature, fix, docs, chore, refactor, test, ci,
 perf, build, and revert. Never commit to <code>main</code>.</p>
+<p>A project can add a type. Give it an executable <code>scripts/lint-branch-name.sh</code> that takes the branch
+name and exits 0 for each name it accepts. For a type outside the list, <code>vcs</code> asks that script. The
+shape <code>type/short-description</code> stays.</p>
 <h2 id="the-gate">The gate</h2>
 <p>Run each check before a commit.</p>
 <table>
