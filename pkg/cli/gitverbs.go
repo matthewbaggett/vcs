@@ -33,6 +33,8 @@ func gitVerb(ctx context.Context, v Verb, args []string, env Env) int {
 		return g.commit(args)
 	case "push":
 		return g.push(args)
+	case "pull":
+		return g.pull(v, args)
 	case "merge":
 		return g.merge(v, args)
 	case "rebase":
