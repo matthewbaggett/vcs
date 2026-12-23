@@ -586,7 +586,14 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 			o.flags["base"] = "main"
 		}
 		var refuse []string
-		refuse = append(refuse, guard.Branch(o.flags["head"])...)
+		// The script of this checkout decides only for this repo, so --repo keeps the built-in types.
+		if g := (gitRunner{ctx: ctx, env: env}); o.flags["repo"] != "" {
+			refuse = append(refuse, guard.Branch(o.flags["head"])...)
+		} else if r := g.guardBranch(o.flags["head"]); len(r) > 0 {
+			refuse = append(refuse, r...)
+		} else if guard.Branch(o.flags["head"]) != nil && g.lintBranch(o.flags["head"]) >= 0 {
+			return ExitLint
+		}
 		refuse = append(refuse, guard.Credit(o.pos[0]+"\n"+o.flags["body"])...)
 		if len(refuse) > 0 {
 			for _, r := range refuse {
