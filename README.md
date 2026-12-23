@@ -107,6 +107,7 @@ Every command has the form `vcs <noun> <verb> [arguments]`.
 | `attach` | upload files to an issue or a pull request |
 | `session` | `login`, `import`, `status`, `logout` |
 | `auth` | `setup`, `status`, `logout` |
+| `update` | none. `vcs update` replaces the binary. See [update](docs/Commands/update.md) |
 | `version`, `docs gen`, `site gen` | print the version, and build the generated pages |
 
 Each verb has its own page in [docs/Commands](docs/Commands). Run a verb with no argument to see

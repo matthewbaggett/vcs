@@ -98,6 +98,41 @@ On macOS, run <code>shasum -a 256 -c</code> on the same file.</li>
 <li>Move it onto your <code>PATH</code> and name it <code>vcs</code>.</li>
 <li>Run <code>vcs session status</code> to see that it starts.</li>
 </ol>
+<h2 id="updates">Updates</h2>
+<p>Once a day, a release build asks for the newest release. It reads one address:
+<code>https://api.github.com/repos/matthewbaggett/vcs/releases/latest</code>. The request holds the address
+and the <code>User-Agent</code> <code>vcs</code>. It holds no token and no version. A second process sends it, so your
+command does not wait.</p>
+<p>A newer release gives one notice a day on standard error. To update, run <code>vcs update</code>. It compares
+the download with the release checksums, and puts it in place in one rename. Windows keeps the old
+file as <code>vcs.exe.old</code>. See <a href="commands/update.html">update</a>.</p>
+<table>
+<thead>
+<tr>
+<th>To</th>
+<th>Run</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ask now, and change nothing</td>
+<td><code>vcs update --check</code></td>
+</tr>
+<tr>
+<td>Turn the automatic update on</td>
+<td><code>vcs update --auto on</code>. It is off until you do this</td>
+</tr>
+<tr>
+<td>Turn the daily check off</td>
+<td><code>vcs update --daily off</code>, or set <code>VCS_NO_UPDATE_CHECK=1</code></td>
+</tr>
+</tbody>
+</table>
+<p>The daily check does not run in CI, in a git script, in a development build, or without a terminal
+on standard error.</p>
+<p>A package manager keeps its own binary. For a binary that mise installed, the notice names
+<code>mise upgrade --bump github:matthewbaggett/vcs</code>. Without write access to the file, <code>vcs</code> only
+gives the notice.</p>
 <h2 id="dev-builds">Dev builds</h2>
 <p>A push to <code>main</code> makes a pre-release named <code>dev-&lt;short sha&gt;</code>. It holds the same six binaries. Use
 it to try a change before the owner tags a release. The download links of this page show the newest
@@ -290,6 +325,10 @@ pipeline</a>.</p>
 <li><a href="commands/time-add.html">time add</a></li>
 <li><a href="commands/time-list.html">time list</a></li>
 <li><a href="commands/time-total.html">time total</a></li>
+</ul>
+<h2>vcs update</h2>
+<ul>
+<li><a href="commands/update.html">update</a></li>
 </ul>
 <h2>vcs vale</h2>
 <ul>

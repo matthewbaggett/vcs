@@ -20,6 +20,7 @@ import (
 	"git.grey.ooo/packages/vcs/pkg/guard"
 	"git.grey.ooo/packages/vcs/pkg/lint"
 	"git.grey.ooo/packages/vcs/pkg/session"
+	"git.grey.ooo/packages/vcs/pkg/update"
 )
 
 // Env is everything the verbs take from outside the process.
@@ -67,6 +68,8 @@ type Env struct {
 	// Pid and PidAlive feed the pid file of pr watch. A nil value reads the real process table.
 	Pid      func() int
 	PidAlive func(pid int) bool
+	// Update is this binary as the update verb sees it. A nil value turns the verb off.
+	Update *update.Updater
 }
 
 // IsAgent tells whether an agent called vcs.
@@ -149,13 +152,13 @@ func Run(ctx context.Context, args []string, env Env) int {
 		fprintf(env.Stderr, "vcs: %v\n", err)
 		return ExitUsage
 	}
-	noVerb := len(o.pos) > 0 && (o.pos[0] == "attach" || o.pos[0] == "doctor")
+	noVerb := len(o.pos) > 0 && (o.pos[0] == "attach" || o.pos[0] == "doctor" || o.pos[0] == "update")
 	if len(o.pos) < 2 && (len(o.pos) != 1 || !noVerb) {
 		fprintln(env.Stderr, "usage: vcs <noun> <verb> [args]. Run: vcs help")
 		return ExitUsage
 	}
 	noun, name, rest := o.pos[0], "", o.pos[1:]
-	if !noVerb { // attach and doctor are nouns with no verb
+	if !noVerb { // attach, doctor, and update are nouns with no verb
 		name, rest = o.pos[1], o.pos[2:]
 	}
 	if noun == "ci" && name == "artifact" && len(rest) > 0 && rest[0] == "get" {
@@ -195,7 +198,7 @@ func hint(v Verb, code int, o opts, env Env) {
 }
 
 // valued flags take a value. Every other flag is an error.
-var valued = map[string]bool{"vale-config": true, "event": true, "path": true, "line": true, "inline-body": true, "user": true, "title": true, "repo": true, "host": true, "caller": true, "branch": true, "sha": true, "status": true, "limit": true, "tail": true, "o": true, "interval": true, "timeout": true, "body": true, "body-file": true, "head": true, "base": true, "state": true, "label": true, "milestone": true, "method": true, "due": true, "desc": true, "add-label": true, "rm-label": true, "live": true, "query": true, "trace": true, "remote": true, "kind": true, "value-file": true, "from-env": true, "ref": true, "input": true, "stale-days": true, "max-mib": true, "sha256": true, "pr": true, "author": true}
+var valued = map[string]bool{"vale-config": true, "event": true, "path": true, "line": true, "inline-body": true, "user": true, "title": true, "repo": true, "host": true, "caller": true, "branch": true, "sha": true, "status": true, "limit": true, "tail": true, "o": true, "interval": true, "timeout": true, "body": true, "body-file": true, "head": true, "base": true, "state": true, "label": true, "milestone": true, "method": true, "due": true, "desc": true, "add-label": true, "rm-label": true, "live": true, "query": true, "trace": true, "remote": true, "kind": true, "value-file": true, "from-env": true, "ref": true, "input": true, "stale-days": true, "max-mib": true, "sha256": true, "pr": true, "author": true, "auto": true, "daily": true}
 
 // boolean flags take no value.
 var boolean = map[string]bool{"failed": true, "comment": true, "all": true, "draft": true, "ci": true, "delete-branch": true, "mine": true, "check": true, "dry-run": true, "write": true, "pushed": true, "latest": true, "description": true, "allow-newest": true, "all-authors": true, "new": true, "include-self": true, "json": true, "inline": true, "header": true, "yes": true, "host-wide": true}
@@ -305,6 +308,9 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 	}
 	if v.Noun == "auth" {
 		return authVerb(ctx, v, o, env)
+	}
+	if v.Noun == "update" {
+		return updateVerb(ctx, v, o, env)
 	}
 
 	isFeedback := v.Noun == "pr" && strings.HasPrefix(v.Name, "feedback ")
