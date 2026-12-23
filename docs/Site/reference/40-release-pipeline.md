@@ -6,7 +6,7 @@ The workflow `.forgejo/workflows/build.yml` builds the binaries and publishes th
 
 | Event | Result |
 |---|---|
-| A push to `main` | A pre-release named `dev-<short sha>` |
+| A push to `main` | A pre-release named `dev-<short sha>`, and the pre-release `dev` |
 | A push of a tag `v*` | A release with the tag name |
 
 A tag also makes a GitHub release, when the repository holds the secret `GH_RELEASE_TOKEN`.
@@ -14,6 +14,24 @@ A tag also makes a GitHub release, when the repository holds the secret `GH_RELE
 Each of these events also builds the image `ghcr.io/matthewbaggett/vcs`. A push to `main` tags it
 `dev-<short sha>` and `dev`. A tag `v*` tags it with the version and `latest`. The pipeline pushes
 the image when the repository holds the secret `GHCR_TOKEN`.
+
+## A run that stops half way
+
+The script `.forgejo/scripts/release.sh` makes each release. A new release is a draft until it holds
+all its files, so it never counts as `latest` with a file missing. The script tries each upload five
+times. To repair a release, run the job again. The script uses the same release, and replaces each
+file of the same name.
+
+## The names latest and dev
+
+| Name | Holds |
+|---|---|
+| `latest` | The newest stable `v*` release |
+| `dev` | The newest build of `main` |
+
+Each push to `main` removes the release `dev` and its tag, and makes them again with the new files.
+It does this on Forgejo, and on GitHub with the secret `GH_RELEASE_TOKEN`. A run for an older commit of `main` changes nothing. It is a pre-release, so it
+never counts as `latest`, and `vcs update` does not move to it.
 
 ## Flow
 
@@ -44,6 +62,7 @@ the image when the repository holds the secret `GHCR_TOKEN`.
 | `build` | Build the binaries | Builds the binaries and the checksums file |
 | `publish` | Publish the release | Makes the Forgejo release |
 | `publish-github` | Publish the GitHub release | On a tag `v*`, makes the GitHub release |
+| `dev-github` | Publish dev to GitHub | On a push to `main`, replaces the GitHub release `dev` |
 | `image` | Publish the image | Builds the Docker image and pushes it |
 
 ## What it builds
@@ -61,7 +80,7 @@ host runner `ubuntu-latest`, which needs a Docker daemon.
 | Secret | Used by | Without it |
 |---|---|---|
 | `RELEASE_TOKEN` | `publish` | The job uses the job token |
-| `GH_RELEASE_TOKEN` | `publish-github` | The job prints a notice and passes |
+| `GH_RELEASE_TOKEN` | `publish-github`, `dev-github` | The job prints a notice and passes |
 | `GHCR_TOKEN` | `image` | The job builds the image, prints a notice, and passes |
 
 `GHCR_TOKEN` needs the `write:packages` scope.

@@ -85,11 +85,32 @@ A package manager keeps its own binary. For a binary that mise installed, the no
 `mise upgrade --bump github:matthewbaggett/vcs`. Without write access to the file, `vcs` only
 gives the notice.
 
-## Dev builds
+## The names latest and dev
 
-A push to `main` makes a pre-release named `dev-<short sha>`. It holds the same six binaries. Use
-it to try a change before the owner tags a release. The download links of this page show the newest
-pre-release when the mirror holds one.
+`latest` is the newest stable release. `dev` is the newest build of `main`. Use `latest` unless you
+want to try a change before the owner tags a release.
+
+| To | With `latest` | With `dev` |
+|---|---|---|
+| Download for Linux on x86-64 | `releases/latest/download/vcs_linux_amd64` | `releases/download/dev/vcs_linux_amd64` |
+| Run the image | `ghcr.io/matthewbaggett/vcs:latest` | `ghcr.io/matthewbaggett/vcs:dev` |
+
+The download addresses start with `https://github.com/matthewbaggett/vcs/`. The file names hold no
+version. A stable release holds these names from the first tag after `v0.0.15`. The other files are
+`vcs_linux_arm64`, `vcs_darwin_amd64`, `vcs_darwin_arm64`, `vcs_windows_amd64.exe`,
+`vcs_windows_arm64.exe`, and `vcs_checksums.txt`.
+
+To pin the newest stable release with mise:
+
+```bash
+mise use github:matthewbaggett/vcs@latest
+```
+
+A `dev` binary reports `dev-<short sha>` as its version. It gives no update notice. To update it,
+download it again.
+
+A push to `main` also makes a pre-release named `dev-<short sha>` on Forgejo. It stays. Use it to go
+back to one build.
 
 ## Build it yourself
 
