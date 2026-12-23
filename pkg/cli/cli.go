@@ -34,6 +34,8 @@ type Env struct {
 	Getenv  func(string) string
 	// IsTerminal tells whether stdin and stdout are both terminals.
 	IsTerminal bool
+	// TermWidth is the width of standard output when it is a terminal, else 0. A nil value is 0.
+	TermWidth func() int
 	// ReadPassword reads a password from the terminal without an echo. A nil value turns the
 	// login prompt off.
 	ReadPassword func() (string, error)
@@ -208,7 +210,7 @@ func hint(v Verb, code int, o opts, env Env) {
 var valued = map[string]bool{"vale-config": true, "event": true, "path": true, "line": true, "inline-body": true, "user": true, "title": true, "repo": true, "host": true, "caller": true, "branch": true, "sha": true, "status": true, "limit": true, "tail": true, "o": true, "interval": true, "timeout": true, "body": true, "body-file": true, "head": true, "base": true, "file": true, "state": true, "label": true, "milestone": true, "method": true, "due": true, "desc": true, "add-label": true, "rm-label": true, "live": true, "query": true, "trace": true, "remote": true, "kind": true, "value-file": true, "from-env": true, "ref": true, "input": true, "stale-days": true, "max-mib": true, "sha256": true, "pr": true, "author": true, "auto": true, "daily": true, "result": true, "summary-file": true, "key": true}
 
 // boolean flags take no value.
-var boolean = map[string]bool{"failed": true, "comment": true, "all": true, "draft": true, "ci": true, "delete-branch": true, "mine": true, "check": true, "dry-run": true, "merge": true, "write": true, "pushed": true, "latest": true, "description": true, "allow-newest": true, "all-authors": true, "new": true, "include-self": true, "json": true, "inline": true, "header": true, "yes": true, "host-wide": true, "follow": true}
+var boolean = map[string]bool{"failed": true, "comment": true, "all": true, "draft": true, "ci": true, "delete-branch": true, "mine": true, "check": true, "dry-run": true, "merge": true, "write": true, "pushed": true, "latest": true, "description": true, "allow-newest": true, "all-authors": true, "new": true, "include-self": true, "json": true, "inline": true, "header": true, "yes": true, "draw": true, "host-wide": true, "follow": true}
 
 func parse(args []string) (opts, error) {
 	o := opts{flags: map[string]string{}}
@@ -701,7 +703,7 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 		if len(o.pos) > 1 || !iok || i < 1 || !tok || t < 1 {
 			return usage(env, v)
 		}
-	case "ci jobs", "ci rerun", "ci artifacts":
+	case "ci graph", "ci jobs", "ci rerun", "ci artifacts":
 		if len(o.pos) != 1 {
 			return usage(env, v)
 		}
@@ -962,6 +964,8 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 		for _, r := range runs {
 			row(env, strconv.FormatInt(r.ID, 10), strconv.FormatInt(r.Index, 10), r.Status, r.Ref, r.SHA, r.Title, r.URL)
 		}
+	case "ci graph":
+		return ciGraph(ctx, c, env, o, runIndex)
 	case "ci jobs":
 		id, err := resolveRun(ctx, c, runIndex)
 		if err != nil {

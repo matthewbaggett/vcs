@@ -586,6 +586,22 @@ var Tree = []Verb{
 		},
 	},
 	{
+		Noun: "ci", Name: "graph",
+		Usage:   "vcs ci graph <run-id|run-address> [--draw]",
+		Summary: "Draw the jobs of one CI run as a tree on a time axis. Each job is under the job that it waited for last. The drawing leaves out the other needs of a job. The longest chain of jobs shows why the run took its time.",
+		Output:  "On a terminal, a drawing: state, name, time, and a bar for each job. NO_COLOR turns the colour off. A pipe gets one tab-separated row for each job, with no header: job-id, name, status, start, duration, needs. The start counts seconds from the start of the run. Needs holds job ids with commas. An unknown start or duration is empty.",
+		Flags: []Flag{
+			{"--draw", "Draw the graph when standard output is not a terminal, at 100 columns and with no colour."},
+		},
+		Exits: []string{"0 printed the graph", "1 the call failed or the run is not found", "64 usage error", "69 no usable driver, or the forge cannot draw a run"},
+		Hints: map[string]string{
+			OutOK:          "for a failed job, run vcs ci log <job-id> --tail 80",
+			OutFail:        "get the run-id again with vcs ci runs",
+			OutUsage:       "give a run-id or the web address of a run",
+			OutUnavailable: "use vcs ci jobs, which lists the jobs",
+		},
+	},
+	{
 		Noun: "ci", Name: "artifacts",
 		Usage:   "vcs ci artifacts <run-id|run-address>",
 		Summary: "List the artifacts of one CI run.",
