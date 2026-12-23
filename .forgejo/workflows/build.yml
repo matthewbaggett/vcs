@@ -1,4 +1,5 @@
-# Build the vcs binaries. A push to main makes a dev build. A tag v* makes a release.
+# Build the vcs binaries. A push to main makes a dev build and the release `latest`. A tag v*
+# makes a release.
 name: Build
 
 on:
@@ -7,6 +8,11 @@ on:
       - main
     tags:
       - 'v*'
+
+# One run for a ref at a time, so that an older push does not move a floating tag back.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
 
 env:
   CGO_ENABLED: "0"
@@ -73,6 +79,7 @@ jobs:
       API: ${{ github.server_url }}/api/v1/repos/${{ github.repository }}
       TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
     steps:
+      - uses: actions/checkout@v7
       - name: Download the artifacts
         uses: actions/download-artifact@v3
         with:
@@ -98,6 +105,38 @@ jobs:
             curl -fsS -X POST "$API/releases/${{ steps.rel.outputs.id }}/assets?name=$(basename "$f")" \
               -H "Authorization: token $TOKEN" -F "attachment=@$f" -o /dev/null
           done
+      - name: Replace the release latest
+        if: github.ref == 'refs/heads/main'
+        run: HEAD_API="$API" HEAD_TOKEN="$TOKEN" .forgejo/scripts/latest-release.sh forgejo dist
+
+  # A push to main also replaces the release `latest` on GitHub, where the public downloads are.
+  latest-github:
+    name: Publish latest to GitHub
+    needs: build
+    if: needs.build.outputs.built == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    container: ghcr.io/matthewbaggett/act-runner:php8.5-tools
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      API: https://api.github.com/repos/matthewbaggett/vcs
+      UPLOAD: https://uploads.github.com/repos/matthewbaggett/vcs
+      TOKEN: ${{ secrets.GH_RELEASE_TOKEN }}
+      HEAD_API: ${{ github.server_url }}/api/v1/repos/${{ github.repository }}
+      HEAD_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Download the artifacts
+        uses: actions/download-artifact@v3
+        with:
+          name: vcs-${{ needs.build.outputs.version }}
+          path: dist
+      - name: Replace the release latest
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::notice::The secret GH_RELEASE_TOKEN is absent. Skipping the GitHub release."
+            exit 0
+          fi
+          .forgejo/scripts/latest-release.sh github dist
 
   # A v* tag also makes a GitHub release. Without the secret the job prints a notice and passes.
   publish-github:
@@ -149,12 +188,13 @@ jobs:
       GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
     steps:
       - uses: actions/checkout@v7
-      # A v* tag makes <version> and latest. A main build makes dev-<short sha> and dev.
+      # A v* tag makes <version>. A main build makes dev-<short sha>, dev, and latest, so that the
+      # image latest and the release latest hold the same build.
       - name: Build the image
         run: |
-          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then floating=latest; else floating=dev; fi
-          docker build --load --build-arg "VERSION=${VERSION}" \
-            -t "${IMAGE}:${VERSION}" -t "${IMAGE}:${floating}" .
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then floating=""; else floating="dev latest"; fi
+          docker build --load --build-arg "VERSION=${VERSION}" -t "${IMAGE}:${VERSION}" .
+          for t in $floating; do docker tag "${IMAGE}:${VERSION}" "${IMAGE}:${t}"; done
           docker run --rm "${IMAGE}:${VERSION}" --version
           echo "FLOATING=${floating}" >> "$GITHUB_ENV"
       - name: Push the image
@@ -165,4 +205,4 @@ jobs:
           fi
           echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
           docker push "${IMAGE}:${VERSION}"
-          docker push "${IMAGE}:${FLOATING}"
+          for t in $FLOATING; do docker push "${IMAGE}:${t}"; done

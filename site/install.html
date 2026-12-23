@@ -133,10 +133,21 @@ on standard error.</p>
 <p>A package manager keeps its own binary. For a binary that mise installed, the notice names
 <code>mise upgrade --bump github:matthewbaggett/vcs</code>. Without write access to the file, <code>vcs</code> only
 gives the notice.</p>
+<h2 id="the-latest-build-of-main">The latest build of main</h2>
+<p>The release <code>latest</code> holds the newest build of <code>main</code>. Its file names hold no version, so each
+address stays the same. For Linux on x86-64:</p>
+<pre><code class="language-bash">curl -fLo vcs https://github.com/matthewbaggett/vcs/releases/download/latest/vcs_linux_amd64
+</code></pre>
+<pre><code class="language-bash">chmod +x vcs
+</code></pre>
+<p>The other files are <code>vcs_linux_arm64</code>, <code>vcs_darwin_amd64</code>, <code>vcs_darwin_arm64</code>,
+<code>vcs_windows_amd64.exe</code>, <code>vcs_windows_arm64.exe</code>, and <code>vcs_checksums.txt</code>. The binary reports
+<code>dev-&lt;short sha&gt;</code> as its version, so it gives no update notice. To update it, download it again.
+The image <code>ghcr.io/matthewbaggett/vcs:latest</code> holds the same build. For a fixed version, take a
+<code>v*</code> release.</p>
 <h2 id="dev-builds">Dev builds</h2>
-<p>A push to <code>main</code> makes a pre-release named <code>dev-&lt;short sha&gt;</code>. It holds the same six binaries. Use
-it to try a change before the owner tags a release. The download links of this page show the newest
-pre-release when the mirror holds one.</p>
+<p>A push to <code>main</code> also makes a pre-release named <code>dev-&lt;short sha&gt;</code> on Forgejo. It holds the same six
+binaries, and it stays. Use it to go back to one build.</p>
 <h2 id="build-it-yourself">Build it yourself</h2>
 <p>You need the latest stable Go. Run this in a checkout:</p>
 <pre><code class="language-bash">go build ./cmd/vcs

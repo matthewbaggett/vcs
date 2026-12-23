@@ -96,7 +96,7 @@ on every forge.</p>
       var html = "<p>Latest release: <a href=\"" + latest.html_url + "\">" + latest.tag_name + "</a></p>";
       html += "<table><thead><tr><th>System</th><th>Chip</th><th>File</th></tr></thead><tbody>" + rows + "</tbody></table>";
       html += "<p>Checksums: " + (sums ? link(sums) : "none") + "</p>";
-      if (dev) { html += "<p>Dev build: <a href=\"" + dev.html_url + "\">" + dev.tag_name + "</a></p>"; }
+      if (dev) { html += "<p>Newest build of main: <a href=\"" + dev.html_url + "\">" + dev.tag_name + "</a></p>"; }
       box.innerHTML = html;
     })
     .catch(function () {});
