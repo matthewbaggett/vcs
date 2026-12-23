@@ -1,0 +1,181 @@
+package cli
+
+import (
+	"errors"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+
+	"git.grey.ooo/packages/vcs/pkg/hooks"
+)
+
+const (
+	preCommit = "pre-commit"
+	commitMsg = "commit-msg"
+	// noVerify is the git flag that skips the commit hooks. Only commitHooks decides to send it.
+	noVerify = "--no-verify"
+)
+
+// commitHooks runs the pre-commit and commit-msg stages that hk.pkl declares, before git commit.
+// It reports whether git must then skip its own hooks, so that each stage runs once. It returns a
+// code of -1 to continue.
+func (g gitRunner) commitHooks(top string, args []string, msg string, hasMsg bool) (skip bool, code int) {
+	h, err := hooks.LoadHK(g.ctx, top, preCommit, commitMsg)
+	if err != nil {
+		code = ExitFail
+		if errors.Is(err, hooks.ErrNotRun) {
+			code = ExitUnavailable
+		}
+		return false, g.refuse(code, "%v", err)
+	}
+	if h == nil {
+		return false, -1
+	}
+	var declared []string
+	for _, k := range h.Hooks {
+		declared = append(declared, k.Name)
+	}
+	if len(declared) == 0 {
+		return false, -1
+	}
+
+	staged, final := commitShape(args)
+	final = final && hasMsg
+	mine, other := g.installedHooks()
+	// The skip flag drops every commit hook of git. Pass it only when the run here covers each one.
+	skip = staged && final
+	for _, stage := range []string{preCommit, commitMsg} {
+		if other[stage] || (mine[stage] && !slices.Contains(declared, stage)) {
+			skip = false
+		}
+	}
+
+	before, _ := g.query("write-tree")
+	for _, stage := range declared {
+		switch {
+		case !skip && mine[stage]:
+			fprintf(g.env.Stdout, "vcs: check %s: the git hook runs it\n", stage)
+		case stage == commitMsg && !final:
+			fprintf(g.env.Stdout, "vcs: check %s: skipped (the message is not final yet)\n", stage)
+		default:
+			if code := g.stage(top, stage, msg, !staged); code != -1 {
+				return false, code
+			}
+		}
+	}
+
+	// A step can change the index. Git must commit the tree that passed.
+	ranPre := slices.Contains(declared, preCommit) && (skip || !mine[preCommit])
+	if after, _ := g.query("write-tree"); ranPre && after != before {
+		fprintln(g.env.Stderr, "vcs: the staged tree changed during the run. Run pre-commit again.")
+		if code := g.stage(top, preCommit, msg, !staged); code != -1 {
+			return false, code
+		}
+		if again, _ := g.query("write-tree"); again != after {
+			return false, g.refuse(ExitFail, "the staged tree changed again. A step of pre-commit rewrites files. Make it check only")
+		}
+	}
+	return skip, -1
+}
+
+// stage runs one stage and prints its steps. It returns -1 when every step passed or skipped.
+func (g gitRunner) stage(top, stage, msg string, all bool) int {
+	req := hooks.StageRequest{Root: top, Stage: stage, All: all}
+	if stage == commitMsg {
+		f, err := os.CreateTemp("", "vcs-commit-msg-*")
+		if err != nil {
+			return g.refuse(ExitFail, "%v", err)
+		}
+		defer func() { _ = os.Remove(f.Name()) }()
+		_, err = f.WriteString(msg + "\n")
+		if err = errors.Join(err, f.Close()); err != nil {
+			return g.refuse(ExitFail, "%v", err)
+		}
+		req.MessageFile = f.Name()
+	}
+	rep, err := hooks.RunStage(g.ctx, req)
+	if err != nil {
+		return g.refuse(ExitUnavailable, "%v", err)
+	}
+	printReport(g.env, rep)
+	if code := reportCode(rep); code != ExitOK {
+		return g.refuse(code, "%s did not pass, so git did not run. Read the output above", stage)
+	}
+	return -1
+}
+
+// commitShape reads the arguments of git commit. staged says that the commit takes the index as it
+// is. final says that a message from the arguments reaches the commit unchanged. An unknown
+// argument gives false for both.
+func commitShape(args []string) (staged, final bool) {
+	plain := []string{"-s", "--signoff", "-q", "--quiet", "-v", "--verbose", "--amend", "--no-edit", "--allow-empty", "--allow-empty-message"}
+	staged, final = true, true
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		name, _, joined := strings.Cut(a, "=")
+		switch {
+		case name == "-m" || name == "--message" || name == "-F" || name == "--file" || name == "--author" || name == "--date":
+			if !joined {
+				i++
+			}
+		case strings.HasPrefix(a, "-m") || strings.HasPrefix(a, "-S") || slices.Contains(plain, a):
+		case a == "-a" || a == "--all":
+			// Git stages the changed files itself, so the index is not the commit yet.
+			staged = false
+		case a == "-e" || a == "--edit":
+			final = false
+		case name == "--trailer":
+			if !joined {
+				i++
+			}
+			final = false
+		default:
+			return false, false
+		}
+	}
+	return staged, final
+}
+
+// installedHooks finds the commit hooks that git would run. mine holds the stages whose hook calls
+// hk. other holds the stages with any other hook.
+func (g gitRunner) installedHooks() (mine, other map[string]bool) {
+	mine, other = map[string]bool{}, map[string]bool{}
+	add := func(stage, command string) {
+		if strings.Contains(command, "hk run "+stage) {
+			mine[stage] = true
+		} else {
+			other[stage] = true
+		}
+	}
+	if dir, code := g.query("rev-parse", "--path-format=absolute", "--git-path", "hooks"); code == 0 && dir != "" {
+		for _, stage := range []string{preCommit, commitMsg} {
+			path := filepath.Join(dir, stage)
+			if b, err := os.ReadFile(path); err == nil && isExec(path) {
+				add(stage, string(b))
+			}
+		}
+	}
+	// Git can also take a hook from its configuration: hook.<name>.command and hook.<name>.event.
+	out, code := g.query("config", "--get-regexp", `^hook\.`)
+	if code != 0 {
+		return mine, other
+	}
+	commands, events := map[string]string{}, map[string][]string{}
+	for _, line := range strings.Split(out, "\n") {
+		key, value, _ := strings.Cut(line, " ")
+		if name, ok := strings.CutSuffix(key, ".command"); ok {
+			commands[name] = value
+		} else if name, ok := strings.CutSuffix(key, ".event"); ok {
+			events[name] = append(events[name], value)
+		}
+	}
+	for name, stages := range events {
+		for _, stage := range stages {
+			if stage == preCommit || stage == commitMsg {
+				add(stage, commands[name])
+			}
+		}
+	}
+	return mine, other
+}

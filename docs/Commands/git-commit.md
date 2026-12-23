@@ -1,6 +1,6 @@
 # The `vcs git commit` command
 
-Commit with the guard checks. It refuses a hook bypass, a commit on main, a bad branch name, and an AI credit line. It runs the prose lint on the message. Then, when the repo has a .vale.ini and the index holds Markdown, it runs Vale on the staged .md files. It reads the index, not the working tree. Last, it runs the project's scripts/lint-branch-name.sh and the project checks. Then it runs git commit. A leading -C <dir> works as it does for git.
+Commit with the guard checks. It refuses a hook bypass, a commit on main, a bad branch name, and an AI credit line. It runs the prose lint on the message. Then, when the repo has a .vale.ini and the index holds Markdown, it runs Vale on the staged .md files. It reads the index, not the working tree. Last, it runs the project's scripts/lint-branch-name.sh and the project checks. When hk.pkl declares a pre-commit or commit-msg stage, vcs runs it next, and a bad step stops the commit. vcs then tells git to skip its own commit hooks, so that each check runs once. Git keeps them when the message is not final, when git stages more files itself, or when a hook that does not call hk is in place. Then it runs git commit. A leading -C <dir> works as it does for git.
 
 The command tree generates this page, so change the tree and not the page.
 
@@ -31,8 +31,8 @@ vcs: check attribution: ok
 - 0 committed
 - 1 a check or git failed
 - 64 usage error, or a refused flag
-- 65 the message has a credit line or fails the prose lint, or a staged .md file has a Vale finding, or Vale cannot run
-- 69 this build cannot run git
+- 65 a bad message, a Vale finding in a staged .md file, no working Vale, or a declared step that did not pass
+- 69 this build cannot run git, or a declared step cannot run
 
 ## Agent hints
 
@@ -43,5 +43,5 @@ A person never sees these. An agent sees one as a `vcs: next:` line on stderr.
 | fail | read the check that failed, fix it, then run the command again |
 | lint | fix each finding that vcs printed, then run the command again |
 | ok | run vcs git push to publish the branch |
-| unavailable | stop and ask the user. This build cannot run git |
+| unavailable | read what vcs printed. For a missing tool, run mise install. For a stopped container, run make up |
 | usage | remove the flag that skips the hooks. Fix what the hook reports |

@@ -1,0 +1,125 @@
+package cli
+
+import (
+	"context"
+	"io"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+)
+
+// commitSim is a project whose hk.pkl declares both commit stages. The fake hk logs each run.
+type commitSim struct {
+	git      *gitSim
+	log      string
+	hooksDir string
+	tree     []string // the successive answers of write-tree. The last one repeats
+}
+
+func newCommitSim(t *testing.T, status string) *commitSim {
+	t.Helper()
+	s := &commitSim{git: &gitSim{branch: "feature/x", top: t.TempDir()}, log: filepath.Join(t.TempDir(), "log"), hooksDir: t.TempDir(), tree: []string{"one"}}
+	writeFile(t, filepath.Join(s.git.top, "hk.pkl"), "hooks {}\n", 0o644)
+	bin := t.TempDir()
+	writeFile(t, filepath.Join(bin, "hk"), `#!/bin/sh
+case "$*" in
+*--plan*) [ "$2" = pre-push ] && { echo "commit must not ask about pre-push" >&2; exit 1; }; echo '{"steps":[{"name":"a"}]}'; exit 0 ;;
+esac
+echo "$2" >>"`+s.log+`"
+[ "$2" = commit-msg ] && cat "$3" >>"`+s.log+`"
+echo '{"status":"passed","steps":[{"name":"a","status":"`+status+`"}]}'
+`, 0o755)
+	t.Setenv("PATH", bin+":/bin:/usr/bin")
+	return s
+}
+
+func (s *commitSim) run(t *testing.T, args ...string) (int, string) {
+	t.Helper()
+	var out strings.Builder
+	env := Env{Stdout: &out, Stderr: &out, Getenv: func(string) string { return "" }}
+	env.Exec = func(ctx context.Context, name string, a []string, stdout, stderr io.Writer) int {
+		switch line := strings.Join(a, " "); {
+		case strings.HasSuffix(line, "write-tree"):
+			_, _ = io.WriteString(stdout, s.tree[0]+"\n")
+			if len(s.tree) > 1 {
+				s.tree = s.tree[1:]
+			}
+			return 0
+		case strings.HasSuffix(line, "--git-path hooks"):
+			_, _ = io.WriteString(stdout, s.hooksDir+"\n")
+			return 0
+		case strings.Contains(line, "config --get-regexp"):
+			return 1
+		}
+		return s.git.exec(ctx, name, a, stdout, stderr)
+	}
+	code := Run(context.Background(), append([]string{"git", "commit"}, args...), env)
+	return code, out.String()
+}
+
+func (s *commitSim) runs(t *testing.T) []string {
+	t.Helper()
+	b, err := os.ReadFile(s.log)
+	if err != nil {
+		return nil
+	}
+	return strings.Fields(string(b))
+}
+
+func TestCommitRunsEachStageOnce(t *testing.T) {
+	hk := "#!/bin/sh\nexec hk run pre-commit \"$@\"\n"
+	both := []string{"pre-commit", "commit-msg", "Add"}
+	for _, c := range []struct {
+		name, hook string
+		skips      bool
+		args, ran  []string
+	}{
+		{"no hook", "", true, []string{"-m", "Add"}, both},
+		{"hk hook", hk, true, []string{"-m", "Add"}, both},
+		{"own hook", "#!/bin/sh\ntrue\n", false, []string{"-m", "Add"}, both},
+		{"editor", hk, false, nil, nil},
+		{"all files", hk, false, []string{"-a", "-m", "Add"}, []string{"commit-msg", "Add"}},
+		{"edit", "", false, []string{"-e", "-m", "Add"}, []string{"pre-commit"}},
+	} {
+		s := newCommitSim(t, "passed")
+		if c.hook != "" {
+			writeFile(t, filepath.Join(s.hooksDir, "pre-commit"), c.hook, 0o755)
+		}
+		code, out := s.run(t, c.args...)
+		call := []string{"git", "commit"}
+		if c.skips {
+			call = append(call, noVerify)
+		}
+		want := strings.Join(append(call, c.args...), " ")
+		if code != ExitOK || !slices.Equal(s.git.calls, []string{want}) || !slices.Equal(s.runs(t), c.ran) {
+			t.Errorf("%s: code %d, calls %q, ran %q, out %s", c.name, code, s.git.calls, s.runs(t), out)
+		}
+	}
+}
+
+func TestCommitStopsOnABadStep(t *testing.T) {
+	s := newCommitSim(t, "failed")
+	if code, out := s.run(t, "-m", "Add"); code != ExitLint || len(s.git.calls) != 0 {
+		t.Fatalf("code %d, calls %q, out %s", code, s.git.calls, out)
+	}
+	s = newCommitSim(t, "passed")
+	t.Setenv("PATH", t.TempDir())
+	if code, out := s.run(t, "-m", "Add"); code != ExitUnavailable || len(s.git.calls) != 0 {
+		t.Fatalf("no hk: code %d, calls %q, out %s", code, s.git.calls, out)
+	}
+}
+
+func TestCommitRunsAgainWhenTheTreeChanges(t *testing.T) {
+	s := newCommitSim(t, "passed")
+	s.tree = []string{"one", "two"}
+	if code, out := s.run(t, "-m", "Add"); code != ExitOK || len(s.git.calls) != 1 || len(s.runs(t)) != 4 {
+		t.Fatalf("code %d, ran %q, out %s", code, s.runs(t), out)
+	}
+	s = newCommitSim(t, "passed")
+	s.tree = []string{"one", "two", "three"}
+	if code, out := s.run(t, "-m", "Add"); code != ExitFail || len(s.git.calls) != 0 {
+		t.Fatalf("code %d, calls %q, out %s", code, s.git.calls, out)
+	}
+}

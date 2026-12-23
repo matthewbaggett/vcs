@@ -73,7 +73,10 @@ func findHK(ctx context.Context, root string) (string, bool) {
 // LoadHK lists the hooks of hk.pkl in root. It returns nil and no error when there is no
 // hk.pkl. It returns a scan with an error that wraps ErrNotRun when hk cannot read the file.
 // It runs no step.
-func LoadHK(ctx context.Context, root string) (*HK, error) {
+func LoadHK(ctx context.Context, root string, stages ...string) (*HK, error) {
+	if len(stages) == 0 {
+		stages = Stages
+	}
 	text, err := os.ReadFile(filepath.Join(root, "hk.pkl"))
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
@@ -86,7 +89,7 @@ func LoadHK(ctx context.Context, root string) (*HK, error) {
 		return scan(string(text)), fmt.Errorf("hk.pkl %w: hk is not installed. Run: mise install", ErrNotRun)
 	}
 	res := &HK{Source: "hk", Hooks: []Hook{}}
-	for _, stage := range Stages {
+	for _, stage := range stages {
 		args := []string{"run", stage}
 		if stage == "commit-msg" {
 			args = append(args, os.DevNull)
