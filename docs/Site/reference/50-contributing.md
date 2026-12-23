@@ -28,6 +28,12 @@ Run each check before a commit.
 
 ## Generated files
 
+CI also runs one check that you do not need to run. It scans for known faults in the modules with
+`govulncheck`. It fails on a fault that has a fix, in a function that the code calls. The
+`fault-scan` artifact of each run holds the result.
+
+## Generated files
+
 Two folders hold generated files. Never edit them by hand.
 
 | Folder | Rebuild with |
