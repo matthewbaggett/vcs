@@ -6,21 +6,26 @@ The workflow `.forgejo/workflows/build.yml` builds the binaries and publishes th
 
 | Event | Result |
 |---|---|
-| A push to `main` | A pre-release named `dev-<short sha>`, and the pre-release `latest` |
+| A push to `main` | A pre-release named `dev-<short sha>`, and the pre-release `dev` |
 | A push of a tag `v*` | A release with the tag name |
 
 A tag also makes a GitHub release, when the repository holds the secret `GH_RELEASE_TOKEN`.
 
 Each of these events also builds the image `ghcr.io/matthewbaggett/vcs`. A push to `main` tags it
-`dev-<short sha>`, `dev`, and `latest`. A tag `v*` tags it with the version only. The pipeline
-pushes the image when the repository holds the secret `GHCR_TOKEN`.
+`dev-<short sha>` and `dev`. A tag `v*` tags it with the version and `latest`. The pipeline pushes
+the image when the repository holds the secret `GHCR_TOKEN`.
 
-## The release latest
+## The names latest and dev
 
-The release `latest` follows `main`. Each push to `main` removes the old release and its tag, and
-makes them again with the new files. The script `.forgejo/scripts/latest-release.sh` does this on
-Forgejo, and on GitHub with the secret `GH_RELEASE_TOKEN`. A run for an older commit of `main`
-changes nothing. It is a pre-release, so `vcs update` and mise stay on the newest `v*` release.
+| Name | Holds |
+|---|---|
+| `latest` | The newest stable `v*` release |
+| `dev` | The newest build of `main` |
+
+Each push to `main` removes the release `dev` and its tag, and makes them again with the new files.
+The script `.forgejo/scripts/dev-release.sh` does this on Forgejo, and on GitHub with the secret
+`GH_RELEASE_TOKEN`. A run for an older commit of `main` changes nothing. It is a pre-release, so it
+never counts as `latest`, and `vcs update` does not move to it.
 
 ## Flow
 
@@ -51,7 +56,7 @@ changes nothing. It is a pre-release, so `vcs update` and mise stay on the newes
 | `build` | Build the binaries | Builds the binaries and the checksums file |
 | `publish` | Publish the release | Makes the Forgejo release |
 | `publish-github` | Publish the GitHub release | On a tag `v*`, makes the GitHub release |
-| `latest-github` | Publish latest to GitHub | On a push to `main`, replaces the GitHub release `latest` |
+| `dev-github` | Publish dev to GitHub | On a push to `main`, replaces the GitHub release `dev` |
 | `image` | Publish the image | Builds the Docker image and pushes it |
 
 ## What it builds
@@ -69,7 +74,7 @@ host runner `ubuntu-latest`, which needs a Docker daemon.
 | Secret | Used by | Without it |
 |---|---|---|
 | `RELEASE_TOKEN` | `publish` | The job uses the job token |
-| `GH_RELEASE_TOKEN` | `publish-github`, `latest-github` | The job prints a notice and passes |
+| `GH_RELEASE_TOKEN` | `publish-github`, `dev-github` | The job prints a notice and passes |
 | `GHCR_TOKEN` | `image` | The job builds the image, prints a notice, and passes |
 
 `GHCR_TOKEN` needs the `write:packages` scope.

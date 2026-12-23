@@ -28,12 +28,12 @@ func (f *fakeReleases) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case path == "/branches/main":
 		_, _ = fmt.Fprintf(w, `{"commit":{"id":%q}}`, f.head)
-	case r.Method == http.MethodGet && path == "/releases/tags/latest" && f.commit != "":
+	case r.Method == http.MethodGet && path == "/releases/tags/dev" && f.commit != "":
 		_, _ = fmt.Fprintf(w, `{"id":%d}`, f.id)
 	case r.Method == http.MethodDelete && path == fmt.Sprintf("/releases/%d", f.id) && f.commit != "":
 		f.commit, f.files = "", nil
 		w.WriteHeader(http.StatusNoContent)
-	case r.Method == http.MethodDelete && (path == "/tags/latest" || path == "/git/refs/tags/latest") && f.tag:
+	case r.Method == http.MethodDelete && (path == "/tags/dev" || path == "/git/refs/tags/dev") && f.tag:
 		f.tag = false
 		w.WriteHeader(http.StatusNoContent)
 	case r.Method == http.MethodPost && path == "/releases" && f.commit == "" && !f.tag:
@@ -42,7 +42,7 @@ func (f *fakeReleases) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			Commit string `json:"target_commitish"`
 			Pre    bool   `json:"prerelease"`
 		}
-		if json.NewDecoder(r.Body).Decode(&in) != nil || in.Tag != "latest" || !in.Pre {
+		if json.NewDecoder(r.Body).Decode(&in) != nil || in.Tag != "dev" || !in.Pre {
 			w.WriteHeader(http.StatusBadRequest)
 			return
 		}
@@ -62,7 +62,7 @@ func (f *fakeReleases) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func TestLatestRelease(t *testing.T) {
+func TestDevRelease(t *testing.T) {
 	for _, tool := range []string{"bash", "curl", "jq", "sha256sum"} {
 		if _, err := exec.LookPath(tool); err != nil {
 			t.Skip(tool + " is not here")
@@ -80,7 +80,7 @@ func TestLatestRelease(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			cmd := exec.CommandContext(t.Context(), "bash", "../../.forgejo/scripts/latest-release.sh", forge, dist)
+			cmd := exec.CommandContext(t.Context(), "bash", "../../.forgejo/scripts/dev-release.sh", forge, dist)
 			cmd.Env = append(os.Environ(), "VERSION="+version, "GITHUB_SHA="+sha, "API="+srv.URL, "UPLOAD="+srv.URL,
 				"TOKEN=x", "HEAD_API="+srv.URL, "HEAD_TOKEN=x", "WAIT=0")
 			if out, err := cmd.CombinedOutput(); err != nil {

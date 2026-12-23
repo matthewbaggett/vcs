@@ -85,29 +85,32 @@ A package manager keeps its own binary. For a binary that mise installed, the no
 `mise upgrade --bump github:matthewbaggett/vcs`. Without write access to the file, `vcs` only
 gives the notice.
 
-## The latest build of main
+## The names latest and dev
 
-The release `latest` holds the newest build of `main`. Its file names hold no version, so each
-address stays the same. For Linux on x86-64:
+`latest` is the newest stable release. `dev` is the newest build of `main`. Use `latest` unless you
+want to try a change before the owner tags a release.
+
+| To | With `latest` | With `dev` |
+|---|---|---|
+| Download for Linux on x86-64 | `releases/latest/download/vcs_linux_amd64` | `releases/download/dev/vcs_linux_amd64` |
+| Run the image | `ghcr.io/matthewbaggett/vcs:latest` | `ghcr.io/matthewbaggett/vcs:dev` |
+
+The download addresses start with `https://github.com/matthewbaggett/vcs/`. The file names hold no
+version. A stable release holds these names from the first tag after `v0.0.15`. The other files are
+`vcs_linux_arm64`, `vcs_darwin_amd64`, `vcs_darwin_arm64`, `vcs_windows_amd64.exe`,
+`vcs_windows_arm64.exe`, and `vcs_checksums.txt`.
+
+To pin the newest stable release with mise:
 
 ```bash
-curl -fLo vcs https://github.com/matthewbaggett/vcs/releases/download/latest/vcs_linux_amd64
+mise use github:matthewbaggett/vcs@latest
 ```
 
-```bash
-chmod +x vcs
-```
+A `dev` binary reports `dev-<short sha>` as its version. It gives no update notice. To update it,
+download it again.
 
-The other files are `vcs_linux_arm64`, `vcs_darwin_amd64`, `vcs_darwin_arm64`,
-`vcs_windows_amd64.exe`, `vcs_windows_arm64.exe`, and `vcs_checksums.txt`. The binary reports
-`dev-<short sha>` as its version, so it gives no update notice. To update it, download it again.
-The image `ghcr.io/matthewbaggett/vcs:latest` holds the same build. For a fixed version, take a
-`v*` release.
-
-## Dev builds
-
-A push to `main` also makes a pre-release named `dev-<short sha>` on Forgejo. It holds the same six
-binaries, and it stays. Use it to go back to one build.
+A push to `main` also makes a pre-release named `dev-<short sha>` on Forgejo. It stays. Use it to go
+back to one build.
 
 ## Build it yourself
 

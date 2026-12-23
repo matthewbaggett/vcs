@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Replace the `latest` release with the build of this commit of main.
+# Replace the `dev` release with the build of this commit of main.
 #
-# Usage: latest-release.sh forgejo|github <dist directory>
+# Usage: dev-release.sh forgejo|github <dist directory>
 #
 # VERSION     the version in the built file names, such as dev-0123abcd
 # GITHUB_SHA  the commit of this build
@@ -15,13 +15,13 @@ set -euo pipefail
 
 forge=$1
 dist=$2
-tag=latest
+tag=dev
 
 case $forge in
   forgejo) auth="Authorization: token $TOKEN" tags="$API/tags/$tag" ;;
   github) auth="Authorization: Bearer $TOKEN" tags="$API/git/refs/tags/$tag" ;;
   *)
-    echo "usage: latest-release.sh forgejo|github <dist directory>" >&2
+    echo "usage: dev-release.sh forgejo|github <dist directory>" >&2
     exit 64
     ;;
 esac
@@ -56,7 +56,7 @@ remove() {
   case $code in
     2?? | 404) ;;
     *)
-      echo "latest-release: DELETE $1 gave $code" >&2
+      echo "dev-release: DELETE $1 gave $code" >&2
       return 1
       ;;
   esac
@@ -67,14 +67,14 @@ case $code in
   200) remove "$API/releases/$(jq -r .id "$work/.out")" ;;
   404) ;;
   *)
-    echo "latest-release: the look for the old release gave $code" >&2
+    echo "dev-release: the look for the old release gave $code" >&2
     exit 1
     ;;
 esac
 remove "$tags"
 
-# A pre-release is never the "latest release" that vcs update and mise read. Those stay on v*.
-body="Build of commit $GITHUB_SHA ($VERSION). It follows main. For a fixed version, take a v* release."
+# A pre-release is never the "latest" release that vcs update and mise read. That stays on v*.
+body="Build of commit $GITHUB_SHA ($VERSION). It follows main. For a stable version, take the latest release."
 jq -n --arg tag "$tag" --arg sha "$GITHUB_SHA" --arg body "$body" \
   '{tag_name: $tag, target_commitish: $sha, name: $tag, prerelease: true, body: $body}' > "$work/.release"
 
@@ -83,7 +83,7 @@ for try in 1 2 3 4 5 6 7 8 9 10; do
   code=$(call -X POST -H "Content-Type: application/json" -d @"$work/.release" "$API/releases")
   [ "$code" = 201 ] && break
   if [ "$try" = 10 ]; then
-    echo "latest-release: the new release gave $code" >&2
+    echo "dev-release: the new release gave $code" >&2
     exit 1
   fi
   sleep "${WAIT:-30}"

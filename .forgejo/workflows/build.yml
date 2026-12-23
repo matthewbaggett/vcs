@@ -1,5 +1,5 @@
-# Build the vcs binaries. A push to main makes a dev build and the release `latest`. A tag v*
-# makes a release.
+# Build the vcs binaries. A push to main makes a dev build and the release `dev`. A tag v*
+# makes a release, which is then `latest`.
 name: Build
 
 on:
@@ -9,7 +9,7 @@ on:
     tags:
       - 'v*'
 
-# One run for a ref at a time, so that an older push does not move a floating tag back.
+# One run for a ref at a time, so that an older push does not move the tag dev back.
 concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: false
@@ -59,6 +59,15 @@ jobs:
             done
           done
           (cd dist && sha256sum vcs_* > "vcs_${VERSION}_checksums.txt")
+          # A stable release also holds each file under a name with no version, so that the
+          # address releases/latest/download/<name> stays the same.
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            (cd dist
+              for os in linux darwin windows; do
+                for f in vcs_"${VERSION}"_"${os}"_*; do cp "$f" "vcs_${f#vcs_"${VERSION}"_}"; done
+              done
+              sha256sum vcs_linux_* vcs_darwin_* vcs_windows_* > vcs_checksums.txt)
+          fi
           echo "built=true" >> "$GITHUB_OUTPUT"
       # Forgejo supports upload-artifact v3 only.
       - name: Upload the artifacts
@@ -105,13 +114,13 @@ jobs:
             curl -fsS -X POST "$API/releases/${{ steps.rel.outputs.id }}/assets?name=$(basename "$f")" \
               -H "Authorization: token $TOKEN" -F "attachment=@$f" -o /dev/null
           done
-      - name: Replace the release latest
+      - name: Replace the release dev
         if: github.ref == 'refs/heads/main'
-        run: HEAD_API="$API" HEAD_TOKEN="$TOKEN" .forgejo/scripts/latest-release.sh forgejo dist
+        run: HEAD_API="$API" HEAD_TOKEN="$TOKEN" .forgejo/scripts/dev-release.sh forgejo dist
 
-  # A push to main also replaces the release `latest` on GitHub, where the public downloads are.
-  latest-github:
-    name: Publish latest to GitHub
+  # A push to main also replaces the release `dev` on GitHub, where the public downloads are.
+  dev-github:
+    name: Publish dev to GitHub
     needs: build
     if: needs.build.outputs.built == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -130,13 +139,13 @@ jobs:
         with:
           name: vcs-${{ needs.build.outputs.version }}
           path: dist
-      - name: Replace the release latest
+      - name: Replace the release dev
         run: |
           if [ -z "$TOKEN" ]; then
             echo "::notice::The secret GH_RELEASE_TOKEN is absent. Skipping the GitHub release."
             exit 0
           fi
-          .forgejo/scripts/latest-release.sh github dist
+          .forgejo/scripts/dev-release.sh github dist
 
   # A v* tag also makes a GitHub release. Without the secret the job prints a notice and passes.
   publish-github:
@@ -188,13 +197,12 @@ jobs:
       GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
     steps:
       - uses: actions/checkout@v7
-      # A v* tag makes <version>. A main build makes dev-<short sha>, dev, and latest, so that the
-      # image latest and the release latest hold the same build.
+      # A v* tag makes <version> and latest. A main build makes dev-<short sha> and dev.
       - name: Build the image
         run: |
-          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then floating=""; else floating="dev latest"; fi
-          docker build --load --build-arg "VERSION=${VERSION}" -t "${IMAGE}:${VERSION}" .
-          for t in $floating; do docker tag "${IMAGE}:${VERSION}" "${IMAGE}:${t}"; done
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then floating=latest; else floating=dev; fi
+          docker build --load --build-arg "VERSION=${VERSION}" \
+            -t "${IMAGE}:${VERSION}" -t "${IMAGE}:${floating}" .
           docker run --rm "${IMAGE}:${VERSION}" --version
           echo "FLOATING=${floating}" >> "$GITHUB_ENV"
       - name: Push the image
@@ -205,4 +213,4 @@ jobs:
           fi
           echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
           docker push "${IMAGE}:${VERSION}"
-          for t in $FLOATING; do docker push "${IMAGE}:${t}"; done
+          docker push "${IMAGE}:${FLOATING}"
