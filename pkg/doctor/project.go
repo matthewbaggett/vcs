@@ -150,14 +150,33 @@ func checkGitHooks(o Options) []Result {
 	var missing []string
 	for _, h := range []string{"pre-commit", "pre-push"} {
 		st, err := os.Stat(filepath.Join(dir, h))
-		if err != nil || st.IsDir() || st.Mode()&0o111 == 0 {
+		isFile := err == nil && !st.IsDir() && st.Mode()&0o111 != 0
+		if !isFile && !hasConfigHook(o, h) {
 			missing = append(missing, h)
 		}
 	}
 	if len(missing) > 0 {
-		return append(out, fix(installed, "the git hooks %s are not installed in %s. Ask the user, then run: mise run hooks", strings.Join(missing, " and "), dir))
+		return append(out, fix(installed, "the git hooks %s are not installed in %s or in git config. Ask the user, then run: mise run hooks", strings.Join(missing, " and "), dir))
 	}
-	return append(out, ok(installed, "pre-commit and pre-push are installed in %s", dir))
+	return append(out, ok(installed, "pre-commit and pre-push are installed, as files in %s or as git config entries", dir))
+}
+
+// hasConfigHook tells whether git config holds an enabled hook for an event, as hk install writes it.
+// It asks git, so a git that cannot run such an entry does not count it. An older git has no
+// hook list command and fails here.
+func hasConfigHook(o Options, event string) bool {
+	list, err := o.Git("hook", "list", event)
+	if err != nil {
+		return false
+	}
+	for _, l := range strings.Split(list, "\n") {
+		// Git names the file in the hooks directory "hook from hookdir". The file check covers it.
+		// A tab follows the state of an entry that does not run, such as "disabled".
+		if l != "" && l != "hook from hookdir" && !strings.Contains(l, "\t") {
+			return true
+		}
+	}
+	return false
 }
 
 // hookRunsHk tells whether the pre-commit hook of a directory calls hk.
