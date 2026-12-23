@@ -7,12 +7,12 @@ import (
 	"git.grey.ooo/packages/vcs/pkg/forge"
 )
 
-// tick reads every open pull request once. It merges each one that is ready, and it reports each
-// one that needs a person. It replaces vcs-tick-merge.sh.
+// tick reads every open pull request once. It reports each one that is ready or needs a person,
+// and merges the ready ones only with merge. It replaces vcs-tick-merge.sh.
 //
 // A pull request is ready when it isn't a draft, it merges clean, it targets main, and its
 // checks passed. After a merge, tick reads the pull request again. The state must say merged.
-func tick(ctx context.Context, c forge.Client, env Env, dry bool) int {
+func tick(ctx context.Context, c forge.Client, env Env, merge bool) int {
 	rd, ok := c.(forge.Reader)
 	if !ok {
 		fprintln(env.Stderr, "vcs: this host has no pr list yet")
@@ -24,7 +24,7 @@ func tick(ctx context.Context, c forge.Client, env Env, dry bool) int {
 	}
 	// A host that can't merge fails before any row prints, so exit 69 never follows a row.
 	m, canMerge := c.(forge.PRMerger)
-	if !canMerge && !dry {
+	if !canMerge && merge {
 		fprintln(env.Stderr, "vcs: this host has no pr merge yet")
 		return ExitUnavailable
 	}
@@ -55,7 +55,7 @@ func tick(ctx context.Context, c forge.Client, env Env, dry bool) int {
 			continue
 		case s.CI != "success" || p.Base != "main":
 			continue
-		case dry:
+		case !merge:
 			say("WOULD-MERGE", p.Number, s.HeadSHA)
 			continue
 		}

@@ -278,17 +278,18 @@ var Tree = []Verb{
 	},
 	{
 		Noun: "pr", Name: "tick", Sends: false,
-		Usage:   "vcs pr tick [--dry-run]",
-		Summary: "Read every open pull request once. Merge each one that is not a draft, merges clean, targets main, and has green checks. Report each one that needs a person. Run it only when the owner has said to merge ready pull requests.",
+		Usage:   "vcs pr tick [--merge]",
+		Summary: "Read every open pull request once. Report each one that needs a person, and each one that is ready: not a draft, merges clean, targets main, and has green checks. With --merge, merge the ready ones. Use --merge only when the owner has said to merge ready pull requests.",
 		Output:  "One row for each pull request that needs attention: a word, the number, the head sha. The words: `MERGED`, `MERGED-BUT-NOT-LANDED`, `MERGE-FAILED`, `RED`, `NOT-MERGEABLE` (with ci=<state>), `DRAFT-GREEN`, `DRAFT-RED`, and `WOULD-MERGE`. With nothing to report, it prints `QUIET`.",
 		Flags: []Flag{
-			{"--dry-run", "Merge nothing. Print `WOULD-MERGE` for each pull request that is ready."},
+			{"--merge", "Merge each pull request that is ready. Without it, the command prints `WOULD-MERGE` and merges nothing."},
+			{"--dry-run", "Changes nothing, because the command merges nothing by default. It stays for old calls. It can not go with --merge."},
 		},
-		Exits: []string{"0 the pass ran. The rows hold the result", "1 the call to list the pull requests failed", "64 usage error", "69 no usable driver, or the driver has no pr list or pr merge"},
+		Exits: []string{"0 the pass ran. The rows hold the result", "1 the call to list the pull requests failed", "64 usage error", "69 no usable driver, or the driver has no pr list, or no pr merge with --merge"},
 		Hints: map[string]string{
 			OutOK:          "act on each row: fix a `RED` or `NOT-MERGEABLE` pull request, mark a `DRAFT-GREEN` one ready, and check a `MERGE-FAILED` one with vcs pr status <n>",
 			OutFail:        "run the command again. If it fails twice, stop and report the error",
-			OutUsage:       "run vcs pr tick with no argument, or with --dry-run",
+			OutUsage:       "run vcs pr tick with no argument. Add --merge only when the owner has said to merge",
 			OutUnavailable: "stop and ask the user. This host has no pr list or pr merge yet",
 		},
 	},
@@ -1170,7 +1171,7 @@ var Tree = []Verb{
 	{
 		Noun: "doctor", Name: "",
 		Usage:   "vcs doctor [<dir>] [--json] [--ci]",
-		Summary: "Check that a project forces its agents to use vcs. It reads the Claude Code settings of the user, the project, and the local file, merged. It reads mise.toml, hk.pkl, and the git hooks too. The deny list must block gh, fj, tea, and each git write verb. Git reads must stay open. A PreToolUse hook with the matcher Bash must run an executable vcs-guard.sh. No env value or permission rule may bypass a guard. The file mise.toml must pin vcs with rename_exe. The file hk.pkl must have a pre-commit lint step and a pre-push test step. The git hooks must exist in the checkout. It also reports which permission rule covers vcs pr merge and vcs pr tick, each also after mise exec --. A rule in `permissions.deny` wins over one in `permissions.ask`, and that one wins over `permissions.allow`. With no rule it warns, because auto mode may refuse a merge. Only the person adds a permission rule. The command never edits a file and never calls the network.",
+		Summary: "Check that a project forces its agents to use vcs. It reads the Claude Code settings of the user, the project, and the local file, merged. It reads mise.toml, hk.pkl, and the git hooks too. The deny list must block gh, fj, tea, and each git write verb. Git reads must stay open. A PreToolUse hook with the matcher Bash must run an executable vcs-guard.sh. No env value or permission rule may bypass a guard. The file mise.toml must pin vcs with rename_exe. The file hk.pkl must have a pre-commit lint step and a pre-push test step. The git hooks must exist in the checkout. It also reports which permission rule covers vcs pr merge and vcs pr tick --merge, each also after mise exec --. A rule in `permissions.deny` wins over one in `permissions.ask`, and that one wins over `permissions.allow`. With no rule it warns, because auto mode may refuse a merge. Only the person adds a permission rule. The command never edits a file and never calls the network.",
 		Output:  "A header, then one line for each check: `[ok]`, `[warn]`, or `[FIX]` with the step to take. A warning does not change the exit code. With --json, an object with ok and a list of checks, each with a name, a status, and a message.",
 		Flags: []Flag{
 			{"--json", "Print the report as JSON."},
