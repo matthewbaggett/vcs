@@ -1,6 +1,6 @@
 # The `vcs session status` command
 
-Tell whether the session that vcs keeps in its encrypted vault is still good. An old session file moves into the vault on this first use.
+Tell whether the session that vcs keeps in its encrypted vault is still good. An old session file moves into the vault at the next sign-in or sign-out.
 
 The command tree generates this page, so change the tree and not the page.
 

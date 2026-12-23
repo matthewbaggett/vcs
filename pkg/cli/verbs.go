@@ -1335,7 +1335,7 @@ var Tree = []Verb{
 	{
 		Noun: "session", Name: "status",
 		Usage:   "vcs session status",
-		Summary: "Tell whether the session that vcs keeps in its encrypted vault is still good. An old session file moves into the vault on this first use.",
+		Summary: "Tell whether the session that vcs keeps in its encrypted vault is still good. An old session file moves into the vault at the next sign-in or sign-out.",
 		Output:  "`ok`.",
 		Exits:   []string{"0 the session is good", "64 usage error", "77 no session, or the server no longer accepts it"},
 		Hints: map[string]string{

@@ -102,6 +102,9 @@ func sayPlace(ctx context.Context, env Env, f authForge, source string) {
 	switch env.Auth.System.Place(ctx, key) {
 	case auth.InKeyring:
 		fprintf(env.Stderr, "%s: the token is in %s\n", f.host, auth.InKeyring)
+	case auth.InOldFile:
+		path := env.Auth.System.Vault().OldFile(vault.TokenEntry(key))
+		fprintf(env.Stderr, "%s: the token is in the readable file %s\n", f.host, path)
 	case auth.InVault:
 		fprintf(env.Stderr, "%s: the token is in %s\n", f.host, inVault(env.Auth.System.Vault()))
 	}
@@ -122,7 +125,7 @@ func listSecrets(env Env) {
 		}
 	}
 	if old := v.LegacyFiles(); len(old) > 0 {
-		fprintln(env.Stderr, "These old files are readable text, and vcs could not move them into the vault:")
+		fprintln(env.Stderr, "An earlier vcs wrote these files as readable text. The next sign-in or sign-out moves them into the vault:")
 		for _, f := range old {
 			fprintf(env.Stderr, "  %s\n", f)
 		}

@@ -312,36 +312,34 @@ func (v *Vault) withLock(f func() error) error {
 	return f()
 }
 
-// Get reads one entry. An entry can come with an error: an old file that did not move into the
-// vault still gives its value.
+// Get reads one entry. An old file wins over an entry, because an earlier vcs wrote it since
+// the last move. A read moves nothing: an earlier vcs on the same machine reads only the old
+// files. Put and Delete move them.
 func (v *Vault) Get(name string) (string, bool, error) {
-	moved := v.migrate()
-	if moved != nil {
-		if value, ok := v.legacy()[name]; ok {
-			return value.value, true, moved
-		}
+	if old, ok := v.legacy()[name]; ok {
+		return old.value, true, nil
 	}
 	s, err := v.open()
 	if err != nil || s == nil {
-		return "", false, errors.Join(moved, err)
+		return "", false, err
 	}
 	value, ok := s.entries[name]
-	return value, ok, moved
+	return value, ok, nil
 }
 
-// Names lists the entries of the vault, in order. It never holds a value.
+// Names lists the entries of the vault, in order. It never holds a value. LegacyFiles lists
+// what is still outside the vault.
 func (v *Vault) Names() ([]string, error) {
-	moved := v.migrate()
 	s, err := v.open()
 	if err != nil || s == nil {
-		return nil, errors.Join(moved, err)
+		return nil, err
 	}
 	names := make([]string, 0, len(s.entries))
 	for n := range s.entries {
 		names = append(names, n)
 	}
 	slices.Sort(names)
-	return names, moved
+	return names, nil
 }
 
 // KeyPlace says where the key of the vault is: "the system keyring", or the path of the key
@@ -476,6 +474,9 @@ func (v *Vault) legacy() map[string]oldSecret {
 	return out
 }
 
+// OldFile is the path of the old file that holds an entry, or "".
+func (v *Vault) OldFile(name string) string { return v.legacy()[name].path }
+
 // LegacyFiles lists the readable secret files that are still there.
 func (v *Vault) LegacyFiles() []string {
 	var out []string
@@ -486,9 +487,9 @@ func (v *Vault) LegacyFiles() []string {
 	return out
 }
 
-// migrate moves the files of an earlier vcs into the vault. It removes them only after the
-// vault reads back. A file wins over an entry, because an earlier vcs wrote it since the last
-// move. The key goes to a file when no keyring takes it: the secrets are readable text now.
+// migrate moves the files of an earlier vcs into the vault. Only a write calls it, such as a
+// sign-in or a sign-out. It removes the files only after the vault reads back. A file wins over
+// an entry. The key goes to a file when no keyring takes it: the secrets are readable text now.
 func (v *Vault) migrate() error {
 	if len(v.legacy()) == 0 {
 		return nil

@@ -1,6 +1,6 @@
 # The `vcs auth status` command
 
-Show which source gives the token of this repository on each forge, and test it with read calls. It says whether the vault or the keyring holds a stored token, where the key of the vault is, and which tokens and web sessions vcs holds. An old secret file moves into the vault on this first use. It never prints a token.
+Show which source gives the token of this repository on each forge, and test it with read calls. It says whether the vault or the keyring holds a stored token, where the key of the vault is, and which tokens and web sessions vcs holds. It moves nothing: an old secret file moves into the vault at the next sign-in or sign-out. It never prints a token.
 
 The command tree generates this page, so change the tree and not the page.
 
