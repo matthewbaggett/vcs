@@ -11,7 +11,7 @@
 <div class="layout">
 <main>
 <h1 id="the-vcs-session-login-command">The <code>vcs session login</code> command</h1>
-<p>Sign in to the Forgejo web interface and keep the session. Some verbs, such as ci rerun, need it because the token API cannot do them. In a terminal it asks for the user name and the password, and hides the password. A script sets VCS_PASSWORD and passes --user. The password never goes in an argument.</p>
+<p>Sign in to the Forgejo web interface and keep the session. Some verbs, such as ci rerun, need it because the token API cannot do them. In a terminal it asks for the user name and the password, and hides the password. A script sets VCS_PASSWORD and passes --user. The password never goes in an argument. The session cookie goes into a file in the config directory, as readable text that only your user can read. The command names the file.</p>
 <p>The command tree generates this page, so change the tree and not the page.</p>
 <h2 id="usage">Usage</h2>
 <pre><code class="language-text">vcs session login [--user &lt;name&gt;]

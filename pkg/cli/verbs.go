@@ -1183,7 +1183,7 @@ var Tree = []Verb{
 	{
 		Noun: "session", Name: "login",
 		Usage:   "vcs session login [--user <name>]",
-		Summary: "Sign in to the Forgejo web interface and keep the session. Some verbs, such as ci rerun, need it because the token API cannot do them. In a terminal it asks for the user name and the password, and hides the password. A script sets VCS_PASSWORD and passes --user. The password never goes in an argument.",
+		Summary: "Sign in to the Forgejo web interface and keep the session. Some verbs, such as ci rerun, need it because the token API cannot do them. In a terminal it asks for the user name and the password, and hides the password. A script sets VCS_PASSWORD and passes --user. The password never goes in an argument. The session cookie goes into a file in the config directory, as readable text that only your user can read. The command names the file.",
 		Output:  "`ok`.",
 		Flags:   []Flag{{"--user", "The user name. VCS_USER, then FORGEJO_USER, is the fallback. The password comes from VCS_PASSWORD, then FORGEJO_PASSWORD. Only login takes --user."}},
 		Exits:   []string{"0 signed in", "1 the server refused the login, or the account needs a second factor", "64 usage error"},
@@ -1197,7 +1197,7 @@ var Tree = []Verb{
 	{
 		Noun: "session", Name: "import",
 		Usage:   "vcs session import < cookie-value",
-		Summary: "Keep the " + session.CookieName + " cookie of a browser session, read from standard input. Use it for an account with a second factor.",
+		Summary: "Keep the " + session.CookieName + " cookie of a browser session, read from standard input. Use it for an account with a second factor. The cookie goes into a file in the config directory, as readable text that only your user can read. The command names the file.",
 		Output:  "`ok`.",
 		Exits:   []string{"0 saved", "1 the server did not accept the cookie", "64 usage error"},
 		Hints: map[string]string{

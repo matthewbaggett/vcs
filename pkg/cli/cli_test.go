@@ -344,7 +344,7 @@ func TestSessionVerbs(t *testing.T) {
 	if code, out := do("", nil, "session", "status"); code != ExitNoSession {
 		t.Errorf("status before: %d %q", code, out)
 	}
-	if code, out := do("", map[string]string{"VCS_PASSWORD": "pw"}, "session", "login", "--user", "me"); code != 0 || out != "ok\n" {
+	if code, out := do("", map[string]string{"VCS_PASSWORD": "pw"}, "session", "login", "--user", "me"); code != 0 || !strings.HasPrefix(out, "ok\n") || !strings.Contains(out, "session.git.example.json") || !strings.Contains(out, "no encryption") {
 		t.Errorf("login: %d %q", code, out)
 	}
 	if code, _ := do("", nil, "session", "status"); code != 0 {
@@ -357,7 +357,7 @@ func TestSessionVerbs(t *testing.T) {
 	if code, _ := do("bad\n", nil, "session", "import"); code != ExitFail {
 		t.Errorf("import bad: %d", code)
 	}
-	if code, _ := do(" good \n", nil, "session", "import"); code != 0 {
+	if code, out := do(" good \n", nil, "session", "import"); code != 0 || !strings.Contains(out, "session.git.example.json") {
 		t.Errorf("import good: %d", code)
 	}
 	if code, _ := do("i_like_gitea=good\n", nil, "session", "import"); code != 0 {

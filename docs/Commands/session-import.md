@@ -1,6 +1,6 @@
 # The `vcs session import` command
 
-Keep the i_like_gitea cookie of a browser session, read from standard input. Use it for an account with a second factor.
+Keep the i_like_gitea cookie of a browser session, read from standard input. Use it for an account with a second factor. The cookie goes into a file in the config directory, as readable text that only your user can read. The command names the file.
 
 The command tree generates this page, so change the tree and not the page.
 
