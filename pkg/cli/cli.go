@@ -1197,10 +1197,16 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 			fprintln(env.Stderr, "vcs: this host has no pr merge yet")
 			return ExitUnavailable
 		}
-		if err := m.PRMerge(ctx, n, forge.PRMerge{Method: o.flags["method"], DeleteBranch: o.flags["delete-branch"] != ""}); err != nil {
+		err := m.PRMerge(ctx, n, forge.PRMerge{Method: o.flags["method"], DeleteBranch: o.flags["delete-branch"] != ""})
+		// The merge happened, so a branch that stays is a note and not a failure.
+		var kept *forge.BranchKept
+		if err != nil && !errors.As(err, &kept) {
 			return fail(env, err)
 		}
 		row(env, "merged", strconv.Itoa(n))
+		if kept != nil {
+			fprintln(env.Stderr, "vcs: "+kept.Error())
+		}
 	case "pr edit":
 		ed, ok := c.(forge.PREditor)
 		if !ok {

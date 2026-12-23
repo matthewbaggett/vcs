@@ -217,6 +217,15 @@ type PRMerge struct {
 	DeleteBranch bool
 }
 
+// BranchKept tells that the merge happened, but the head branch stays.
+type BranchKept struct {
+	Branch, Why string
+}
+
+func (e *BranchKept) Error() string {
+	return fmt.Sprintf("the branch %s stays: %s", e.Branch, e.Why)
+}
+
 // PRMerger is the optional interface of a driver that merges a pull request. The command
 // asserts it, so a driver without it needs no stub.
 type PRMerger interface {
