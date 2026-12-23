@@ -1129,6 +1129,24 @@ var Tree = []Verb{
 		},
 	},
 	{
+		Noun: "hooks", Name: "run",
+		Usage:   "vcs hooks run <stage> [<message-file>] [--all] [--json]",
+		Summary: "Run one stage of hk.pkl with hk, on what changed. A commit stage takes the staged files. A push stage takes the commits since the upstream. It runs the check of each step, never the fix. It never calls git with a write.",
+		Output:  "On standard error, one line for each step: `vcs: check <stage>/<step>:` then `ok`, `skipped`, `failed`, or `not run`. A step that did not pass shows its own output. A last line counts the steps and names the scope. With --json, one object on standard output holds the same data.",
+		Flags: []Flag{
+			{"--all", "Run on the whole tree."},
+			{"--json", "Print the result as JSON too."},
+		},
+		Exits: []string{"0 each step passed or skipped", "64 usage error. Only commit-msg takes a message file, and it needs one", "65 a step failed", "69 a step could not run: hk, a tool, a container, or the stage is missing"},
+		Hints: map[string]string{
+			OutOK:          "",
+			OutFail:        "read the message that vcs printed, then run vcs hooks run again",
+			OutUsage:       "give one stage, such as pre-commit. Add the message file for commit-msg",
+			OutLint:        "fix what each failed step printed, then run vcs hooks run again",
+			OutUnavailable: "run the command that a fix line names, then run vcs hooks run again. A step that did not run is not a pass",
+		},
+	},
+	{
 		Noun: "session", Name: "login",
 		Usage:   "vcs session login [--user <name>]",
 		Summary: "Sign in to the Forgejo web interface and keep the session. Some verbs, such as ci rerun, need it because the token API cannot do them. In a terminal it asks for the user name and the password, and hides the password. A script sets VCS_PASSWORD and passes --user. The password never goes in an argument.",

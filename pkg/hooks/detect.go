@@ -37,17 +37,22 @@ type HK struct {
 	Steps []string `json:"steps,omitempty"`
 }
 
-// run executes a program in dir. Stdin stays closed, because hk waits on an open stdin in a
-// pre-push run. The HK_SKIP variables would hide steps or a whole hook, so run removes them. A
-// GIT_DIR or GIT_WORK_TREE value would point git at another repository, so they go too.
+// run executes a program in dir that must answer within a minute.
 func run(ctx context.Context, dir, name string, args ...string) (string, string, error) {
 	ctx, cancel := context.WithTimeout(ctx, time.Minute)
 	defer cancel()
+	return runEnv(ctx, dir, nil, name, args...)
+}
+
+// runEnv executes a program in dir with extra variables. Stdin stays closed, because hk waits on
+// an open stdin in a pre-push run. The HK_SKIP variables would hide steps or a whole hook, so
+// they go. A GIT_DIR or GIT_WORK_TREE value would point git at another repository, so they go too.
+func runEnv(ctx context.Context, dir string, extra []string, name string, args ...string) (string, string, error) {
 	cmd := exec.CommandContext(ctx, name, args...)
 	cmd.Dir = dir
-	cmd.Env = slices.DeleteFunc(os.Environ(), func(e string) bool {
+	cmd.Env = append(slices.DeleteFunc(os.Environ(), func(e string) bool {
 		return strings.HasPrefix(e, "HK_SKIP_") || strings.HasPrefix(e, "GIT_DIR=") || strings.HasPrefix(e, "GIT_WORK_TREE=")
-	})
+	}), extra...)
 	var out, errs bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &errs
 	err := cmd.Run()
