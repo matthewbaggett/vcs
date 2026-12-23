@@ -59,6 +59,7 @@ var Examples = map[string]string{
 	"package upload":    "$ vcs package upload vendor-tool 2.0 vendor-tool-2.0.tgz\nok\thttps://git.example/api/packages/o/generic/vendor-tool/2.0/vendor-tool-2.0.tgz\t9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
 	"package delete":    "$ vcs package delete vendor-tool 1.0\nok",
 	"pr bind":           "$ vcs pr bind\npr\t12\topen\tfalse\ttrue\t\tfailure\tabc1234def\thttps://git.example/o/r/pulls/12\nred\t301\t902\ttest\tFAIL TestX",
+	"ci notify":         "$ vcs ci notify --result failure --summary-file sweep.log\nopened #42",
 	"ci dispatch":       "$ vcs ci dispatch deploy.yml --ref main --input env=staging\nok\nvcs ci runs --branch main --limit 1",
 	"workflow dispatch": "$ vcs workflow dispatch nightly.yml --ref main\nok",
 	"protection list":   "$ vcs protection list main\nmain\tCI / test (pull_request)\t1\tnone\tyes",

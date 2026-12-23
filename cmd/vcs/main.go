@@ -190,6 +190,9 @@ func main() {
 			return strings.TrimSpace(string(out)), err
 		},
 		Auth: &cli.AuthEnv{System: authSystem(), Kind: detectKind, Open: openBrowser},
+		NotifyClient: func(server, repo, token string) forge.Client {
+			return forgejo.New(forgejo.Config{BaseURL: server, Repo: repo, Token: token})
+		},
 		NewClient: func(host, repo string) (forge.Client, error) {
 			kind, err := detectKind(host)
 			if err != nil {

@@ -513,6 +513,25 @@ var Tree = []Verb{
 		},
 	},
 	{
+		Noun: "ci", Name: "notify",
+		Usage:   "vcs ci notify --result <success|failure|cancelled|skipped> [--summary-file <path>] [--key <name>] [--label <name>] [--repo <owner/name>]",
+		Summary: "Make the issue tracker match the result of a workflow, so that a person sees a failed run that nobody watches. A failure opens an issue, or adds a comment to the one that is open. A success closes the open issue with a comment that links the run. A cancelled or skipped run does nothing. One workflow has at most one open issue, found by its label and its exact title, so do not rename it or remove the label. The command takes its token from NOTIFY_TOKEN, else GITHUB_TOKEN, and never from the store of vcs. The runner sets GITHUB_SERVER_URL, GITHUB_REPOSITORY, GITHUB_WORKFLOW, GITHUB_RUN_ID, GITHUB_RUN_NUMBER, and GITHUB_SHA. It works on Forgejo and Gitea.",
+		Output:  "One line that says what the command did: it opened, commented on, or closed an issue, or it had nothing to do.",
+		Flags: []Flag{
+			{"--result <value>", "The result of the job: success, failure, cancelled, or skipped. Required."},
+			{"--summary-file <path>", "A file to put in the issue of a failure. The command keeps the first 30000 bytes."},
+			{"--key <name>", "The name that tells one issue from another. The default is the workflow name."},
+			{"--label <name>", "The label of these issues. The default is ci-failure. The command makes it when it is not there."},
+		},
+		Exits: []string{"0 the tracker matches the result, or there was nothing to do", "1 a call failed", "64 usage error, or no token", "69 the host is not Forgejo or Gitea"},
+		Hints: map[string]string{
+			OutOK:          "",
+			OutFail:        "check that the token can write issues, then run the job again",
+			OutUsage:       "give --result, and in a workflow set NOTIFY_TOKEN",
+			OutUnavailable: "stop and ask the user. This host has no driver for ci notify",
+		},
+	},
+	{
 		Noun: "ci", Name: "jobs",
 		Usage:   "vcs ci jobs <run-id|run-address>",
 		Summary: "List the jobs of one CI run.",

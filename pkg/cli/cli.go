@@ -44,6 +44,8 @@ type Env struct {
 	// NewClient builds a driver for a host and a repo. It returns forge.ErrUnsupported
 	// when the host has no driver.
 	NewClient func(host, repo string) (forge.Client, error)
+	// NotifyClient builds a Forgejo driver for a server address and a token of a CI runner.
+	NotifyClient func(server, repo, token string) forge.Client
 	// Sleep waits between two polls. A nil value waits in real time.
 	Sleep func(ctx context.Context, d time.Duration)
 	// Now and Hostname feed the trace stamp. A nil value reads the clock and the host.
@@ -198,7 +200,7 @@ func hint(v Verb, code int, o opts, env Env) {
 }
 
 // valued flags take a value. Every other flag is an error.
-var valued = map[string]bool{"vale-config": true, "event": true, "path": true, "line": true, "inline-body": true, "user": true, "title": true, "repo": true, "host": true, "caller": true, "branch": true, "sha": true, "status": true, "limit": true, "tail": true, "o": true, "interval": true, "timeout": true, "body": true, "body-file": true, "head": true, "base": true, "state": true, "label": true, "milestone": true, "method": true, "due": true, "desc": true, "add-label": true, "rm-label": true, "live": true, "query": true, "trace": true, "remote": true, "kind": true, "value-file": true, "from-env": true, "ref": true, "input": true, "stale-days": true, "max-mib": true, "sha256": true, "pr": true, "author": true, "auto": true, "daily": true}
+var valued = map[string]bool{"vale-config": true, "event": true, "path": true, "line": true, "inline-body": true, "user": true, "title": true, "repo": true, "host": true, "caller": true, "branch": true, "sha": true, "status": true, "limit": true, "tail": true, "o": true, "interval": true, "timeout": true, "body": true, "body-file": true, "head": true, "base": true, "state": true, "label": true, "milestone": true, "method": true, "due": true, "desc": true, "add-label": true, "rm-label": true, "live": true, "query": true, "trace": true, "remote": true, "kind": true, "value-file": true, "from-env": true, "ref": true, "input": true, "stale-days": true, "max-mib": true, "sha256": true, "pr": true, "author": true, "auto": true, "daily": true, "result": true, "summary-file": true, "key": true}
 
 // boolean flags take no value.
 var boolean = map[string]bool{"failed": true, "comment": true, "all": true, "draft": true, "ci": true, "delete-branch": true, "mine": true, "check": true, "dry-run": true, "write": true, "pushed": true, "latest": true, "description": true, "allow-newest": true, "all-authors": true, "new": true, "include-self": true, "json": true, "inline": true, "header": true, "yes": true, "host-wide": true}
@@ -266,6 +268,9 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 	}
 	if v.Noun == "hooks" {
 		return hooksDetect(ctx, v, o, env)
+	}
+	if v.Noun == "ci" && v.Name == "notify" {
+		return ciNotify(ctx, v, o, env)
 	}
 	if v.Noun == "doctor" {
 		return doctorVerb(ctx, v, o, env)
