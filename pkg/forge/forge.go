@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"regexp"
 	"strings"
 )
 
@@ -290,6 +291,10 @@ var ErrNoSession = errors.New("no web session. Run: vcs session login, or vcs se
 // ErrUnsupported means the host lacks the verb.
 var ErrUnsupported = errors.New("unsupported on this host")
 
+// secretRe finds a token in the answer of a host: after the word of an Authorization header, after
+// the name of a query value or a JSON field, and by the prefix of a GitHub token.
+var secretRe = regexp.MustCompile(`(?i)(\b(?:bearer|token|basic)\s+|\b(?:access_token|token|password)["']?\s*[=:]\s*["']?|i_like_gitea=)[A-Za-z0-9+/=_.~-]{16,}|\bgh[pousr]_[A-Za-z0-9]{16,}|\bgithub_pat_[A-Za-z0-9_]{16,}`)
+
 // Error is a failed call to the server.
 type Error struct {
 	Status int
@@ -316,7 +321,8 @@ func (e *Error) Message() string {
 	if json.Unmarshal([]byte(text), &parsed) == nil && strings.TrimSpace(parsed.Message) != "" {
 		text = parsed.Message
 	}
-	text = strings.Join(strings.Fields(text), " ")
+	// A host can repeat a part of the request in its answer, so take each token out first.
+	text = secretRe.ReplaceAllString(strings.Join(strings.Fields(text), " "), "${1}[hidden]")
 	if len(text) > 200 {
 		text = text[:200] + "..."
 	}
