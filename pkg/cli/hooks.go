@@ -142,6 +142,32 @@ func hooksRun(ctx context.Context, v Verb, o opts, env Env) int {
 		return ExitUnavailable
 	}
 
+	printReport(env, rep)
+
+	if o.flags["json"] == "true" {
+		b, err := json.MarshalIndent(rep, "", "  ")
+		if err != nil {
+			fprintf(env.Stderr, "vcs: %v\n", err)
+			return ExitFail
+		}
+		fprintln(env.Stdout, string(b))
+	}
+	return reportCode(rep)
+}
+
+// reportCode is 65 when a step did not pass, 69 when a step could not run, and 0 otherwise.
+func reportCode(rep hooks.Report) int {
+	switch {
+	case rep.Count(hooks.StepFailed) > 0:
+		return ExitLint
+	case rep.Count(hooks.StepNotRun) > 0:
+		return ExitUnavailable
+	}
+	return ExitOK
+}
+
+// printReport prints one line for each step, then the counts and the scope, on stderr.
+func printReport(env Env, rep hooks.Report) {
 	for _, s := range rep.Steps {
 		fprintf(env.Stderr, "vcs: check %s/%s: %s\n", rep.Hook, s.Name, s.State)
 		for _, line := range strings.Split(strings.TrimRight(s.Output, "\n"), "\n") {
@@ -155,20 +181,4 @@ func hooksRun(ctx context.Context, v Verb, o opts, env Env) int {
 	}
 	fprintf(env.Stderr, "vcs: %s: %d ok, %d failed, %d skipped, %d not run. Scope: %s\n", rep.Hook,
 		rep.Count(hooks.StepOK), rep.Count(hooks.StepFailed), rep.Count(hooks.StepSkipped), rep.Count(hooks.StepNotRun), rep.Scope)
-
-	if o.flags["json"] == "true" {
-		b, err := json.MarshalIndent(rep, "", "  ")
-		if err != nil {
-			fprintf(env.Stderr, "vcs: %v\n", err)
-			return ExitFail
-		}
-		fprintln(env.Stdout, string(b))
-	}
-	switch {
-	case rep.Count(hooks.StepFailed) > 0:
-		return ExitLint
-	case rep.Count(hooks.StepNotRun) > 0:
-		return ExitUnavailable
-	}
-	return ExitOK
 }

@@ -49,6 +49,8 @@ type gitRunner struct {
 	ctx context.Context
 	env Env
 	dir string // the -C directory. Empty means the current one
+	// ran collects the stages of hk.pkl that vcs ran ahead of git.
+	ran *[]string
 }
 
 // git puts -C <dir> in front of the arguments of a git call, when the verb got one.
@@ -439,8 +441,32 @@ func (g gitRunner) commit(args []string) int {
 	if c := g.project("commit"); c >= 0 {
 		return c
 	}
+	call := []string{"commit"}
+	var top, head string
+	var later bool
+	if t, code := g.query("rev-parse", "--show-toplevel"); code == 0 && t != "" {
+		top = t
+		g.ran = &[]string{}
+		msg, found := message(args)
+		skip, after, c := g.commitHooks(top, args, msg, found)
+		if c >= 0 {
+			return c
+		}
+		if skip {
+			call = append(call, noVerify)
+		}
+		if later = after; later {
+			head, _ = g.query("rev-parse", "--verify", "--quiet", "HEAD")
+		}
+	}
 	g.note()
-	return g.run(append([]string{"commit"}, args...)...)
+	restore := g.skipInHK()
+	code := g.run(append(call, args...)...)
+	restore()
+	if code != 0 || !later {
+		return code
+	}
+	return g.checkNewMessage(top, head)
 }
 
 // stagedMarkdown lints the Markdown of the index with Vale. It reads the staged content, not the
