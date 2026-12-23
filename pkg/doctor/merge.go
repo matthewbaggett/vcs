@@ -8,9 +8,9 @@ import (
 // mergeCommands are the commands that merge a pull request, each with a call to match.
 var mergeCommands = []struct{ name, sample string }{
 	{"vcs pr merge", "vcs pr merge 1"},
-	{"vcs pr tick", "vcs pr tick"},
+	{"vcs pr tick --merge", "vcs pr tick --merge"},
 	{"mise exec -- vcs pr merge", "mise exec -- vcs pr merge 1"},
-	{"mise exec -- vcs pr tick", "mise exec -- vcs pr tick"},
+	{"mise exec -- vcs pr tick --merge", "mise exec -- vcs pr tick --merge"},
 }
 
 // covers is matches, and also follows Claude Code where a pattern with one `*`, at the end and

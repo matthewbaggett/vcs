@@ -73,7 +73,7 @@ func tickFixture() (ticker, *[]int) {
 
 func TestPRTick(t *testing.T) {
 	c, merged := tickFixture()
-	code, out, _ := run(t, c, nil, false, "pr", "tick")
+	code, out, _ := run(t, c, nil, false, "pr", "tick", "--merge")
 	want := strings.Join([]string{
 		"MERGED\t1\tabc1234",
 		"RED\t2\tabc1234",
@@ -93,10 +93,17 @@ func TestPRTick(t *testing.T) {
 }
 
 func TestPRTickDryRunAndQuiet(t *testing.T) {
+	// The bare command and the old --dry-run both merge nothing.
+	for _, args := range [][]string{{"pr", "tick"}, {"pr", "tick", "--dry-run"}} {
+		c, merged := tickFixture()
+		code, out, _ := run(t, c, nil, false, args...)
+		if code != ExitOK || !strings.Contains(out, "WOULD-MERGE\t1\tabc1234\n") || !strings.Contains(out, "WOULD-MERGE\t8\t") || len(*merged) != 0 {
+			t.Errorf("%v: %d %q merged=%v", args, code, out, *merged)
+		}
+	}
 	c, merged := tickFixture()
-	code, out, _ := run(t, c, nil, false, "pr", "tick", "--dry-run")
-	if code != ExitOK || !strings.Contains(out, "WOULD-MERGE\t1\tabc1234\n") || !strings.Contains(out, "WOULD-MERGE\t8\t") || len(*merged) != 0 {
-		t.Errorf("dry run: %d %q merged=%v", code, out, *merged)
+	if code, _, _ := run(t, c, nil, false, "pr", "tick", "--merge", "--dry-run"); code != ExitUsage || len(*merged) != 0 {
+		t.Errorf("--merge --dry-run: %d merged=%v", code, *merged)
 	}
 	quiet := ticker{reader: reader{prs: []forge.PRInfo{{Number: 6, Base: "dev"}, {Number: 7, Base: "main"}}},
 		status: map[int]forge.PRStatus{
