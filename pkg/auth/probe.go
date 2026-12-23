@@ -85,7 +85,7 @@ func TokenPage(kind forge.Kind, host, repo string) string {
 // PickRepo says what the person must choose on the page, because no address can choose it.
 func PickRepo(kind forge.Kind, repo string) string {
 	if isGitHub(kind) {
-		return "Under Repository access, select 'Only select repositories', and pick " + repo + "."
+		return "Under \"Repository access\", click \"Only select repositories\", and tick " + repo + " only."
 	}
 	return "Select 'Specific repositories', and pick " + repo + ". Forgejo has this choice from version 15."
 }
@@ -254,11 +254,20 @@ func wider(get func(string) (reply, error), kind forge.Kind, repo string) (strin
 			other++
 		}
 	}
+	// The call reads one page. A full page means that there can be more.
+	atLeast := ""
+	if (isGitHub(kind) && len(list) >= 100) || (!isGitHub(kind) && len(list) >= 50) {
+		atLeast = "at least "
+	}
 	switch {
 	case other > 0:
-		return fmt.Sprintf("it reaches %d more private repositories, %d of them outside %s", same+other, other, owner), same > 0
+		return fmt.Sprintf("it reaches %s%d more private repositories, %d of them outside %s", atLeast, same+other, other, owner), same > 0
 	case same > 0:
-		return fmt.Sprintf("it reaches %d more private repositories of %s", same, owner), true
+		noun := "repositories"
+		if same == 1 {
+			noun = "repository"
+		}
+		return fmt.Sprintf("it reaches %s%d more private %s of %s", atLeast, same, noun, owner), true
 	}
 	return "", false
 }

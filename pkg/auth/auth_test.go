@@ -441,7 +441,8 @@ func TestWider(t *testing.T) {
 	only := item("o/r", true) + "," + item("x/public", false)
 	cases := []struct{ name, list, want string }{
 		{"the repository only", only, ""},
-		{"the owner", only + "," + item("o/two", true), "it reaches 1 more private repositories of o"},
+		{"the owner", only + "," + item("o/two", true), "it reaches 1 more private repository of o"},
+		{"a full page", strings.TrimSuffix(strings.Repeat(item("o/two", true)+",", 100), ","), "it reaches at least 100 more private repositories of o"},
 		{"others", only + "," + item("o/two", true) + "," + item("x/y", true), "it reaches 2 more private repositories, 1 of them outside o"},
 	}
 	for _, c := range cases {

@@ -135,8 +135,9 @@ func TestAuthSetupYesNeedsNoTerminal(t *testing.T) {
 }
 
 func TestAuthSetupPaste(t *testing.T) {
-	// No token is on the machine. The first paste is wrong. The answer to the web session is no.
-	g := newAuthRig(t, "n\n", true, "pasted-token")
+	// No token is on the machine. The first paste is wrong. The answers: open the page, the
+	// Enter after the choices, and no web session.
+	g := newAuthRig(t, "\n\nn\n", true, "pasted-token")
 	g.pasted = []string{"bad-token", "pasted-token"}
 	if code := g.run(t, "auth", "setup"); code != ExitOK || g.out.String() != "git.example\trepo\tready as maria\n" {
 		t.Fatalf("%d %q %q", code, g.out.String(), g.err.String())
@@ -159,7 +160,7 @@ func TestAuthSetupPaste(t *testing.T) {
 }
 
 func TestAuthSetupDeclineAndSkip(t *testing.T) {
-	g := newAuthRig(t, "n\n", true, "env-token")
+	g := newAuthRig(t, "n\n\n\n", true, "env-token")
 	g.vars["VCS_TOKEN"] = "env-token"
 	if code := g.run(t, "auth", "setup"); code != ExitFail || len(g.opened) != 1 {
 		t.Errorf("%d %v %q", code, g.opened, g.err.String())
@@ -228,7 +229,7 @@ func TestAuthEnvTokenStaysHome(t *testing.T) {
 
 func TestAuthSetupHostWideAndNoGit(t *testing.T) {
 	// --new skips the found token. --host-wide keeps the pasted one for the host.
-	g := newAuthRig(t, "n\n", true, "env-token", "pasted-token")
+	g := newAuthRig(t, "n\n\nn\n", true, "env-token", "pasted-token")
 	g.vars["VCS_TOKEN"] = "env-token"
 	g.pasted = []string{"pasted-token"}
 	if code := g.run(t, "auth", "setup", "--new", "--host-wide"); code != ExitOK || g.out.String() != "git.example\tstore\tready as maria\n" {
@@ -253,13 +254,13 @@ func TestAuthSetupHostWideAndNoGit(t *testing.T) {
 }
 
 func TestAuthSetupOffersTheOwner(t *testing.T) {
-	// The answers: yes for the owner, and no for the web session.
-	g := newAuthRig(t, "y\nn\n", true, "pasted-wide")
+	// The answers: open, done, the owner choice, and no web session.
+	g := newAuthRig(t, "\n\n3\nn\n", true, "pasted-wide")
 	g.pasted = []string{"pasted-wide"}
 	if code := g.run(t, "auth", "setup"); code != ExitOK || !strings.HasPrefix(g.out.String(), "git.example\towner\t") {
 		t.Fatalf("%d %q %q", code, g.out.String(), g.err.String())
 	}
-	if !strings.Contains(g.err.String(), "every repository of o?") {
+	if !strings.Contains(g.err.String(), "Use it for every repository of o\n") {
 		t.Errorf("no offer: %q", g.err.String())
 	}
 	if _, err := os.Stat(g.pointer); !os.IsNotExist(err) {
@@ -277,10 +278,58 @@ func TestAuthSetupOffersTheOwner(t *testing.T) {
 }
 
 func TestAuthSetupKeepsAWideTokenForTheRepository(t *testing.T) {
-	// An empty answer is no.
-	g := newAuthRig(t, "\nn\n", true, "pasted-wide")
+	// The person keeps it, after a number that is not a choice.
+	g := newAuthRig(t, "\n\n9\n2\nn\n", true, "pasted-wide")
 	g.pasted = []string{"pasted-wide"}
 	if code := g.run(t, "auth", "setup"); code != ExitOK || !strings.HasPrefix(g.out.String(), "git.example\trepo\t") {
 		t.Fatalf("%d %q %q", code, g.out.String(), g.err.String())
 	}
+	if !strings.Contains(g.err.String(), "Too wide:") {
+		t.Errorf("the summary hides the reach: %q", g.err.String())
+	}
+}
+
+// On Forgejo, the narrow choice asks for another token.
+func TestAuthSetupPastesANarrowToken(t *testing.T) {
+	g := newAuthRig(t, "\n\n\nn\n", true, "pasted-wide", "pasted-token")
+	g.pasted = []string{"pasted-wide", "pasted-token"}
+	if code := g.run(t, "auth", "setup"); code != ExitOK || g.out.String() != "git.example\trepo\tready as maria\n" {
+		t.Fatalf("%d %q %q", code, g.out.String(), g.err.String())
+	}
+}
+
+// GitHub keeps the same token after an edit, so setup tests it again and asks for no paste.
+func TestAuthSetupNarrowsAGitHubToken(t *testing.T) {
+	// The answers: Enter to open, Enter after the choices, the narrow choice, and Enter after
+	// the edit.
+	g := newAuthRig(t, "\n\n\n\n", true)
+	reads := 0
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/user/repos" {
+			if reads++; reads == 1 {
+				_, _ = w.Write([]byte(`[{"full_name":"o/two","private":true}]`))
+				return
+			}
+			_, _ = w.Write([]byte(`[]`))
+			return
+		}
+		_, _ = w.Write([]byte(`{"login":"maria"}`))
+	}))
+	t.Cleanup(s.Close)
+	g.env.Auth.Kind = func(string) (forge.Kind, error) { return forge.KindGitHub, nil }
+	g.env.Auth.APIBase = func(forge.Kind, string) string { return s.URL }
+	g.env.Auth.HTTP = s.Client()
+	g.pasted = []string{"pasted-token"}
+	if code := g.run(t, "auth", "setup"); code != ExitOK || g.out.String() != "git.example\trepo\tready as maria\n" {
+		t.Fatalf("%d %q %q", code, g.out.String(), g.err.String())
+	}
+	for _, want := range []string{"Step 1 of 3", "Step 3 of 3", "Limit the token", "Done. vcs has a token"} {
+		if !strings.Contains(g.err.String(), want) {
+			t.Errorf("no %q in %q", want, g.err.String())
+		}
+	}
+	if strings.Contains(g.err.String(), "Too wide") || len(g.opened) != 1 {
+		t.Errorf("after the edit: %v %q", g.opened, g.err.String())
+	}
+	t.Log(g.err.String())
 }

@@ -1,6 +1,6 @@
 # The `vcs auth setup` command
 
-Find a token for each forge of the repository, test it with read calls, and copy it into the system keyring. It looks in the environment, the vcs store, tea, fj, gh, and the git credential helpers. With no token that works, it opens the page for the smallest token, reads a pasted token from a hidden prompt, and keeps it for this repository only. It says when a token reaches more than the repository. It never prints a token.
+Find a token for each forge of the repository, test it with read calls, and copy it into the system keyring. It looks in the environment, the vcs store, tea, fj, gh, and the git credential helpers. With no token that works, it goes through three steps: open the page for the smallest token, set what the token can do, and paste it at a hidden prompt. It keeps that token for this repository only. When a token reaches more than the repository, it says how to narrow it. It never prints a token.
 
 The command tree generates this page, so change the tree and not the page.
 
@@ -21,8 +21,13 @@ The output below is an example with made-up data, not a real run.
 ```text
 $ vcs auth setup
 Use the token from tea config for git.example.com? [Y/n] y
-Copied to the system keyring.
 git.example.com	tea	ready as maria
+
+Done. vcs has a token for git.example.com.
+  Used for:    every repository of git.example.com
+  Account:     maria
+  Kept in:     the system keyring
+  To undo:     vcs auth logout --host git.example.com
 ```
 
 ## Flags
