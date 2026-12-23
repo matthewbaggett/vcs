@@ -138,12 +138,12 @@ func TestPRTickOnAHostThatCannotMergeExits69BeforeAnyRow(t *testing.T) {
 		Client: fake{pr: forge.PRStatus{State: "open", Mergeable: true, CI: "success", HeadSHA: "abc1234"}},
 		Reader: reader{prs: []forge.PRInfo{{Number: 2, Base: "main"}, {Number: 3, Base: "main"}}},
 	}
-	code, out, errOut := run(t, h, nil, true, "pr", "tick")
+	code, out, errOut := run(t, h, nil, true, "pr", "tick", "--merge")
 	if code != ExitUnavailable || out != "" || !strings.Contains(errOut, "no pr merge") {
 		t.Errorf("exit %d, out %q, err %q", code, out, errOut)
 	}
-	// A dry run merges nothing, so it needs no merge call.
-	if code, out, _ := run(t, h, nil, true, "pr", "tick", "--dry-run"); code != ExitOK || !strings.HasPrefix(out, "WOULD-MERGE\t2\t") {
-		t.Errorf("--dry-run: exit %d, out %q", code, out)
+	// With no --merge it merges nothing, so it needs no merge call.
+	if code, out, _ := run(t, h, nil, true, "pr", "tick"); code != ExitOK || !strings.HasPrefix(out, "WOULD-MERGE\t2\t") {
+		t.Errorf("report: exit %d, out %q", code, out)
 	}
 }

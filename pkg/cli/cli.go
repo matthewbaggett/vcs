@@ -208,7 +208,7 @@ func hint(v Verb, code int, o opts, env Env) {
 var valued = map[string]bool{"vale-config": true, "event": true, "path": true, "line": true, "inline-body": true, "user": true, "title": true, "repo": true, "host": true, "caller": true, "branch": true, "sha": true, "status": true, "limit": true, "tail": true, "o": true, "interval": true, "timeout": true, "body": true, "body-file": true, "head": true, "base": true, "file": true, "state": true, "label": true, "milestone": true, "method": true, "due": true, "desc": true, "add-label": true, "rm-label": true, "live": true, "query": true, "trace": true, "remote": true, "kind": true, "value-file": true, "from-env": true, "ref": true, "input": true, "stale-days": true, "max-mib": true, "sha256": true, "pr": true, "author": true, "auto": true, "daily": true, "result": true, "summary-file": true, "key": true}
 
 // boolean flags take no value.
-var boolean = map[string]bool{"failed": true, "comment": true, "all": true, "draft": true, "ci": true, "delete-branch": true, "mine": true, "check": true, "dry-run": true, "write": true, "pushed": true, "latest": true, "description": true, "allow-newest": true, "all-authors": true, "new": true, "include-self": true, "json": true, "inline": true, "header": true, "yes": true, "host-wide": true, "follow": true}
+var boolean = map[string]bool{"failed": true, "comment": true, "all": true, "draft": true, "ci": true, "delete-branch": true, "mine": true, "check": true, "dry-run": true, "merge": true, "write": true, "pushed": true, "latest": true, "description": true, "allow-newest": true, "all-authors": true, "new": true, "include-self": true, "json": true, "inline": true, "header": true, "yes": true, "host-wide": true, "follow": true}
 
 func parse(args []string) (opts, error) {
 	o := opts{flags: map[string]string{}}
@@ -427,7 +427,8 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 			return code
 		}
 	case "pr tick":
-		if len(o.pos) != 0 {
+		// --dry-run is the default now. It stays so that old calls run. It can not go with --merge.
+		if len(o.pos) != 0 || o.flags["merge"] == "true" && o.flags["dry-run"] == "true" {
 			return usage(env, v)
 		}
 	case "pr merge":
@@ -1192,7 +1193,7 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 	case "pr heal":
 		return heal(ctx, c, env, o)
 	case "pr tick":
-		return tick(ctx, c, env, o.flags["dry-run"] == "true")
+		return tick(ctx, c, env, o.flags["merge"] == "true")
 	case "pr merge":
 		m, ok := c.(forge.PRMerger)
 		if !ok {

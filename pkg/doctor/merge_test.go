@@ -10,7 +10,7 @@ func TestMergePermission(t *testing.T) {
 	// forms gives the four rules that cover a merge, each with an ending.
 	forms := func(end string) []string {
 		var r []string
-		for _, c := range []string{"vcs pr merge", "vcs pr tick", "mise exec -- vcs pr merge", "mise exec -- vcs pr tick"} {
+		for _, c := range []string{"vcs pr merge", "vcs pr tick --merge", "mise exec -- vcs pr merge", "mise exec -- vcs pr tick --merge"} {
 			r = append(r, "Bash("+c+end+")")
 		}
 		return r
@@ -21,13 +21,13 @@ func TestMergePermission(t *testing.T) {
 		status     Status
 		want, not  []string
 	}{
-		{"ask", nil, map[string]any{"ask": forms(" *")}, OK, []string{"vcs pr merge: permissions.ask Bash(vcs pr merge *) (.claude/settings.json)", "mise exec -- vcs pr tick: permissions.ask"}, []string{"CI nor draft"}},
-		{"allow", map[string]any{"allow": forms(":*")}, nil, OK, []string{"permissions.allow Bash(vcs pr tick:*) (~/.claude/settings.json)", "vcs pr merge checks neither CI nor draft state"}, nil},
+		{"ask", nil, map[string]any{"ask": forms(" *")}, OK, []string{"vcs pr merge: permissions.ask Bash(vcs pr merge *) (.claude/settings.json)", "mise exec -- vcs pr tick --merge: permissions.ask"}, []string{"CI nor draft"}},
+		{"allow", map[string]any{"allow": forms(":*")}, nil, OK, []string{"permissions.allow Bash(vcs pr tick --merge:*) (~/.claude/settings.json)", "vcs pr merge checks neither CI nor draft state"}, nil},
 		{"deny", nil, map[string]any{"deny": forms(" *")}, OK, []string{"vcs pr merge: permissions.deny"}, []string{"CI nor draft"}},
 		{"deny beats ask and allow", map[string]any{"allow": forms(" *"), "ask": forms(" *")}, map[string]any{"deny": forms(" *")}, OK, []string{"permissions.deny"}, []string{"permissions.ask Bash", "permissions.allow Bash"}},
 		{"ask beats allow", map[string]any{"allow": forms(" *")}, map[string]any{"ask": []string{"Bash(vcs *)", "Bash(mise exec *)"}}, OK, []string{"permissions.ask Bash(vcs *)"}, []string{"permissions.allow Bash"}},
-		{"none", nil, nil, Warn, []string{"no permission rule covers vcs pr merge, vcs pr tick, mise exec -- vcs pr merge, mise exec -- vcs pr tick", "Bash(vcs pr merge *)", "permissions.ask", "permissions.allow", "Only the person"}, nil},
-		{"the plain form only", nil, map[string]any{"ask": []string{"Bash(vcs pr merge *)", "Bash(vcs pr tick *)"}}, Warn, []string{"covers mise exec -- vcs pr merge, mise exec -- vcs pr tick", "Covered: vcs pr merge"}, []string{"covers vcs pr merge"}},
+		{"none", nil, nil, Warn, []string{"no permission rule covers vcs pr merge, vcs pr tick --merge, mise exec -- vcs pr merge, mise exec -- vcs pr tick --merge", "Bash(vcs pr merge *)", "permissions.ask", "permissions.allow", "Only the person"}, nil},
+		{"the plain form only", nil, map[string]any{"ask": []string{"Bash(vcs pr merge *)", "Bash(vcs pr tick *)"}}, Warn, []string{"covers mise exec -- vcs pr merge, mise exec -- vcs pr tick --merge", "Covered: vcs pr merge"}, []string{"covers vcs pr merge"}},
 		{"auto mode drops a blanket allow", nil, map[string]any{"allow": []string{"Bash", "Bash(*)"}}, Warn, []string{"no permission rule covers"}, nil},
 	}
 	for _, c := range cases {
