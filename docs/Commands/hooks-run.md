@@ -1,6 +1,6 @@
 # The `vcs hooks run` command
 
-Run one stage of hk.pkl with hk, on what changed. A commit stage takes the staged files. A push stage takes the commits since the upstream. It runs the check of each step, never the fix. It never calls git with a write.
+Run one stage of hk.pkl with hk, on what changed. A commit stage takes the staged files. A push stage takes the commits since the upstream. It runs the check of each step, never the fix. It never calls git with a write. With no hk.pkl, it runs the common set of vcs, which .vcs.toml switches.
 
 The command tree generates this page, so change the tree and not the page.
 

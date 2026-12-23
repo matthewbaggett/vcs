@@ -45,6 +45,8 @@ func newStagedRepo(t *testing.T, withVale bool) *stagedRepo {
 	}
 	r := &stagedRepo{t: t, dir: t.TempDir()}
 	r.git("init", "-q", "-b", "fix/staged-markdown")
+	// The styles are YAML. The test must not depend on an installed yamllint.
+	r.write(".vcs.toml", "[checks]\nyamllint = \"off\"\n")
 	if withVale {
 		r.write(".vale.ini", "StylesPath = styles\nMinAlertLevel = suggestion\n[*.md]\nBasedOnStyles = Test\n")
 		r.write("styles/Test/Foobar.yml", "extends: existence\nmessage: \"Avoid '%s'.\"\nlevel: error\ntokens:\n  - foobar\n")

@@ -123,6 +123,8 @@ func TestCommitRunsDoctorSettingsChecks(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	d := r.newRepo("doc", "https://git.grey.ooo/Grey.ooo/widgets.git")
 	r.git(d, "switch", "-c", "fix/doctor")
+	// The test commits a shell file. It must not depend on an installed shellcheck.
+	r.write(filepath.Join(d, ".vcs.toml"), "[checks]\nshellcheck = \"off\"\n", 0o644)
 
 	// A project with no settings file has not adopted the rules. The check skips it.
 	r.appendTo(filepath.Join(d, "file.txt"), "two\n")

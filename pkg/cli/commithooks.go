@@ -22,6 +22,13 @@ const (
 // commit-msg must run on the message of the new commit, because no run can read it before. It
 // gives a negative code to continue.
 func (g gitRunner) commitHooks(top string, args []string, msg string, hasMsg bool) (skip, later bool, code int) {
+	if noHK(top) {
+		scope := hooks.ResolveScope(g.ctx, top, preCommit)
+		if staged, _ := commitShape(args); !staged {
+			scope = hooks.WorktreeScope(g.ctx, top)
+		}
+		return false, false, g.common(top, preCommit, scope)
+	}
 	declared, code := g.declared(top, preCommit, commitMsg)
 	if code >= 0 || len(declared) == 0 {
 		return false, false, code
