@@ -49,6 +49,8 @@ type gitRunner struct {
 	ctx context.Context
 	env Env
 	dir string // the -C directory. Empty means the current one
+	// ran collects the stages of hk.pkl that vcs ran ahead of git.
+	ran *[]string
 }
 
 // git puts -C <dir> in front of the arguments of a git call, when the verb got one.
@@ -152,7 +154,7 @@ func (g gitRunner) refuse(code int, format string, a ...any) int {
 // bypass refuses a flag that skips the git hooks.
 func (g gitRunner) bypass(args []string, shortN bool) int {
 	for _, a := range args {
-		if a == "--no-verify" {
+		if guard.Is(a, "--no-verify") {
 			return g.refuse(ExitUsage, "--no-verify skips the git hooks, which run the same steps as CI. Drop the flag and run the command again. If a hook fails, read what it reports and fix that. To run one hook alone: git hook run pre-commit")
 		}
 		if shortN && strings.HasPrefix(a, "-") && !strings.HasPrefix(a, "--") {
@@ -212,37 +214,87 @@ func (g gitRunner) lintBranch(b string) int {
 func message(args []string) (string, bool) {
 	var parts []string
 	found := false
+	text := func(v string) {
+		parts = append(parts, v)
+		found = true
+	}
+	file := func(path string) {
+		if b, err := os.ReadFile(path); err == nil {
+			text(string(b))
+		}
+	}
 	for i := 0; i < len(args); i++ {
 		a := args[i]
+		next := func(use func(string)) {
+			if i+1 < len(args) {
+				i++
+				use(args[i])
+			}
+		}
+		long := func(full string, use func(string)) bool {
+			v, has, ok := guard.Long(a, full)
+			switch {
+			case !ok:
+				return false
+			case has:
+				use(v)
+			default:
+				next(use)
+			}
+			return true
+		}
 		switch {
-		case a == "-m" || a == "--message":
-			if i+1 < len(args) {
-				parts = append(parts, args[i+1])
-				found = true
-				i++
-			}
-		case strings.HasPrefix(a, "--message="):
-			parts = append(parts, strings.TrimPrefix(a, "--message="))
-			found = true
-		case strings.HasPrefix(a, "-m") && !strings.HasPrefix(a, "--") && len(a) > 2:
-			parts = append(parts, a[2:])
-			found = true
-		case a == "-F" || a == "--file":
-			if i+1 < len(args) {
-				if b, err := os.ReadFile(args[i+1]); err == nil {
-					parts = append(parts, string(b))
-					found = true
+		case a == "--":
+			// Each argument after this one is a path.
+			return strings.Join(parts, "\n\n"), found
+		case long("--message", text), long("--file", file):
+		case len(a) > 1 && a[0] == '-' && a[1] != '-':
+			// Git joins short flags, as in -am. The value of m or F is the rest, else the next argument.
+		letters:
+			for j := 1; j < len(a); j++ {
+				var use func(string)
+				switch a[j] {
+				case 'm':
+					use = text
+				case 'F':
+					use = file
+				case 'c', 'C', 't', 'S', 'u', 'X':
+					// The rest is the value of this flag.
+					break letters
+				default:
+					continue
 				}
-				i++
-			}
-		case strings.HasPrefix(a, "--file="):
-			if b, err := os.ReadFile(strings.TrimPrefix(a, "--file=")); err == nil {
-				parts = append(parts, string(b))
-				found = true
+				if j+1 < len(a) {
+					use(a[j+1:])
+				} else {
+					next(use)
+				}
+				break
 			}
 		}
 	}
 	return strings.Join(parts, "\n\n"), found
+}
+
+// trailers gives each --trailer value as git writes it into the message.
+func trailers(args []string) string {
+	var out []string
+	for i := 0; i < len(args); i++ {
+		v, has, ok := guard.Long(args[i], "--trailer")
+		if !ok || (!has && i+1 >= len(args)) {
+			continue
+		}
+		if !has {
+			i++
+			v = args[i]
+		}
+		// Git also takes = between the key and the value, and writes a colon.
+		if eq := strings.Index(v, "="); eq >= 0 && !strings.Contains(v[:eq], ":") {
+			v = v[:eq] + ": " + v[eq+1:]
+		}
+		out = append(out, v)
+	}
+	return strings.Join(out, "\n")
 }
 
 // text checks a message for an AI credit line, then runs the prose lint.
@@ -377,6 +429,9 @@ func (g gitRunner) commit(args []string) int {
 	if c := g.doctor(); c >= 0 {
 		return c
 	}
+	if r := guard.Credit(trailers(args)); len(r) > 0 {
+		return g.refuse(ExitLint, "guard: %s. Delete that --trailer, then run the command again", r[0])
+	}
 	if msg, found := message(args); found {
 		if c := g.text(msg, "commit message"); c >= 0 {
 			return c
@@ -396,6 +451,7 @@ func (g gitRunner) commit(args []string) int {
 	var later bool
 	if t, code := g.query("rev-parse", "--show-toplevel"); code == 0 && t != "" {
 		top = t
+		g.ran = &[]string{}
 		msg, found := message(args)
 		skip, after, c := g.commitHooks(top, args, msg, found)
 		if c >= 0 {
@@ -409,7 +465,10 @@ func (g gitRunner) commit(args []string) int {
 		}
 	}
 	g.note()
-	if code := g.run(append(call, args...)...); code != 0 || !later {
+	restore := g.skipInHK()
+	code := g.run(append(call, args...)...)
+	restore()
+	if code != 0 || !later {
 		return code
 	}
 	return g.checkNewMessage(top, head)
@@ -482,7 +541,7 @@ func (g gitRunner) stagedMarkdown() int {
 func (g gitRunner) push(args []string) int {
 	for _, a := range args {
 		short := strings.HasPrefix(a, "-") && !strings.HasPrefix(a, "--") && strings.Contains(a[1:], "f")
-		if short || a == "--force-if-includes" {
+		if short || guard.Is(a, "--force-if-includes") {
 			return g.refuse(ExitUsage, "force-push is off the table. Update the pull request with new commits on top. To fix a conflict, merge origin/main and push")
 		}
 	}
@@ -504,6 +563,7 @@ func (g gitRunner) push(args []string) int {
 	}
 	call := []string{"push"}
 	if top, code := g.query("rev-parse", "--show-toplevel"); code == 0 && top != "" {
+		g.ran = &[]string{}
 		skip, c := g.pushHooks(top, args)
 		if c >= 0 {
 			return c
@@ -513,7 +573,9 @@ func (g gitRunner) push(args []string) int {
 		}
 	}
 	g.note()
+	restore := g.skipInHK()
 	code := g.run(append(call, args...)...)
+	restore()
 	if code == 0 {
 		if b := g.branchName(); b != "" {
 			g.prHint(b)
@@ -599,7 +661,8 @@ func (g gitRunner) rebase(v Verb, args []string) int {
 		switch a {
 		case "--abort", "--continue", "--skip", "--quit":
 			control = true
-		case "-i", "--interactive":
+		}
+		if a == "-i" || guard.Is(a, "--interactive") {
 			return g.refuse(ExitUsage, "nobody answers an editor, so a rebase cannot be interactive")
 		}
 	}

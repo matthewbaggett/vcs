@@ -9,10 +9,12 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"runtime/debug"
 	"strings"
 	"time"
 
+	"git.grey.ooo/packages/vcs/pkg/auth"
 	"git.grey.ooo/packages/vcs/pkg/cli"
 	"git.grey.ooo/packages/vcs/pkg/forge"
 	"git.grey.ooo/packages/vcs/pkg/forge/forgejo"
@@ -56,6 +58,34 @@ func configDir() string {
 		return ".vcs"
 	}
 	return filepath.Join(home, "vcs")
+}
+
+// authSystem is the real machine, as the auth package sees it.
+func authSystem() *auth.System {
+	home, _ := os.UserHomeDir()
+	return &auth.System{Getenv: os.Getenv, Home: home, ConfigDir: configDir(), Keyring: auth.OSKeyring{}, Run: auth.Exec}
+}
+
+// token is the token that a verb uses for a repository, or "".
+func token(kind forge.Kind, host, repo string) string {
+	f, _ := authSystem().Current(context.Background(), kind, host, repo)
+	return f.Token.Reveal()
+}
+
+// openBrowser shows an address. It does not wait for the browser.
+func openBrowser(url string) error {
+	name, args := "xdg-open", []string{url}
+	switch runtime.GOOS {
+	case "darwin":
+		name = "open"
+	case "windows":
+		name, args = "rundll32", []string{"url.dll,FileProtocolHandler", url}
+	default:
+		if os.Getenv("DISPLAY") == "" && os.Getenv("WAYLAND_DISPLAY") == "" {
+			return errors.New("no display")
+		}
+	}
+	return exec.CommandContext(context.Background(), name, args...).Start()
 }
 
 // detectKind finds the forge of a host. It keeps the answer for each host in the config
@@ -119,6 +149,7 @@ func main() {
 			out, err := exec.CommandContext(context.Background(), "git", "remote", "get-url", "origin").Output()
 			return strings.TrimSpace(string(out)), err
 		},
+		Auth: &cli.AuthEnv{System: authSystem(), Kind: detectKind, Open: openBrowser},
 		NewClient: func(host, repo string) (forge.Client, error) {
 			kind, err := detectKind(host)
 			if err != nil {
@@ -128,12 +159,12 @@ func main() {
 			// Forgejo and Gitea share one driver. GitHub has its own. GitHub Enterprise has none yet.
 			switch kind {
 			case forge.KindGitHub:
-				return github.New(github.Config{Repo: repo, Token: github.TokenFromEnv(os.Getenv)}), nil
+				return github.New(github.Config{Repo: repo, Token: token(kind, host, repo)}), nil
 			case forge.KindForgejo, forge.KindGitea:
 			default:
 				return nil, forge.ErrUnsupported
 			}
-			cfg := forgejo.Config{BaseURL: "https://" + host, Repo: repo, Token: forge.ForgejoToken(os.Getenv, host)}
+			cfg := forgejo.Config{BaseURL: "https://" + host, Repo: repo, Token: token(kind, host, repo)}
 			if cfg.Token == "" {
 				cfg.Login, cfg.Password = forge.NetrcLogin(host)
 			}
