@@ -4,7 +4,7 @@ go 1.27.3
 
 require (
 	git.grey.ooo/grey.ooo/lexi v0.2.1-0.20261126194215-111074718fb8
-	github.com/BurntSushi/toml v0.3.1
+	github.com/BurntSushi/toml v1.6.0
 	github.com/matthewbaggett/vale/v3 v3.28.2-fork.1.0.20261130113154-313ebeac4799
 	github.com/yuin/goldmark v1.8.6
 	github.com/zalando/go-keyring v0.2.9
