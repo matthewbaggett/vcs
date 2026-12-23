@@ -201,6 +201,7 @@ func (s *System) fromGH(ctx context.Context, host string) (string, string) {
 	}
 	var hosts map[string]struct {
 		Token string `yaml:"oauth_token"`
+		User  string `yaml:"user"`
 	}
 	if yaml.Unmarshal(data, &hosts) != nil {
 		return "", ""
@@ -212,20 +213,38 @@ func (s *System) fromGH(ctx context.Context, host string) (string, string) {
 	if h.Token != "" {
 		return h.Token, path
 	}
-	var c Command
+	// gh keeps one entry for each account, so ask for the active one first. The search by
+	// service alone can return the entry of any account.
+	var out string
+	if h.User != "" {
+		out = s.ghKeyring(ctx, host, h.User)
+	}
+	if out == "" {
+		out = s.ghKeyring(ctx, host, "")
+	}
+	return decodeKeyring(out), "gh keyring entry"
+}
+
+// ghKeyring reads one keyring entry of gh. An empty user takes any account.
+func (s *System) ghKeyring(ctx context.Context, host, user string) string {
+	c := Command{Name: "secret-tool", Args: []string{"lookup", "service", "gh:" + host}}
+	by := []string{"username", user}
 	switch s.GOOS {
 	case "linux":
-		c = Command{Name: "secret-tool", Args: []string{"lookup", "service", "gh:" + host}}
 	case "darwin":
 		c = Command{Name: "security", Args: []string{"find-generic-password", "-s", "gh:" + host, "-w"}}
+		by = []string{"-a", user}
 	default:
-		return "", ""
+		return ""
+	}
+	if user != "" {
+		c.Args = append(c.Args, by...)
 	}
 	out, err := s.Run(ctx, c)
 	if err != nil {
-		return "", ""
+		return ""
 	}
-	return decodeKeyring(strings.TrimSpace(out)), "gh keyring entry"
+	return strings.TrimSpace(out)
 }
 
 // decodeKeyring removes the wrapping that the keyring module of gh adds on macOS.

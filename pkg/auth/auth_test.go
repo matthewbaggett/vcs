@@ -71,7 +71,7 @@ func (m *machine) run(_ context.Context, c Command) (string, error) {
 		return "", nil
 	case c.Name == "security" && c.Args[0] == "find-generic-password":
 		key := c.Args[2]
-		if len(c.Args) > 4 {
+		if c.Args[2] == "vcs" {
 			key = "vcs/username/" + c.Args[4]
 		}
 		if v, ok := m.ring[key]; ok {
@@ -158,6 +158,16 @@ func TestGHSources(t *testing.T) {
 	m.ring["gh:github.com"] = "go-keyring-base64:" + base64.StdEncoding.EncodeToString([]byte("from-mac"))
 	if got := sourcesOf(m.Find(ctx, forge.KindGitHub, "github.com")); got != "gh=from-mac" {
 		t.Errorf("mac keyring: %q", got)
+	}
+	// The call names the active account of hosts.yml before it tries the service alone.
+	m.calls = nil
+	m.Find(ctx, forge.KindGitHub, "github.com")
+	asked := false
+	for _, c := range m.calls {
+		asked = asked || strings.HasSuffix(strings.Join(c.Args, " "), "-a maria")
+	}
+	if !asked {
+		t.Error("the active account was not asked for")
 	}
 	m.GOOS = "windows"
 	if got := m.Find(ctx, forge.KindGitHub, "github.com"); len(got) != 0 {

@@ -29,7 +29,7 @@ For each host, `setup` looks in this order. It never prints a value.
 | `vcs` store | A token that an earlier setup stored |
 | `tea` config | The login of the host |
 | `fj` keys file | The entry of the host |
-| `gh` | `hosts.yml`, then the keyring entry `gh:<host>`. `vcs` never runs `gh` |
+| `gh` | `hosts.yml`, then the keyring entry `gh:<host>` of the active account. `vcs` never runs `gh` |
 | Git credential helper | `git credential fill`, with each prompt turned off |
 
 A token for one host never goes to another host. The GitHub variables apply to `github.com`
