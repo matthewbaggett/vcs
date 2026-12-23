@@ -13,6 +13,7 @@ var Aliases = []Alias{
 	{"commit", "git commit", "The recommended default. Commit with the guard checks."},
 	{"push", "git push", "Push with the guard checks. It refuses a force-push."},
 	{"merge", "git merge", "Merge with the guard checks."},
+	{"pull", "git pull", "Move the current branch forward to origin."},
 	{"rebase", "git rebase", "Rebase with the guard checks."},
 	{"branch", "git branch", "Make or list a branch, with the branch-name check."},
 }

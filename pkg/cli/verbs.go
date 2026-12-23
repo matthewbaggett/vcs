@@ -1027,6 +1027,19 @@ var Tree = []Verb{
 		},
 	},
 	{
+		Noun: "git", Name: "pull",
+		Usage:   "vcs git [-C <dir>] pull",
+		Summary: "Fetch the current branch from origin and move it forward, main included. It never makes a merge commit. A branch with a commit that origin lacks stays where it is, and the command lists those commits.",
+		Output:  "The output of git fetch and git merge --ff-only, or one line when the branch is already at the tip.",
+		Exits:   []string{"0 moved, or already at the tip", "1 the branch holds a commit that origin lacks, the checkout has no branch, or git failed", "64 usage error", "69 this build cannot run git"},
+		Hints: map[string]string{
+			OutOK:          "",
+			OutFail:        "read the reason that vcs printed. To take main into a work branch, run vcs git merge origin/main",
+			OutUsage:       "give no argument. The command moves the current branch",
+			OutUnavailable: "stop and ask the user. This build cannot run git",
+		},
+	},
+	{
 		Noun: "git", Name: "merge", Sends: true,
 		Usage:   "vcs git [-C <dir>] merge <git merge arguments>...",
 		Summary: "Merge with the guard checks: never on main, no AI credit line in a message, no hook bypass. The flags --abort and --quit skip the checks. --continue runs only the wiring check. When the wiring check fails on a clean tree, vcs runs the merge anyway, checks again, and puts the branch back if the check still fails.",

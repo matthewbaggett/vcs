@@ -67,6 +67,7 @@ var Examples = map[string]string{
 	"git commit":        "$ vcs git commit -m \"Add the retry\"\nvcs: check not-default-branch: ok\nvcs: check attribution: ok\n[fix/retry 29a8b0f] Add the retry\n 2 files changed, 18 insertions(+)",
 	"git push":          "$ vcs git push\nvcs: check not-default-branch: ok\nTo forge.example:acme/app.git\n * [new branch]      fix/retry -> fix/retry",
 	"git merge":         "$ vcs git merge origin/main\nvcs: check not-default-branch: ok\nAlready up to date.",
+	"git pull":          "$ vcs git pull\nUpdating 1a2b3c4..5d6e7f8\nFast-forward",
 	"git rebase":        "$ vcs git rebase origin/main\nvcs: check not-default-branch: ok\nSuccessfully rebased and updated refs/heads/fix/retry.",
 	"git stash":         "$ vcs git stash drop stash@{1}\nvcs: stash stash@{1}: On fix/retry: old idea (sha 2e9a41c0b7d35f1a8c6e4b2d90a7f3c15e8b6d42)\nvcs: this drops the stash. Recover it from the sha above with: git stash store -m <message> <sha>\nDropped stash@{1} (2e9a41c0b7d35f1a8c6e4b2d90a7f3c15e8b6d42)",
 	"git branch":        "$ vcs git branch create fix/retry origin/main\nSwitched to a new branch 'fix/retry'",
