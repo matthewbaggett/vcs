@@ -3,6 +3,7 @@ package auth
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -78,26 +79,80 @@ func writePrivate(path string, data []byte) error {
 	return os.Chmod(path, 0o600)
 }
 
+// ErrNoKeyring means that no keyring took the token. The error around it says why.
+var ErrNoKeyring = errors.New("no system keyring answered")
+
 // Save keeps a token in the keyring, or in a private file when the keyring fails. It returns
-// where the token went. key is a host, or the RepoKey of a repository.
-func (s *System) Save(_ context.Context, key string, tok Secret) (string, error) {
-	if !validKey(key) || strings.TrimSpace(tok.Reveal()) == "" {
-		return "", errors.New("vcs cannot store a token under this name")
-	}
-	if s.Keyring != nil && s.Keyring.Set(service, key, tok.Reveal()) == nil {
-		if err := os.Remove(s.tokenPath(key)); err != nil && !errors.Is(err, os.ErrNotExist) {
-			return "", err
-		}
+// where the token went. key is a host, or the RepoKey of a repository. A caller that must ask
+// before it writes a file calls SaveKeyring, then SaveFile.
+func (s *System) Save(ctx context.Context, key string, tok Secret) (string, error) {
+	err := s.SaveKeyring(ctx, key, tok)
+	switch {
+	case err == nil:
 		return InKeyring, nil
+	case !errors.Is(err, ErrNoKeyring):
+		return "", err
+	}
+	if err := s.SaveFile(ctx, key, tok); err != nil {
+		return "", err
+	}
+	return InFile, nil
+}
+
+func storable(key string, tok Secret) error {
+	if !validKey(key) || strings.TrimSpace(tok.Reveal()) == "" {
+		return errors.New("vcs cannot store a token under this name")
+	}
+	return nil
+}
+
+// SaveKeyring keeps a token in the keyring, and deletes the file that held it before. It
+// writes no file.
+func (s *System) SaveKeyring(_ context.Context, key string, tok Secret) error {
+	if err := storable(key, tok); err != nil {
+		return err
+	}
+	if s.Keyring == nil {
+		return fmt.Errorf("%w: this build has none", ErrNoKeyring)
+	}
+	if err := s.Keyring.Set(service, key, tok.Reveal()); err != nil {
+		return fmt.Errorf("%w: %w", ErrNoKeyring, err)
+	}
+	if err := os.Remove(s.tokenPath(key)); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	return nil
+}
+
+// SaveFile keeps a token in a file that only the owner can read. The file has no encryption.
+func (s *System) SaveFile(_ context.Context, key string, tok Secret) error {
+	if err := storable(key, tok); err != nil {
+		return err
 	}
 	// An old keyring entry would win over the file.
 	if s.Keyring != nil {
 		_ = s.Keyring.Delete(service, key)
 	}
-	if err := writePrivate(s.tokenPath(key), []byte(tok.Reveal()+"\n")); err != nil {
-		return "", err
+	return writePrivate(s.tokenPath(key), []byte(tok.Reveal()+"\n"))
+}
+
+// Place says where the token of a key is: InKeyring, or the path of its file. It is empty when
+// vcs holds no token under the key.
+func (s *System) Place(ctx context.Context, key string) string {
+	switch _, where := s.fromStore(ctx, key); where {
+	case InFile:
+		return s.tokenPath(key)
+	default:
+		return where
 	}
-	return InFile, nil
+}
+
+// SecretFiles lists each file of vcs that holds a secret as readable text: the token files and
+// the web session files.
+func (s *System) SecretFiles() []string {
+	tokens, _ := filepath.Glob(filepath.Join(s.ConfigDir, "tokens", "*"))
+	sessions, _ := filepath.Glob(filepath.Join(s.ConfigDir, "session.*.json"))
+	return append(tokens, sessions...)
 }
 
 // Delete removes a token that Save stored. A missing token is not an error.
@@ -127,3 +182,6 @@ func (s *System) fromStore(_ context.Context, key string) (string, string) {
 	}
 	return string(data), InFile
 }
+
+// TokenFile is where the token of a key goes when no keyring takes it.
+func (s *System) TokenFile(key string) string { return s.tokenPath(key) }

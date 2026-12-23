@@ -1577,6 +1577,7 @@ func sessionVerb(ctx context.Context, v Verb, o opts, env Env) int {
 			fprintf(env.Stderr, "vcs: %v\n", err)
 			return ExitFail
 		}
+		saidSession(env, host)
 	case "import":
 		data, err := io.ReadAll(io.LimitReader(env.Stdin, 4096))
 		val := strings.Join(strings.Fields(string(data)), "")
@@ -1601,6 +1602,7 @@ func sessionVerb(ctx context.Context, v Verb, o opts, env Env) int {
 			fprintf(env.Stderr, "vcs: %v\n", err)
 			return ExitFail
 		}
+		saidSession(env, host)
 	case "status":
 		name, val, err := session.Load(env.ConfigDir, host)
 		if err == nil {

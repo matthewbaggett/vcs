@@ -13,11 +13,44 @@
 <h1 id="quickstart">Quickstart</h1>
 <p>This page takes you from a new install to a merged change.</p>
 <h2 id="1-make-a-token">1. Make a token</h2>
-<p>Run the setup step in your checkout. It finds a token that is on your machine, and copies it into
-your keyring. With none, or with <code>--new</code>, it opens the token page of your forge. It keeps the token
+<p>Run the setup step in your checkout. It finds a token that is on your machine, and keeps a copy.
+With none, or with <code>--new</code>, it opens the token page of your forge. It keeps the token
 that you paste for this repository only, unless you give <code>--host-wide</code>.</p>
 <pre><code class="language-bash">vcs auth setup
 </code></pre>
+<h3 id="where-vcs-keeps-a-secret">Where <code>vcs</code> keeps a secret</h3>
+<table>
+<thead>
+<tr>
+<th>Secret</th>
+<th>Place</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A token</td>
+<td>The system keyring</td>
+<td>A keyring service answers</td>
+</tr>
+<tr>
+<td>A token</td>
+<td><code>tokens/&lt;name&gt;</code> in the config directory of <code>vcs</code></td>
+<td>No keyring answers. Setup asks first, and <code>--yes</code> accepts</td>
+</tr>
+<tr>
+<td>A web session cookie</td>
+<td><code>session.&lt;host&gt;.json</code> in the config directory</td>
+<td>Each <code>vcs session login</code> or <code>import</code></td>
+</tr>
+</tbody>
+</table>
+<p>The config directory is <code>~/.config/vcs</code> on Linux, or the value of <code>VCS_CONFIG_DIR</code>. Each file is
+readable text with no encryption. Only your user can read it. A Linux session with no Secret
+Service, such as a window manager with no keyring program, has no keyring.</p>
+<p><code>vcs auth status</code> lists each of these files. When a keyring answers later, run <code>vcs auth setup</code>
+again. It moves the token there and deletes the file. <code>vcs auth logout</code> deletes both copies of a
+token. The file <code>.vcs-auth.json</code> in a checkout holds no token, and <code>vcs</code> keeps git away from it.</p>
 <p>You can also export a token. For Forgejo and Gitea, use <code>VCS_TOKEN</code>. For GitHub, use
 <code>GITHUB_TOKEN</code>.</p>
 <p>See <a href="configuration.html">Configuration</a> for each variable.</p>

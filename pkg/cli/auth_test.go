@@ -54,8 +54,8 @@ func newAuthRig(t *testing.T, stdin string, terminal bool, good ...string) *auth
 	}
 	common := filepath.Join(home, "repo", ".git")
 	g.pointer = filepath.Join(home, "repo", auth.RepoFileName)
-	// A fake git: it names the git directory of a checkout, and ignores every file. There is
-	// no keyring, so a stored token goes to a file.
+	sys.Keyring = &memRing{}
+	// A fake git: it names the git directory of a checkout, and ignores every file.
 	sys.Run = func(_ context.Context, c auth.Command) (string, error) {
 		switch {
 		case c.Name == "git" && c.Args[0] == "rev-parse" && !g.noGit:

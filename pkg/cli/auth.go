@@ -37,7 +37,7 @@ const adviceSetup = "run vcs auth setup"
 func init() {
 	NounPurpose["auth"] = "Find or collect the token of each forge."
 	Examples["auth setup"] = "$ vcs auth setup\nUse the token from tea config for git.example.com? [Y/n] y\ngit.example.com\ttea\tready as maria\n\nDone. vcs has a token for git.example.com.\n  Used for:    every repository of git.example.com\n  Account:     maria\n  Kept in:     the system keyring\n  To undo:     vcs auth logout --host git.example.com"
-	Examples["auth status"] = "$ vcs auth status\ngit.example.com\tforgejo\ttea\tready as maria\nwrite access is not tested. The verbs need write:repository, write:issue, and write:package"
+	Examples["auth status"] = "$ vcs auth status\ngit.example.com\tforgejo\ttea\tready as maria\nwrite access is not tested. The verbs need write:repository, write:issue, and write:package\ngit.example.com: the token is in the file /home/maria/.config/vcs/tokens/git.example.com\nSecret files of vcs. Each is readable text with no encryption, and only your user can read it:\n  /home/maria/.config/vcs/tokens/git.example.com"
 	Examples["auth logout"] = "$ vcs auth logout --host git.example.com\nok"
 	hints := func(ok, fail, usage string) map[string]string {
 		return map[string]string{OutOK: ok, OutFail: fail, OutUsage: usage, OutUnavailable: "stop and ask the user. This host has no driver yet"}
@@ -46,10 +46,10 @@ func init() {
 		Verb{
 			Noun: "auth", Name: "setup",
 			Usage:   "vcs auth setup [--yes] [--new] [--host-wide] [--host <host>] [--repo <owner/name>]",
-			Summary: "Find a token for each forge of the repository, test it with read calls, and copy it into the system keyring. It looks in the environment, the vcs store, tea, fj, gh, and the git credential helpers. With no token that works, it goes through three steps: open the page for the smallest token, set what the token can do, and paste it at a hidden prompt. It keeps that token for this repository only. When a token reaches more than the repository, it says how to narrow it. It never prints a token.",
+			Summary: "Find a token for each forge of the repository, test it with read calls, and keep it. vcs keeps a token in the system keyring. When no keyring answers, such as on a Linux session with no Secret Service, vcs can keep it in a file in its config directory instead. That file has no encryption, and only your user can read it. Setup asks before it writes the file, and --yes accepts. When a keyring answers later, run setup again to move the token there. It looks in the environment, the vcs store, tea, fj, gh, and the git credential helpers. With no token that works, it goes through three steps: open the page for the smallest token, set what the token can do, and paste it at a hidden prompt. It keeps that token for this repository only. When a token reaches more than the repository, it says how to narrow it. It never prints a token.",
 			Output:  "One row for each forge: the host, the source, and the result. The other lines go to standard error.",
 			Flags: []Flag{
-				{"--yes", "Take the first token that works, and ask nothing about it."},
+				{"--yes", "Take the first token that works, and ask nothing about it. With no keyring, write the token file."},
 				{"--new", "Skip the found tokens, and paste a new one."},
 				{"--host-wide", "Keep a pasted token for every repository of the host, not for this repository only."},
 			},
@@ -59,8 +59,8 @@ func init() {
 		Verb{
 			Noun: "auth", Name: "status",
 			Usage:   "vcs auth status [--host <host>] [--repo <owner/name>]",
-			Summary: "Show which source gives the token of this repository on each forge, and test it with read calls. It never prints a token.",
-			Output:  "One row for each forge: the host, the kind, the source, and the result.",
+			Summary: "Show which source gives the token of this repository on each forge, and test it with read calls. It says whether the keyring or a file holds a stored token, and it lists each secret file of vcs: token files and web session files. It never prints a token.",
+			Output:  "One row for each forge: the host, the kind, the source, and the result. The places of stored tokens and the secret files go to standard error.",
 			Exits:   []string{"0 each forge has a token that works", "1 a forge has no token that works, or a call failed", "64 usage error", "69 no forge here has a driver"},
 			Hints:   hints("", "stop and ask the user to run vcs auth setup", "run vcs auth status"),
 		},
@@ -140,6 +140,9 @@ func authVerb(ctx context.Context, v Verb, o opts, env Env) int {
 	if env.Auth == nil {
 		fprintln(env.Stderr, "vcs: this build has no auth support")
 		return ExitUnavailable
+	}
+	if v.Name == "status" {
+		defer listSecretFiles(env)
 	}
 	forges := authForges(ctx, o, env)
 	if len(forges) == 0 {
@@ -247,6 +250,7 @@ func authStatus(ctx context.Context, f authForge, env Env) bool {
 		r = r.ForRepo(f.kind)
 	}
 	row(env, f.host, string(f.kind), found.Source, describe(r))
+	sayPlace(ctx, env, f, found.Source)
 	if u := auth.Untested(f.kind, repoOnly); u != "" && r.Good() {
 		fprintln(env.Stderr, u)
 	}
@@ -300,7 +304,7 @@ func authSetup(ctx context.Context, f authForge, o opts, env Env) bool {
 				continue
 			}
 		}
-		return authTake(ctx, f, c.Found, c.Report, found, env)
+		return authTake(ctx, f, c.Found, c.Report, found, env, yes)
 	}
 	if !env.IsTerminal || env.ReadPassword == nil {
 		if len(full)+len(partial) > 0 {
@@ -315,9 +319,9 @@ func authSetup(ctx context.Context, f authForge, o opts, env Env) bool {
 }
 
 // authTake copies a found token into the store, unless it is there, and offers the web session.
-func authTake(ctx context.Context, f authForge, fd auth.Found, r auth.Report, found []auth.Found, env Env) bool {
+func authTake(ctx context.Context, f authForge, fd auth.Found, r auth.Report, found []auth.Found, env Env, yes bool) bool {
 	sys := env.Auth.System
-	kept, usedFor := "the place where vcs stored it before", "every repository of "+f.host
+	kept, usedFor := "", "every repository of "+f.host
 	switch fd.Source {
 	case auth.SourceRepo:
 		usedFor = f.repo + " only"
@@ -326,17 +330,21 @@ func authTake(ctx context.Context, f authForge, fd auth.Found, r auth.Report, fo
 	}
 	if fd.Source != auth.SourceRepo && fd.Source != auth.SourceOwner {
 		if fd.Source != auth.SourceStore {
-			where, err := sys.Save(ctx, f.host, fd.Token)
+			where, err := keepToken(ctx, env, f.host, fd.Token, yes)
 			if err != nil {
 				fprintf(env.Stderr, "vcs: %v\n", err)
+				row(env, f.host, "none", "no token")
 				return false
 			}
-			kept = keptIn(where)
+			kept = where
 		}
 		if err := sys.Remember(f.host, fd.Source); err != nil {
 			fprintf(env.Stderr, "vcs: %v\n", err)
 			return false
 		}
+	}
+	if kept == "" {
+		kept = keptToken(ctx, env, storeKey(f, fd.Source), fd.Token)
 	}
 	warnEnv(fd.Source, found, env)
 	offerSession(ctx, f, env)
@@ -395,7 +403,7 @@ paste:
 				break
 			}
 			if choice == wideOwner {
-				return authOwner(ctx, f, tok, r, found, env)
+				return authOwner(ctx, f, tok, r, found, env, o.flags["yes"] == "true")
 			}
 			if f.kind != forge.KindGitHub {
 				fprintf(env.Stderr, "Delete that token on %s, and make one that is limited to %s.\n", f.host, f.repo)
@@ -410,7 +418,7 @@ paste:
 				break paste
 			}
 		}
-		where, err := sys.Save(ctx, key, tok)
+		where, err := keepToken(ctx, env, key, tok, o.flags["yes"] == "true")
 		if err != nil {
 			fprintf(env.Stderr, "vcs: %v\n", err)
 			break
@@ -432,7 +440,7 @@ paste:
 		warnEnv(source, found, env)
 		offerSession(ctx, f, env)
 		row(env, f.host, source, describe(r))
-		setupSummary{usedFor, keptIn(where), auth.Untested(f.kind, perRepo), r}.print(env, f)
+		setupSummary{usedFor, where, auth.Untested(f.kind, perRepo), r}.print(env, f)
 		return true
 	}
 	row(env, f.host, "none", "no token")
@@ -441,10 +449,10 @@ paste:
 
 // authOwner keeps a pasted token for every repository of the owner. A key of this repository
 // would win over it, so it goes away.
-func authOwner(ctx context.Context, f authForge, tok auth.Secret, r auth.Report, found []auth.Found, env Env) bool {
+func authOwner(ctx context.Context, f authForge, tok auth.Secret, r auth.Report, found []auth.Found, env Env, yes bool) bool {
 	sys := env.Auth.System
 	key := auth.OwnerKey(f.host, f.repo)
-	where, err := sys.Save(ctx, key, tok)
+	where, err := keepToken(ctx, env, key, tok, yes)
 	if err == nil {
 		err = sys.Remember(key, auth.SourceOwner)
 	}
@@ -461,7 +469,7 @@ func authOwner(ctx context.Context, f authForge, tok auth.Secret, r auth.Report,
 	warnEnv(auth.SourceOwner, found, env)
 	offerSession(ctx, f, env)
 	row(env, f.host, auth.SourceOwner, describe(r))
-	setupSummary{"every repository of " + auth.Owner(f.repo), keptIn(where), auth.Untested(f.kind, false), r}.print(env, f)
+	setupSummary{"every repository of " + auth.Owner(f.repo), where, auth.Untested(f.kind, false), r}.print(env, f)
 	return true
 }
 
