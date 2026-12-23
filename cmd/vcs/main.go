@@ -21,6 +21,7 @@ import (
 	"git.grey.ooo/packages/vcs/pkg/forge/github"
 	"git.grey.ooo/packages/vcs/pkg/lint"
 	"git.grey.ooo/packages/vcs/pkg/session"
+	"git.grey.ooo/packages/vcs/pkg/update"
 	"github.com/matthewbaggett/vale/v3/pkg/vale"
 	"golang.org/x/term"
 )
@@ -110,9 +111,48 @@ func detectKind(host string) (forge.Kind, error) {
 	return k, nil
 }
 
+// backgroundVariable marks the second process that runs the daily update check.
+const backgroundVariable = "VCS_UPDATE_BACKGROUND"
+
+func updater(self string) *update.Updater {
+	cache, err := os.UserCacheDir()
+	if err != nil {
+		cache = configDir()
+	} else {
+		cache = filepath.Join(cache, "vcs")
+	}
+	return &update.Updater{Version: buildVersion(), Self: self, CacheDir: cache, ConfigDir: configDir()}
+}
+
+// daily prints the notice of an earlier check, and starts a new check once a day. It does not
+// wait for that process, and it says nothing when the start fails.
+func daily(u *update.Updater, args []string, terminal bool, stderr io.Writer) {
+	if !u.Enabled(os.Getenv, terminal) || (len(args) > 0 && args[0] == "update") {
+		return
+	}
+	notice, check := u.Daily()
+	if notice != "" {
+		_, _ = fmt.Fprintln(stderr, notice)
+	}
+	if !check {
+		return
+	}
+	cmd := exec.CommandContext(context.Background(), u.Self)
+	cmd.Env = append(os.Environ(), backgroundVariable+"=1")
+	detach(cmd)
+	if cmd.Start() == nil {
+		_ = cmd.Process.Release()
+	}
+}
+
 func main() {
 	self, _ := os.Executable()
+	if os.Getenv(backgroundVariable) != "" {
+		updater(self).Background(context.Background())
+		return
+	}
 	env := cli.Env{
+		Update:     updater(self),
 		Self:       self,
 		Stdout:     os.Stdout,
 		Stderr:     os.Stderr,
@@ -195,5 +235,7 @@ func main() {
 		os.Exit(cli.ExitUnavailable)
 	}
 	env.Checkers, env.Advisory = checkers, cfg.IsAdvisory
-	os.Exit(cli.Run(context.Background(), os.Args[1:], env))
+	code := cli.Run(context.Background(), os.Args[1:], env)
+	daily(env.Update, os.Args[1:], term.IsTerminal(int(os.Stderr.Fd())), os.Stderr)
+	os.Exit(code)
 }

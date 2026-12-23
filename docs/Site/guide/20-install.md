@@ -61,6 +61,30 @@ The checksum file is `vcs_<version>_checksums.txt`. It lists the sha256 sum of e
 5. Move it onto your `PATH` and name it `vcs`.
 6. Run `vcs session status` to see that it starts.
 
+## Updates
+
+Once a day, a release build asks for the newest release. It reads one address:
+`https://api.github.com/repos/matthewbaggett/vcs/releases/latest`. The request holds the address
+and the `User-Agent` `vcs`. It holds no token and no version. A second process sends it, so your
+command does not wait.
+
+A newer release gives one notice a day on standard error. To update, run `vcs update`. It compares
+the download with the release checksums, and puts it in place in one rename. Windows keeps the old
+file as `vcs.exe.old`. See [update](commands/update.md).
+
+| To | Run |
+|---|---|
+| Ask now, and change nothing | `vcs update --check` |
+| Turn the automatic update on | `vcs update --auto on`. It is off until you do this |
+| Turn the daily check off | `vcs update --daily off`, or set `VCS_NO_UPDATE_CHECK=1` |
+
+The daily check does not run in CI, in a git script, in a development build, or without a terminal
+on standard error.
+
+A package manager keeps its own binary. For a binary that mise installed, the notice names
+`mise upgrade --bump github:matthewbaggett/vcs`. Without write access to the file, `vcs` only
+gives the notice.
+
 ## Dev builds
 
 A push to `main` makes a pre-release named `dev-<short sha>`. It holds the same six binaries. Use
