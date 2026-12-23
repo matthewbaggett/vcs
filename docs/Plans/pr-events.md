@@ -54,4 +54,5 @@ does not wake.
 
 The command keeps what it reported in the git common directory, one file for each pull request.
 It writes the file after it prints. A stop between the two repeats an event and loses none. The
-first run reports each comment that is there already.
+first run reports each comment that is there already. A later edit of a comment gives no new
+event.

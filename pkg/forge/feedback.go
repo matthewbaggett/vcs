@@ -26,6 +26,8 @@ type FeedbackRow struct {
 	// "true" or "false" for an inline comment on a host that has threads. Otherwise "-".
 	Thread   string
 	Resolved string
+	// URL is the web address of the text, or "" when the forge gave none.
+	URL string
 }
 
 // FeedbackReader is the optional interface of a driver that reads the feedback on pull requests.
@@ -135,23 +137,11 @@ func FeedbackOf(ctx context.Context, get Getter, repo string, n int, github bool
 	}
 	var out []FeedbackRow
 
-	comments, err := pageAll(ctx, get, fmt.Sprintf("repos/%s/issues/%d/comments", repo, n), limitKey)
+	comments, err := CommentsOf(ctx, get, repo, n, limitKey)
 	if err != nil {
 		return nil, err
 	}
-	for _, raw := range comments {
-		var c struct {
-			ID      int64        `json:"id"`
-			User    feedbackUser `json:"user"`
-			Created string       `json:"created_at"`
-			Body    string       `json:"body"`
-		}
-		if err := json.Unmarshal(raw, &c); err != nil {
-			return nil, fmt.Errorf("the server did not return comments for %d", n)
-		}
-		out = append(out, FeedbackRow{PR: n, Kind: "comment", ID: c.ID, User: orDash(c.User.Login),
-			Created: orDash(c.Created), State: "-", Location: "-", Body: c.Body, Thread: "-", Resolved: "-"})
-	}
+	out = append(out, comments...)
 
 	reviews, err := pageAll(ctx, get, fmt.Sprintf("repos/%s/pulls/%d/reviews", repo, n), limitKey)
 	if err != nil {
@@ -167,6 +157,7 @@ func FeedbackOf(ctx context.Context, get Getter, repo string, n int, github bool
 			Submitted     string       `json:"submitted_at"`
 			Created       string       `json:"created_at"`
 			CommentsCount int          `json:"comments_count"`
+			URL           string       `json:"html_url"`
 		}
 		if err := json.Unmarshal(raw, &r); err != nil {
 			return nil, fmt.Errorf("the server did not return reviews for %d", n)
@@ -192,7 +183,7 @@ func FeedbackOf(ctx context.Context, get Getter, repo string, n int, github bool
 			created = r.Created
 		}
 		out = append(out, FeedbackRow{PR: n, Kind: "review", ID: r.ID, User: orDash(r.User.Login),
-			Created: orDash(created), State: s, Location: "-", Body: r.Body, Thread: "-", Resolved: "-"})
+			Created: orDash(created), State: s, Location: "-", Body: r.Body, Thread: "-", Resolved: "-", URL: r.URL})
 	}
 
 	type inline struct {
@@ -204,6 +195,7 @@ func FeedbackOf(ctx context.Context, get Getter, repo string, n int, github bool
 		OriginalLine *int         `json:"original_line"`
 		Position     *int         `json:"position"`
 		Body         string       `json:"body"`
+		URL          string       `json:"html_url"`
 	}
 	addInline := func(rows []json.RawMessage, first func(inline) *int) error {
 		for _, raw := range rows {
@@ -217,7 +209,7 @@ func FeedbackOf(ctx context.Context, get Getter, repo string, n int, github bool
 			}
 			out = append(out, FeedbackRow{PR: n, Kind: "inline", ID: c.ID, User: orDash(c.User.Login),
 				Created: orDash(c.Created), State: "-",
-				Location: orDash(c.Path) + ":" + strconv.Itoa(line), Body: c.Body, Thread: "-", Resolved: "-"})
+				Location: orDash(c.Path) + ":" + strconv.Itoa(line), Body: c.Body, Thread: "-", Resolved: "-", URL: c.URL})
 		}
 		return nil
 	}
