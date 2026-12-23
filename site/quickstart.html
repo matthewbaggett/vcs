@@ -13,10 +13,13 @@
 <h1 id="quickstart">Quickstart</h1>
 <p>This page takes you from a new install to a merged change.</p>
 <h2 id="1-make-a-token">1. Make a token</h2>
-<p>Make a token on your forge. Then export it. For Forgejo and Gitea, use <code>VCS_TOKEN</code>. For GitHub, use
-<code>GITHUB_TOKEN</code>.</p>
-<pre><code class="language-bash">export VCS_TOKEN=&lt;your token&gt;
+<p>Run the setup step in your checkout. It finds a token that is on your machine, and copies it into
+your keyring. With none, or with <code>--new</code>, it opens the token page of your forge. It keeps the token
+that you paste for this repository only, unless you give <code>--host-wide</code>.</p>
+<pre><code class="language-bash">vcs auth setup
 </code></pre>
+<p>You can also export a token. For Forgejo and Gitea, use <code>VCS_TOKEN</code>. For GitHub, use
+<code>GITHUB_TOKEN</code>.</p>
 <p>See <a href="configuration.html">Configuration</a> for each variable.</p>
 <h2 id="2-work-in-a-checkout">2. Work in a checkout</h2>
 <p><code>vcs</code> reads the <code>origin</code> remote of the current directory. It finds the host and the repository from
@@ -69,6 +72,12 @@ vcs ci log &lt;job-id&gt; --tail 50
 <h2>vcs attach</h2>
 <ul>
 <li><a href="commands/attach.html">attach</a></li>
+</ul>
+<h2>vcs auth</h2>
+<ul>
+<li><a href="commands/auth-logout.html">auth logout</a></li>
+<li><a href="commands/auth-setup.html">auth setup</a></li>
+<li><a href="commands/auth-status.html">auth status</a></li>
 </ul>
 <h2>vcs board</h2>
 <ul>

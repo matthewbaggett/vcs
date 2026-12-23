@@ -4,12 +4,16 @@ This page takes you from a new install to a merged change.
 
 ## 1. Make a token
 
-Make a token on your forge. Then export it. For Forgejo and Gitea, use `VCS_TOKEN`. For GitHub, use
-`GITHUB_TOKEN`.
+Run the setup step in your checkout. It finds a token that is on your machine, and copies it into
+your keyring. With none, or with `--new`, it opens the token page of your forge. It keeps the token
+that you paste for this repository only, unless you give `--host-wide`.
 
 ```bash
-export VCS_TOKEN=<your token>
+vcs auth setup
 ```
+
+You can also export a token. For Forgejo and Gitea, use `VCS_TOKEN`. For GitHub, use
+`GITHUB_TOKEN`.
 
 See [Configuration](configuration.md) for each variable.
 
