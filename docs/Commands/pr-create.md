@@ -1,6 +1,6 @@
 # The `vcs pr create` command
 
-Open a pull request. The command checks the branch name and the AI credit line, and the prose lint runs on the title and body. When the current branch is the head and holds a commit that origin lacks, a declared pre-push stage of hk.pkl runs first.
+Open a pull request. The command checks the branch name and the AI credit line, and the prose lint runs on the title and body. When the current branch is the head and holds a commit that origin lacks, a declared pre-push stage of hk.pkl runs first. After it opens, a line on standard error names the vcs pr watch command for it.
 
 The command tree generates this page, so change the tree and not the page.
 
@@ -50,6 +50,6 @@ A person never sees these. An agent sees one as a `vcs: next:` line on stderr.
 |---|---|
 | fail | check the token, and that you pushed the branch |
 | lint | fix each finding that vcs printed, then run the command again |
-| ok | run vcs pr watch <n> until CI ends |
+| ok | none |
 | unavailable | stop and ask the user. This host has no driver yet |
 | usage | give a title, --head, and one of --body or --body-file |
