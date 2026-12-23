@@ -1,6 +1,6 @@
 # Git hooks
 
-The repo runs its quality checks as git hooks. A bad commit fails on your machine. It doesn't
+The repo runs its quality checks as git hooks. A bad commit fails on your machine. It does not
 wait for CI. [hk](https://hk.jdx.dev) runs the hooks. [mise](https://mise.jdx.dev)
 installs hk and the tools.
 
@@ -20,7 +20,8 @@ because the prose lint is a PHP script.
 |---|---|---|
 | `pre-commit` | `gofmt` | `gofmt -l` prints nothing for the staged Go files |
 | `pre-commit` | `govet` | `go vet ./...` |
-| `pre-commit` | `golangci-lint` | `golangci-lint run ./...` |
+| `pre-commit` | `golangci-lint` | `golangci-lint run ./...`, when a Go file, a module file, or `.golangci.yml` changes |
+| `pre-commit` | `wiring` | `.claude/check-wiring.sh --ci`, the same check as CI |
 | `pre-commit` | `gobuild` | `go build ./...` |
 | `pre-commit` | `shellcheck` | The staged shell scripts |
 | `pre-commit` | `actionlint` | The staged workflow files |
@@ -34,12 +35,12 @@ than a minute. The test suite takes about 15 seconds.
 ## Notes
 
 - The prose lint reads the index. The lint reads a new staged file in full. A file that
-  you didn't stage isn't in the commit, so the lint skips it. Stage the file before you
+  you did not stage is not in the commit, so the lint skips it. Stage the file before you
   commit.
 - The pages under `site/` are HTML that the build makes from `docs/Site`. The prose lint reads
   Markdown only, so the hook checks the sources.
 - `core.hooksPath` must be unset. A value there stops hk's hooks, so they never run, and `mise run hooks`
   stops and says so.
-- Don't use `--no-verify`. Fix the finding.
+- Do not use `--no-verify`. Fix the finding.
 - `vcs doctor` checks this wiring. It needs a `pre-commit` hook with a lint step, a `pre-push` hook
-  with a test step, and both hooks installed in the checkout. A step in a comment doesn't count.
+  with a test step, and both hooks installed in the checkout. A step in a comment does not count.
