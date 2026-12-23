@@ -1,12 +1,13 @@
 # Dependencies
 
-`vcs` builds on four projects. Three are Go modules in `go.mod`. One is a standard that the rules
+`vcs` builds on five projects. Four are Go modules in `go.mod`. One is a standard that the rules
 enforce. Each section says what the project does in `vcs`, and where `vcs` uses it.
 
 | Project | Kind | Used for | Where in `vcs` |
 |---|---|---|---|
 | [lexi](https://github.com/matthewbaggett/lexi) | Go module | Inclusive-language check | `pkg/lint`, on every send |
 | [Vale](https://github.com/matthewbaggett/vale) fork | Go module | Style check | `pkg/lint`, when `.vale.ini` exists |
+| [go-keyring](https://github.com/zalando/go-keyring) | Go module | System keyring | `pkg/auth`, in `vcs auth` |
 | [goldmark](https://github.com/yuin/goldmark) | Go module | Markdown to HTML | `pkg/site`, in `vcs site gen` |
 | [ASD-STE100](https://www.asd-ste100.org/) | Standard | The writing rules | The Vale styles of the project |
 
@@ -21,7 +22,7 @@ linter. `vcs` calls lexi in process, in place of Node alex. The binary needs no 
   one lexi checker. It scans each text as Markdown.
 - **Parity.** lexi matches alex 11.0.1. It uses `retext-equality` 6.6.0 and `retext-profanities`
   7.2.2. A corpus of more than 30,000 recorded cases checks the match.
-- **Gaps.** lexi reads `.alexrc` as JSON or YAML only. It doesn't run `.alexrc.js`.
+- **Gaps.** lexi reads `.alexrc` as JSON or YAML only. It does not run `.alexrc.js`.
 
 Source: [github.com/matthewbaggett/lexi](https://github.com/matthewbaggett/lexi). Upstream:
 [github.com/get-alex/alex](https://github.com/get-alex/alex).
@@ -52,7 +53,7 @@ the CommonMark rules.
 
 - **How `vcs` uses it.** `vcs site gen` turns the Markdown pages of `docs/Site` into the HTML pages
   you read now. It turns on the table extension and automatic heading IDs.
-- **What it doesn't do.** goldmark has no part in the language check. It builds this site only.
+- **What it does not do.** goldmark has no part in the language check. It builds this site only.
 
 Source: [github.com/yuin/goldmark](https://github.com/yuin/goldmark).
 

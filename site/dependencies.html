@@ -11,7 +11,7 @@
 <div class="layout">
 <main>
 <h1 id="dependencies">Dependencies</h1>
-<p><code>vcs</code> builds on four projects. Three are Go modules in <code>go.mod</code>. One is a standard that the rules
+<p><code>vcs</code> builds on five projects. Four are Go modules in <code>go.mod</code>. One is a standard that the rules
 enforce. Each section says what the project does in <code>vcs</code>, and where <code>vcs</code> uses it.</p>
 <table>
 <thead>
@@ -34,6 +34,12 @@ enforce. Each section says what the project does in <code>vcs</code>, and where 
 <td>Go module</td>
 <td>Style check</td>
 <td><code>pkg/lint</code>, when <code>.vale.ini</code> exists</td>
+</tr>
+<tr>
+<td><a href="https://github.com/zalando/go-keyring">go-keyring</a></td>
+<td>Go module</td>
+<td>System keyring</td>
+<td><code>pkg/auth</code>, in <code>vcs auth</code></td>
 </tr>
 <tr>
 <td><a href="https://github.com/yuin/goldmark">goldmark</a></td>
@@ -59,7 +65,7 @@ linter. <code>vcs</code> calls lexi in process, in place of Node alex. The binar
 one lexi checker. It scans each text as Markdown.</li>
 <li><strong>Parity.</strong> lexi matches alex 11.0.1. It uses <code>retext-equality</code> 6.6.0 and <code>retext-profanities</code>
 7.2.2. A corpus of more than 30,000 recorded cases checks the match.</li>
-<li><strong>Gaps.</strong> lexi reads <code>.alexrc</code> as JSON or YAML only. It doesn't run <code>.alexrc.js</code>.</li>
+<li><strong>Gaps.</strong> lexi reads <code>.alexrc</code> as JSON or YAML only. It does not run <code>.alexrc.js</code>.</li>
 </ul>
 <p>Source: <a href="https://github.com/matthewbaggett/lexi">github.com/matthewbaggett/lexi</a>. Upstream:
 <a href="https://github.com/get-alex/alex">github.com/get-alex/alex</a>.</p>
@@ -86,7 +92,7 @@ the CommonMark rules.</p>
 <ul>
 <li><strong>How <code>vcs</code> uses it.</strong> <code>vcs site gen</code> turns the Markdown pages of <code>docs/Site</code> into the HTML pages
 you read now. It turns on the table extension and automatic heading IDs.</li>
-<li><strong>What it doesn't do.</strong> goldmark has no part in the language check. It builds this site only.</li>
+<li><strong>What it does not do.</strong> goldmark has no part in the language check. It builds this site only.</li>
 </ul>
 <p>Source: <a href="https://github.com/yuin/goldmark">github.com/yuin/goldmark</a>.</p>
 <h2 id="the-writing-standard">The writing standard</h2>
@@ -133,6 +139,12 @@ official edition wins when the two disagree.</li>
 <h2>vcs attach</h2>
 <ul>
 <li><a href="commands/attach.html">attach</a></li>
+</ul>
+<h2>vcs auth</h2>
+<ul>
+<li><a href="commands/auth-logout.html">auth logout</a></li>
+<li><a href="commands/auth-setup.html">auth setup</a></li>
+<li><a href="commands/auth-status.html">auth status</a></li>
 </ul>
 <h2>vcs board</h2>
 <ul>
