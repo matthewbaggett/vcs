@@ -273,29 +273,58 @@ func paint(colour bool, code, s string) string {
 	return "\x1b[" + code + "m" + s + "\x1b[0m"
 }
 
+// runRead is all that a drawing of one run needs.
+type runRead struct {
+	detail forge.RunDetail
+	nodes  []graphJob
+	linked bool // the workflow file gave the needs
+	times  map[int64]forge.JobTime
+	failed error // why the run or its times were not read
+}
+
+// readRun reads the names, the needs, and the times of the jobs of one run. It is the one reader
+// of ci jobs and ci graph.
+func readRun(ctx context.Context, c forge.Client, runID int64, jobs []forge.Job, now time.Time) runRead {
+	r := runRead{}
+	r.nodes, r.linked = linkJobs(jobs, nil)
+	d, ok := c.(forge.RunDescriber)
+	if !ok {
+		return r
+	}
+	info, err := d.RunDetail(ctx, runID)
+	if err != nil {
+		r.failed = err
+	} else {
+		r.detail = info
+		if wf, ok := c.(forge.WorkflowRunner); ok && info.Workflow != "" {
+			if text, err := wf.WorkflowFile(ctx, path.Base(info.Workflow), info.SHA); err == nil {
+				r.nodes, r.linked = linkJobs(jobs, text)
+			}
+		}
+	}
+	times, err := d.JobTimes(ctx, runID)
+	if err != nil {
+		r.failed = err
+		return r
+	}
+	r.times = times
+	for i := range r.nodes {
+		if t, ok := times[r.nodes[i].ID]; ok {
+			r.nodes[i].Took = t.Took(now)
+		}
+	}
+	return r
+}
+
 // printGraph reads one run and draws it. With no workflow file the graph has no lines, and
 // standard error says so. With no task list it has no times.
 func printGraph(ctx context.Context, c forge.Client, env Env, runID int64, jobs []forge.Job) {
-	nodes, linked := linkJobs(jobs, nil)
-	if d, ok := c.(forge.RunDescriber); ok {
-		if info, err := d.RunDetail(ctx, runID); err == nil {
-			if wf, ok := c.(forge.WorkflowRunner); ok && info.Workflow != "" {
-				if text, err := wf.WorkflowFile(ctx, path.Base(info.Workflow), info.SHA); err == nil {
-					nodes, linked = linkJobs(jobs, text)
-				}
-			}
-		}
-		if times, err := d.JobTimes(ctx, runID); err == nil {
-			for i := range nodes {
-				nodes[i].Took = times[nodes[i].ID]
-			}
-		}
-	}
-	if !linked {
+	r := readRun(ctx, c, runID, jobs, time.Now())
+	if !r.linked {
 		fprintf(env.Stderr, "vcs: cannot read the workflow file of run %d, so the graph has no lines\n", runID)
 	}
 	colour := env.IsTerminal && env.Getenv("NO_COLOR") == "" && env.Getenv("TERM") != "dumb"
-	for _, l := range drawGraph(nodes, colour, termWidth(env)) {
+	for _, l := range drawGraph(r.nodes, colour, termWidth(env)) {
 		fprintln(env.Stdout, l)
 	}
 }

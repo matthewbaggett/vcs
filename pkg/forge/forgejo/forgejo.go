@@ -399,6 +399,8 @@ type runJSON struct {
 	SHA     string `json:"commit_sha"`
 	Title   string `json:"title"`
 	HTMLURL string `json:"html_url"`
+	// Workflow is the file name, such as ci.yml.
+	Workflow string `json:"workflow_id"`
 }
 
 // CIRuns lists runs, newest first. The server ignores some filters, so this side applies them.
@@ -440,7 +442,7 @@ func (c *Client) CIRuns(ctx context.Context, f forge.RunFilter) ([]forge.Run, er
 			if f.Status != "" && r.Status != f.Status {
 				continue
 			}
-			kept = append(kept, forge.Run{ID: r.ID, Index: r.Index, Status: r.Status, Ref: r.Ref, SHA: r.SHA, Title: r.Title, URL: r.HTMLURL})
+			kept = append(kept, forge.Run{ID: r.ID, Index: r.Index, Status: r.Status, Ref: r.Ref, SHA: r.SHA, Title: r.Title, URL: r.HTMLURL, Workflow: r.Workflow})
 		}
 		if fresh == 0 || (limit > 0 && len(kept) >= limit) || len(kept) >= forge.MaxRuns {
 			break
