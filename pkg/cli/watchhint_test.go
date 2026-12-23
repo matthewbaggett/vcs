@@ -36,10 +36,10 @@ func TestPushWatchReminder(t *testing.T) {
 		want []string
 	}{
 		{"a branch with a pull request", open, []string{"push"}, []string{"watch: vcs pr watch 12"}},
-		{"a branch with none", pulls{}, []string{"push"}, []string{"watch: vcs ci runs --branch feature/x --limit 5"}},
-		{"the list fails", pulls{err: errors.New("no")}, []string{"push"}, []string{"watch: vcs ci runs --branch feature/x"}},
-		{"a driver with no list", fake{}, []string{"push"}, []string{"watch: vcs ci runs --branch feature/x"}},
-		{"named refspecs", open, []string{"push", "origin", "HEAD:refs/heads/fix/y", "v1.2.3"}, []string{"vcs pr watch 3", "--branch v1.2.3 "}},
+		{"a branch with none", pulls{}, []string{"push"}, []string{"watch: vcs ci watch feature/x"}},
+		{"the list fails", pulls{err: errors.New("no")}, []string{"push"}, []string{"watch: vcs ci watch feature/x"}},
+		{"a driver with no list", fake{}, []string{"push"}, []string{"watch: vcs ci watch feature/x"}},
+		{"named refspecs", open, []string{"push", "origin", "HEAD:refs/heads/fix/y", "v1.2.3"}, []string{"vcs pr watch 3", "vcs ci watch v1.2.3\n"}},
 		{"a delete", open, []string{"push", "origin", "--delete", "fix/y"}, nil},
 		{"a delete by refspec", open, []string{"push", "origin", ":fix/y"}, nil},
 		{"a dry run", open, []string{"push", "--dry-run"}, nil},
