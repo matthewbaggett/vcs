@@ -36,7 +36,7 @@ const adviceSetup = "run vcs auth setup"
 
 func init() {
 	NounPurpose["auth"] = "Find or collect the token of each forge."
-	Examples["auth setup"] = "$ vcs auth setup\nUse the token from tea config for git.example.com? [Y/n] y\nCopied to the system keyring.\ngit.example.com\ttea\tready as maria"
+	Examples["auth setup"] = "$ vcs auth setup\nUse the token from tea config for git.example.com? [Y/n] y\ngit.example.com\ttea\tready as maria\n\nDone. vcs has a token for git.example.com.\n  Used for:    every repository of git.example.com\n  Account:     maria\n  Kept in:     the system keyring\n  To undo:     vcs auth logout --host git.example.com"
 	Examples["auth status"] = "$ vcs auth status\ngit.example.com\tforgejo\ttea\tready as maria\nwrite access is not tested. The verbs need write:repository, write:issue, and write:package"
 	Examples["auth logout"] = "$ vcs auth logout --host git.example.com\nok"
 	hints := func(ok, fail, usage string) map[string]string {
@@ -46,7 +46,7 @@ func init() {
 		Verb{
 			Noun: "auth", Name: "setup",
 			Usage:   "vcs auth setup [--yes] [--new] [--host-wide] [--host <host>] [--repo <owner/name>]",
-			Summary: "Find a token for each forge of the repository, test it with read calls, and copy it into the system keyring. It looks in the environment, the vcs store, tea, fj, gh, and the git credential helpers. With no token that works, it opens the page for the smallest token, reads a pasted token from a hidden prompt, and keeps it for this repository only. It says when a token reaches more than the repository. It never prints a token.",
+			Summary: "Find a token for each forge of the repository, test it with read calls, and copy it into the system keyring. It looks in the environment, the vcs store, tea, fj, gh, and the git credential helpers. With no token that works, it goes through three steps: open the page for the smallest token, set what the token can do, and paste it at a hidden prompt. It keeps that token for this repository only. When a token reaches more than the repository, it says how to narrow it. It never prints a token.",
 			Output:  "One row for each forge: the host, the source, and the result. The other lines go to standard error.",
 			Flags: []Flag{
 				{"--yes", "Take the first token that works, and ask nothing about it."},
@@ -267,7 +267,11 @@ func authSetup(ctx context.Context, f authForge, o opts, env Env) bool {
 		auth.Report
 	}
 	var full, partial []candidate
-	for _, fd := range found {
+	probe := found
+	if o.flags["new"] == "true" {
+		probe = nil
+	}
+	for _, fd := range probe {
 		r, err := authProbe(ctx, f, fd.Token, env)
 		if err != nil {
 			fprintf(env.Stderr, "vcs: %s: %v\n", f.host, err)
@@ -287,9 +291,6 @@ func authSetup(ctx context.Context, f authForge, o opts, env Env) bool {
 	}
 	// A token with every scope comes before one that lacks some.
 	take := append(full, partial...)
-	if o.flags["new"] == "true" {
-		take, full, partial = nil, nil, nil
-	}
 	for _, c := range take {
 		if !yes {
 			if !env.IsTerminal {
@@ -316,6 +317,13 @@ func authSetup(ctx context.Context, f authForge, o opts, env Env) bool {
 // authTake copies a found token into the store, unless it is there, and offers the web session.
 func authTake(ctx context.Context, f authForge, fd auth.Found, r auth.Report, found []auth.Found, env Env) bool {
 	sys := env.Auth.System
+	kept, usedFor := "the place where vcs stored it before", "every repository of "+f.host
+	switch fd.Source {
+	case auth.SourceRepo:
+		usedFor = f.repo + " only"
+	case auth.SourceOwner:
+		usedFor = "every repository of " + auth.Owner(f.repo)
+	}
 	if fd.Source != auth.SourceRepo && fd.Source != auth.SourceOwner {
 		if fd.Source != auth.SourceStore {
 			where, err := sys.Save(ctx, f.host, fd.Token)
@@ -323,7 +331,7 @@ func authTake(ctx context.Context, f authForge, fd auth.Found, r auth.Report, fo
 				fprintf(env.Stderr, "vcs: %v\n", err)
 				return false
 			}
-			fprintf(env.Stderr, "Copied to %s.\n", where)
+			kept = keptIn(where)
 		}
 		if err := sys.Remember(f.host, fd.Source); err != nil {
 			fprintf(env.Stderr, "vcs: %v\n", err)
@@ -331,14 +339,12 @@ func authTake(ctx context.Context, f authForge, fd auth.Found, r auth.Report, fo
 		}
 	}
 	warnEnv(fd.Source, found, env)
-	row(env, f.host, fd.Source, describe(r))
-	if r.Wider != "" && f.repo != "" {
-		fprintf(env.Stderr, "vcs: this token reaches more than %s. For a token of this repository only, run vcs auth setup --new\n", f.repo)
-	}
-	if u := auth.Untested(f.kind, fd.Source == auth.SourceRepo); u != "" {
-		fprintln(env.Stderr, u)
-	}
 	offerSession(ctx, f, env)
+	row(env, f.host, fd.Source, describe(r))
+	setupSummary{usedFor, kept, auth.Untested(f.kind, fd.Source == auth.SourceRepo), r}.print(env, f)
+	if r.Wider != "" && f.repo != "" {
+		fprintf(env.Stderr, "For a token of %s only, run vcs auth setup --new\n", f.repo)
+	}
 	return true
 }
 
@@ -358,19 +364,13 @@ func authPaste(ctx context.Context, f authForge, o opts, found []auth.Found, env
 	if perRepo {
 		repo, key = f.repo, auth.RepoKey(f.host, f.repo)
 	}
-	page := auth.TokenPage(f.kind, f.host, repo)
-	fprintf(env.Stderr, "Make a token at %s\n", page)
-	if perRepo {
-		fprintln(env.Stderr, auth.PickRepo(f.kind, f.repo))
-	}
-	fprintf(env.Stderr, "Give it these scopes: %s\n", strings.Join(auth.Scopes(f.kind, perRepo), ", "))
-	if env.Auth.Open != nil {
-		if err := env.Auth.Open(page); err != nil {
-			fprintln(env.Stderr, "No browser opened. Open the address by hand.")
-		}
-	}
+	fprintf(env.Stderr, "\nLet's make a token for %s. There are three steps.\n", key)
+	stepOpen(env, auth.TokenPage(f.kind, f.host, repo))
+	stepChoose(env, f.kind, repo)
+	stepPaste(env)
+paste:
 	for try := 0; try < 3; try++ {
-		fprintf(env.Stderr, "Paste the token for %s (Enter skips): ", key)
+		fprintf(env.Stderr, "Paste the token for %s. It stays hidden. (Enter skips): ", key)
 		p, err := env.ReadPassword()
 		fprintln(env.Stderr)
 		tok := auth.Secret(strings.TrimSpace(p))
@@ -386,14 +386,28 @@ func authPaste(ctx context.Context, f authForge, o opts, found []auth.Found, env
 			r = r.ForRepo(f.kind)
 		}
 		if !r.Good() {
-			fprintf(env.Stderr, "vcs: %s\n", describe(r))
+			fprintf(env.Stderr, "That token did not work: %s. Copy it again, and paste it here.\n", describe(r))
 			continue
 		}
-		if perRepo && r.OwnerWide {
-			owner := auth.Owner(f.repo)
-			fprintf(env.Stderr, "vcs: warning: this token reaches more than %s: %s\n", f.repo, r.Wider)
-			if confirm(env, "Use this token for every repository of "+owner+"?", false) {
+		for perRepo && r.Wider != "" {
+			choice := askWider(env, f, r)
+			if choice == wideKeep {
+				break
+			}
+			if choice == wideOwner {
 				return authOwner(ctx, f, tok, r, found, env)
+			}
+			if f.kind != forge.KindGitHub {
+				fprintf(env.Stderr, "Delete that token on %s, and make one that is limited to %s.\n", f.host, f.repo)
+				try = -1
+				continue paste
+			}
+			if !stepNarrow(env, f.repo) {
+				break
+			}
+			if r, err = authProbe(ctx, f, tok, env); err != nil || !r.Good() {
+				fprintf(env.Stderr, "vcs: %s: the new test did not pass. Run vcs auth setup --new\n", f.host)
+				break paste
 			}
 		}
 		where, err := sys.Save(ctx, key, tok)
@@ -408,19 +422,18 @@ func authPaste(ctx context.Context, f authForge, o opts, found []auth.Found, env
 				break
 			}
 		}
-		fprintf(env.Stderr, "Stored in %s.\n", where)
+		source, usedFor := auth.SourceStore, "every repository of "+f.host
 		if perRepo {
-			fprintf(env.Stderr, "%s points this checkout at it. Git ignores the file.\n", auth.RepoFileName)
-			if r.Wider != "" && !r.OwnerWide {
-				fprintf(env.Stderr, "vcs: warning: this token reaches more than %s: %s\n", f.repo, r.Wider)
-			}
-			warnEnv(auth.SourceRepo, found, env)
-			row(env, f.host, auth.SourceRepo, describe(r))
-			fprintln(env.Stderr, auth.Untested(f.kind, true))
-			offerSession(ctx, f, env)
-			return true
+			source, usedFor = auth.SourceRepo, f.repo+" only ("+auth.RepoFileName+" records this, and git ignores it)"
+		} else if err := sys.Remember(f.host, source); err != nil {
+			fprintf(env.Stderr, "vcs: %v\n", err)
+			break
 		}
-		return authTake(ctx, f, auth.Found{Source: auth.SourceStore, Token: tok}, r, found, env)
+		warnEnv(source, found, env)
+		offerSession(ctx, f, env)
+		row(env, f.host, source, describe(r))
+		setupSummary{usedFor, keptIn(where), auth.Untested(f.kind, perRepo), r}.print(env, f)
+		return true
 	}
 	row(env, f.host, "none", "no token")
 	return false
@@ -445,10 +458,10 @@ func authOwner(ctx context.Context, f authForge, tok auth.Secret, r auth.Report,
 		fprintf(env.Stderr, "vcs: %v\n", err)
 		return false
 	}
-	fprintf(env.Stderr, "Stored in %s, for every repository of %s.\n", where, auth.Owner(f.repo))
 	warnEnv(auth.SourceOwner, found, env)
-	row(env, f.host, auth.SourceOwner, describe(r))
 	offerSession(ctx, f, env)
+	row(env, f.host, auth.SourceOwner, describe(r))
+	setupSummary{"every repository of " + auth.Owner(f.repo), keptIn(where), auth.Untested(f.kind, false), r}.print(env, f)
 	return true
 }
 
@@ -476,23 +489,11 @@ func confirm(env Env, question string, def bool) bool {
 		mark = "[Y/n]"
 	}
 	fprintf(env.Stderr, "%s %s ", question, mark)
-	// Read one byte at a time, so that a later prompt still gets its own line.
-	var line []byte
-	b := make([]byte, 1)
-	for {
-		n, err := env.Stdin.Read(b)
-		if n == 1 && b[0] == '\n' {
-			break
-		}
-		line = append(line, b[:n]...)
-		if err != nil {
-			if len(line) == 0 {
-				return false
-			}
-			break
-		}
+	answer, ok := readLine(env)
+	if !ok {
+		return false
 	}
-	switch strings.ToLower(strings.TrimSpace(string(line))) {
+	switch answer {
 	case "":
 		return def
 	case "y", "yes":
