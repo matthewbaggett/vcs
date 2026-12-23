@@ -166,7 +166,7 @@ func TestGoodProjectPasses(t *testing.T) {
 	if r.Failed() || r.Count(Warn) != 0 {
 		t.Fatalf("the good fixture does not pass:\n%s", r.Text())
 	}
-	if !strings.HasPrefix(r.Text(), "VCS DOCTOR: 14 ok, 0 to fix.\n") {
+	if !strings.HasPrefix(r.Text(), "VCS DOCTOR: 15 ok, 0 to fix.\n") {
 		t.Errorf("header: %q", strings.SplitN(r.Text(), "\n", 2)[0])
 	}
 }
@@ -190,10 +190,10 @@ func TestSettingsCases(t *testing.T) {
 			[]want{{"deny-git-writes", Fix, "Bash(git branch -D*)"}}},
 		{"git checkout -b is not denied", fixture{files: map[string]string{".claude/settings.json": dropRules(t, "Bash(git checkout -b *)")}},
 			[]want{{"deny-git-writes", Fix, "Bash(git checkout -b *)"}}},
-		{"a broad rule covers the writes but blocks the reads", fixture{files: map[string]string{".claude/settings.json": `{"permissions":{"deny":["Bash(gh:*)","Bash(fj:*)","Bash(tea:*)","Bash(git *)"]},"hooks":` + hooksJSON + `}`}},
+		{"a broad rule covers the writes but blocks the reads", fixture{files: map[string]string{".claude/settings.json": `{"permissions":{"deny":["Bash(gh:*)","Bash(fj:*)","Bash(tea:*)","Bash(git *)"],"ask":["Bash(vcs *)","Bash(mise exec -- vcs *)"]},"hooks":` + hooksJSON + `}`}},
 			[]want{{"deny-gh", OK, ""}, {"deny-git-writes", OK, ""}, {"git-reads-open", Fix, "git status"}}},
 		{"the deny list sits in the local file", fixture{files: map[string]string{
-			".claude/settings.json":       `{"hooks":` + hooksJSON + `}`,
+			".claude/settings.json":       `{"permissions":{"ask":["Bash(vcs *)","Bash(mise exec -- vcs *)"]},"hooks":` + hooksJSON + `}`,
 			".claude/settings.local.json": read(t, "claude-settings.json"),
 		}}, nil},
 		{"the guard hook is not registered", fixture{files: map[string]string{".claude/settings.json": dropHooks(t)}},
@@ -238,7 +238,7 @@ func TestSettingsCases(t *testing.T) {
 		{"a settings file is not valid JSON", fixture{files: map[string]string{".claude/settings.local.json": `{"env":`}},
 			[]want{{"settings-files", Fix, ".claude/settings.local.json is not valid JSON"}}},
 		{"the project has no settings file", fixture{files: map[string]string{".claude/settings.json": ""}},
-			[]want{{"settings-files", Fix, "no Claude Code settings file"}, {"deny-gh", Fix, ""}, {"deny-fj", Fix, ""}, {"deny-tea", Fix, ""}, {"deny-git-writes", Fix, ""}, {"guard-hook-registered", Fix, ""}, {"guard-hook-file", Fix, ""}}},
+			[]want{{"settings-files", Fix, "no Claude Code settings file"}, {"deny-gh", Fix, ""}, {"deny-fj", Fix, ""}, {"deny-tea", Fix, ""}, {"deny-git-writes", Fix, ""}, {"guard-hook-registered", Fix, ""}, {"guard-hook-file", Fix, ""}, {"merge-permission", Warn, "no permission rule covers"}}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -554,7 +554,7 @@ func TestReportOutput(t *testing.T) {
 	r := Run(f.options(t))
 	text := r.Text()
 	for _, sub := range []string{
-		"VCS DOCTOR: 12 ok, 1 to fix, 1 warning.\n",
+		"VCS DOCTOR: 13 ok, 1 to fix, 1 warning.\n",
 		"  [FIX] deny-fj: add to permissions.deny in .claude/settings.json: Bash(fj), Bash(fj *).",
 		"  [ok]  deny-gh: gh is blocked\n",
 		"  [warn] mise-pin: ",
