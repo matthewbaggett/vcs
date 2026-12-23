@@ -2,7 +2,7 @@
 
 Replace the text of one comment. Find the id with vcs comment list, or with vcs pr feedback list for an inline comment. On GitHub, an id that no thread comment has falls back to the inline comments. On Forgejo, the same route reaches an inline comment. The prose lint runs first.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 
@@ -35,7 +35,7 @@ ok
 ## Exit codes
 
 - 0 edited
-- 1 the call failed or the comment isn't found
+- 1 the call failed or the comment is not found
 - 64 usage error, or both or neither of the body flags
 - 65 the text fails the prose lint, and the command sends nothing
 - 69 no usable driver, or the driver has no comment support

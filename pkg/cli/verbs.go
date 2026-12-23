@@ -62,9 +62,9 @@ var Tree = []Verb{
 		Flags: []Flag{
 			{"--pushed", "Add the commit time of the head commit as the last column. It costs one more request."},
 			{"--header", "Print a row of column names before the row of values."},
-			{"--json", "Print one line of JSON, not a tab-separated row. It can't go with --header."},
+			{"--json", "Print one line of JSON, not a tab-separated row. It cannot go with --header."},
 		},
-		Exits: []string{"0 printed the row", "1 the call failed or the pull request isn't found", "64 usage error, or both --header and --json", "69 no usable driver"},
+		Exits: []string{"0 printed the row", "1 the call failed or the pull request is not found", "64 usage error, or both --header and --json", "69 no usable driver"},
 		Hints: map[string]string{
 			OutOK:          "if ci is failure, run vcs ci runs --sha <head sha> --limit 3, then vcs ci jobs <run-id>",
 			OutFail:        "check the number with vcs pr list, then run the command again",
@@ -86,7 +86,7 @@ var Tree = []Verb{
 			{"--inline-body", "The text of the inline comment."},
 			{"--trace", traceHelp},
 		},
-		Exits: []string{"0 posted", "1 the call failed, or the line isn't in the diff", "64 usage error, both or neither of the body flags, or a partial inline comment", "65 a text fails the prose lint, and the command sends nothing", "69 no usable driver, or the driver has no review support"},
+		Exits: []string{"0 posted", "1 the call failed, or the line is not in the diff", "64 usage error, both or neither of the body flags, or a partial inline comment", "65 a text fails the prose lint, and the command sends nothing", "69 no usable driver, or the driver has no review support"},
 		Hints: map[string]string{
 			OutOK:          "run vcs pr feedback list --pr <n> to find the id of the inline comment",
 			OutFail:        "check the number, the path, and that the line is part of the diff, then run the command again",
@@ -99,12 +99,12 @@ var Tree = []Verb{
 		Noun: "pr", Name: "statuses",
 		Usage:   "vcs pr statuses <sha> [--latest] [--description]",
 		Summary: "Print the status rows of one commit, one line for each row.",
-		Output:  "Rows, tab-separated, no header: context, state, address. The server lists every row it ever got, newest first. A state is success, pending, failure, error, or warning. With --description, a fourth column holds the description of the check. An empty list isn't an error.",
+		Output:  "Rows, tab-separated, no header: context, state, address. The server lists every row it ever got, newest first. A state is success, pending, failure, error, or warning. With --description, a fourth column holds the description of the check. An empty list is not an error.",
 		Flags: []Flag{
 			{"--latest", "Keep the newest row of each context, sorted by context."},
 			{"--description", "Add the description as the last column."},
 		},
-		Exits: []string{"0 printed the rows", "1 the call failed or the commit isn't found", "64 usage error", "69 no usable driver"},
+		Exits: []string{"0 printed the rows", "1 the call failed or the commit is not found", "64 usage error", "69 no usable driver"},
 		Hints: map[string]string{
 			OutOK:          "if a state is failure, run vcs ci runs --sha <sha> --limit 3, then vcs ci jobs <run-id>",
 			OutFail:        "check the commit with git log, then run the command again",
@@ -116,8 +116,8 @@ var Tree = []Verb{
 		Noun: "issue", Name: "timeline",
 		Usage:   "vcs issue timeline <n>",
 		Summary: "Print the events of one issue or pull request, oldest first.",
-		Output:  "Rows, tab-separated, no header: event id, created, type, user, detail. The type is the one that the server gives, such as comment, label, change_title, pull_push, or commit_ref. The detail of a label is +name or -name. The detail of a title change is old -> new. The detail of a push is push or force-push with the commit ids. Other types print their text on one line. An empty timeline isn't an error.",
-		Exits:   []string{"0 printed the rows", "1 the call failed or the issue isn't found", "64 usage error", "69 no usable driver"},
+		Output:  "Rows, tab-separated, no header: event id, created, type, user, detail. The type is the one that the server gives, such as comment, label, change_title, pull_push, or commit_ref. The detail of a label is +name or -name. The detail of a title change is old -> new. The detail of a push is push or force-push with the commit ids. Other types print their text on one line. An empty timeline is not an error.",
+		Exits:   []string{"0 printed the rows", "1 the call failed or the issue is not found", "64 usage error", "69 no usable driver"},
 		Hints: map[string]string{
 			OutOK:          "compare the time of the last event with the time of your claim, then decide if the claim is stale",
 			OutFail:        "check the number with vcs issue list, then run the command again",
@@ -169,9 +169,9 @@ var Tree = []Verb{
 	{
 		Noun: "pr", Name: "ready",
 		Usage:   "vcs pr ready <n>",
-		Summary: "Take a pull request out of draft. A pull request that isn't a draft stays as it is.",
+		Summary: "Take a pull request out of draft. A pull request that is not a draft stays as it is.",
 		Output:  "One line: `ready` and the number.",
-		Exits:   []string{"0 ready", "1 the call failed, the pull request isn't found, or the pull request has the state closed or merged", "64 usage error", "69 no usable driver"},
+		Exits:   []string{"0 ready", "1 the call failed, the pull request is not found, or the pull request has the state closed or merged", "64 usage error", "69 no usable driver"},
 		Hints: map[string]string{
 			OutOK:          "run vcs pr status <n> to check the merge state",
 			OutFail:        "check the number and the token",
@@ -184,7 +184,7 @@ var Tree = []Verb{
 		Usage:   "vcs pr draft <n>",
 		Summary: "Turn a pull request back into a draft. A draft stays a draft.",
 		Output:  "One line: `draft` and the number.",
-		Exits:   []string{"0 draft", "1 the call failed, the pull request isn't found, or the pull request has the state closed or merged", "64 usage error", "69 no usable driver, or the driver has no draft support"},
+		Exits:   []string{"0 draft", "1 the call failed, the pull request is not found, or the pull request has the state closed or merged", "64 usage error", "69 no usable driver, or the driver has no draft support"},
 		Hints: map[string]string{
 			OutOK:          "run vcs pr status <n> to check the draft flag",
 			OutFail:        "check the number and the token",
@@ -197,7 +197,7 @@ var Tree = []Verb{
 		Usage:   "vcs pr close <n>",
 		Summary: "Close a pull request with no merge.",
 		Output:  "One line: `closed` and the number.",
-		Exits:   []string{"0 closed", "1 the call failed or the pull request isn't found", "64 usage error", "69 no usable driver, or the driver has no close support"},
+		Exits:   []string{"0 closed", "1 the call failed or the pull request is not found", "64 usage error", "69 no usable driver, or the driver has no close support"},
 		Hints: map[string]string{
 			OutOK:          "",
 			OutFail:        "check the number and the token",
@@ -230,7 +230,7 @@ var Tree = []Verb{
 			{"--base", "The new base branch."},
 			{"--trace", traceHelp},
 		},
-		Exits: []string{"0 edited", "1 the call failed or the pull request isn't found", "64 usage error", "65 a guard rule or the prose lint refuses the text, and the command sends nothing", "69 no usable driver, or the driver has no pr edit"},
+		Exits: []string{"0 edited", "1 the call failed or the pull request is not found", "64 usage error", "65 a guard rule or the prose lint refuses the text, and the command sends nothing", "69 no usable driver, or the driver has no pr edit"},
 		Hints: map[string]string{
 			OutOK:          "run vcs pr status <n> to check the pull request",
 			OutFail:        "check the number and the token",
@@ -242,7 +242,7 @@ var Tree = []Verb{
 	{
 		Noun: "pr", Name: "merge", Sends: true,
 		Usage:   "vcs pr merge <n> [--method merge|rebase|rebase-merge|squash] [--delete-branch]",
-		Summary: "Merge a pull request. Run it only when the owner has said to merge that pull request. The command doesn't check the checks, so run vcs pr status first.",
+		Summary: "Merge a pull request. Run it only when the owner has said to merge that pull request. The command does not check the checks, so run vcs pr status first.",
 		Output:  "One line: `merged` and the number.",
 		Flags: []Flag{
 			{"--method", "How to merge. The default is merge."},
@@ -253,7 +253,7 @@ var Tree = []Verb{
 			OutOK:          "run vcs pr status <n> to confirm the state says merged",
 			OutFail:        "read the message. Check the merge state with vcs pr status <n>",
 			OutUsage:       "give the pull request number. The method is merge, rebase, rebase-merge or squash",
-			OutLint:        "the command sends no text, so this exit doesn't occur. Check the arguments",
+			OutLint:        "the command sends no text, so this exit does not occur. Check the arguments",
 			OutUnavailable: "stop and ask the user. This host has no pr merge yet",
 		},
 	},
@@ -276,10 +276,10 @@ var Tree = []Verb{
 	{
 		Noun: "pr", Name: "tick", Sends: false,
 		Usage:   "vcs pr tick [--dry-run]",
-		Summary: "Read every open pull request once. Merge each one that isn't a draft, merges clean, targets main, and has green checks. Report each one that needs a person. Run it only when the owner has said to merge ready pull requests.",
+		Summary: "Read every open pull request once. Merge each one that is not a draft, merges clean, targets main, and has green checks. Report each one that needs a person. Run it only when the owner has said to merge ready pull requests.",
 		Output:  "One row for each pull request that needs attention: a word, the number, the head sha. The words: `MERGED`, `MERGED-BUT-NOT-LANDED`, `MERGE-FAILED`, `RED`, `NOT-MERGEABLE` (with ci=<state>), `DRAFT-GREEN`, `DRAFT-RED`, and `WOULD-MERGE`. With nothing to report, it prints `QUIET`.",
 		Flags: []Flag{
-			{"--dry-run", "Merge nothing. Print `WOULD-MERGE` for each pull request that's ready."},
+			{"--dry-run", "Merge nothing. Print `WOULD-MERGE` for each pull request that is ready."},
 		},
 		Exits: []string{"0 the pass ran. The rows hold the result", "1 the call to list the pull requests failed", "64 usage error", "69 no usable driver, or the driver has no pr list or pr merge"},
 		Hints: map[string]string{
@@ -304,7 +304,7 @@ var Tree = []Verb{
 		Hints: map[string]string{
 			OutOK:          "the pull request is good. Hand it off, or mark it ready with vcs pr ready <n>",
 			OutFail:        "read the last lines. If a check failed, run vcs ci runs --sha <head sha> --limit 3 and vcs ci log. If conflicted files show, merge main in. Then run vcs pr watch <n> again",
-			OutClosed:      "the pull request has landed or someone closed it. You can't watch it or mark it ready. Run vcs pr status <n> to see which. If it landed, pull the base branch",
+			OutClosed:      "the pull request has landed or someone closed it. You cannot watch it or mark it ready. Run vcs pr status <n> to see which. If it landed, pull the base branch",
 			OutUsage:       "run vcs pr watch <n> with the number of one pull request",
 			OutUnavailable: "stop and ask the user. This host has no driver yet",
 		},
@@ -350,7 +350,7 @@ var Tree = []Verb{
 		Summary: "Delete one version of a generic package. The verb refuses the newest version unless you pass the flag for it.",
 		Output:  "ok.",
 		Flags:   []Flag{{"--allow-newest", "Delete the newest version on purpose."}},
-		Exits:   []string{"0 deleted", "1 a call failed, the version is missing, or it's the newest", "64 usage error", "69 no usable driver", "77 the server refused the token"},
+		Exits:   []string{"0 deleted", "1 a call failed, the version is missing, or it is the newest", "64 usage error", "69 no usable driver", "77 the server refused the token"},
 		Hints: map[string]string{
 			OutOK:          "",
 			OutFail:        "list the versions with vcs package list <name>",
@@ -385,7 +385,7 @@ var Tree = []Verb{
 			{"--ci", "Fill the ci column. It costs one more request for each pull request."},
 			{"--limit", "Keep the newest <n> rows after the filter. The default keeps all."},
 		},
-		Exits: []string{"0 printed the rows (an empty list isn't an error)", "1 the call failed", "64 usage error", "69 no usable driver, or the driver has no pr list"},
+		Exits: []string{"0 printed the rows (an empty list is not an error)", "1 the call failed", "64 usage error", "69 no usable driver, or the driver has no pr list"},
 		Hints: map[string]string{
 			OutOK:          "take a number from the first column and run vcs pr status <n>",
 			OutFail:        "run the command again. If it fails twice, stop and report the error",
@@ -405,7 +405,7 @@ var Tree = []Verb{
 			{"--query", "Keep the issues whose title or body matches the text. The server filters."},
 			{"--limit", "Keep the newest <n> rows after the filter. The default keeps all."},
 		},
-		Exits: []string{"0 printed the rows (an empty list isn't an error)", "1 the call failed", "64 usage error", "69 no usable driver, or the driver has no issue list"},
+		Exits: []string{"0 printed the rows (an empty list is not an error)", "1 the call failed", "64 usage error", "69 no usable driver, or the driver has no issue list"},
 		Hints: map[string]string{
 			OutOK:          "take a number from the first column and run vcs issue view <n>",
 			OutFail:        "run the command again. If it fails twice, stop and report the error",
@@ -417,7 +417,7 @@ var Tree = []Verb{
 		Noun: "issue", Name: "newer",
 		Usage:   "vcs issue newer <index> [--state open|all] [--kind issue|any]",
 		Summary: "List the issues with an index higher than a mark, newest first.",
-		Output:  "One row for each item, tab-separated, no header: index, kind, user, title. The kind is issue or pr. The user is the login that opened the item. Issues and pull requests share one index space, so a mark moves on a pull request. An empty list isn't an error.",
+		Output:  "One row for each item, tab-separated, no header: index, kind, user, title. The kind is issue or pr. The user is the login that opened the item. Issues and pull requests share one index space, so a mark moves on a pull request. An empty list is not an error.",
 		Flags: []Flag{
 			{"--state", "Keep open items, or all. The default is open."},
 			{"--kind", "Keep issues only, or any item with a pull request too. The default is issue."},
@@ -448,7 +448,7 @@ var Tree = []Verb{
 		Usage:   "vcs issue view <n>",
 		Summary: "Print one issue with its body and its comments.",
 		Output:  "A first row, tab-separated: number, title, state, labels, milestone, global id, web address. The id and the address stay empty when the driver has none. Then a blank line and the body. Then each comment: a blank line, a row of `comment`, the writer, and the date, and the text.",
-		Exits:   []string{"0 printed the issue", "1 the call failed or the issue isn't found", "64 usage error", "69 no usable driver, or the driver has no issue view"},
+		Exits:   []string{"0 printed the issue", "1 the call failed or the issue is not found", "64 usage error", "69 no usable driver, or the driver has no issue view"},
 		Hints: map[string]string{
 			OutOK:          "",
 			OutFail:        "check the number with vcs issue list",
@@ -461,7 +461,7 @@ var Tree = []Verb{
 		Usage:   "vcs ci failed <pr-number|sha>",
 		Summary: "List the red jobs of a pull request head or a commit, with the first error of each log.",
 		Output:  "One row for each red job, tab-separated: run-id, job-id, job-name, first error. The first error is the text of the first `::error::` line. The column is blank when the log has none, and `(log unreadable)` when the read failed. A wrapper job has no log and a blank column.",
-		Exits:   []string{"0 printed the rows (a commit with no red job prints nothing)", "1 the call failed, the target isn't found, or a run belongs to another commit", "64 usage error", "69 no usable driver"},
+		Exits:   []string{"0 printed the rows (a commit with no red job prints nothing)", "1 the call failed, the target is not found, or a run belongs to another commit", "64 usage error", "69 no usable driver"},
 		Hints: map[string]string{
 			OutOK:          "read the first-error column before you call a failure a flake. For the whole log, run vcs ci log <job-id> --tail 80",
 			OutFail:        "check the number or the sha, then run the command again",
@@ -480,7 +480,7 @@ var Tree = []Verb{
 			{"--status", "Keep one status: failure or success."},
 			{"--limit", "Keep the newest <n> rows. The default is 20. 0 reads every run, up to 1000."},
 		},
-		Exits: []string{"0 printed the rows (an empty list isn't an error)", "1 the call failed", "64 usage error", "69 no usable driver"},
+		Exits: []string{"0 printed the rows (an empty list is not an error)", "1 the call failed", "64 usage error", "69 no usable driver"},
 		Hints: map[string]string{
 			OutOK:          "take a run-id from the first column and run vcs ci jobs <run-id>",
 			OutFail:        "run the command again. If it fails twice, stop and report the error",
@@ -491,13 +491,13 @@ var Tree = []Verb{
 	{
 		Noun: "ci", Name: "dispatch",
 		Usage:   "vcs ci dispatch <workflow-file> --ref <branch|tag> [--input key=value]...",
-		Summary: "Start one run of a workflow that has a workflow_dispatch trigger. Each --input sets one workflow input. When the workflow file lists inputs, the command refuses a name that the file doesn't list. The caller decides whether a manual run is safe.",
+		Summary: "Start one run of a workflow that has a workflow_dispatch trigger. Each --input sets one workflow input. When the workflow file lists inputs, the command refuses a name that the file does not list. The caller decides whether a manual run is safe.",
 		Output:  "ok, then one line: the run address when the server gives one, else the vcs ci runs command that finds the run.",
 		Flags: []Flag{
 			{"--ref <branch|tag>", "The branch or tag to run the workflow at. Required."},
 			{"--input key=value", "One workflow input. Repeat the flag for more inputs."},
 		},
-		Exits: []string{"0 the server accepted the dispatch", "1 the call failed, the workflow or the ref is missing, or the server has no dispatch route", "64 usage error, or an input name the workflow doesn't list", "69 no usable driver", "77 the server refused the token"},
+		Exits: []string{"0 the server accepted the dispatch", "1 the call failed, the workflow or the ref is missing, or the server has no dispatch route", "64 usage error, or an input name the workflow does not list", "69 no usable driver", "77 the server refused the token"},
 		Hints: map[string]string{
 			OutOK:          "find the run with vcs ci runs --branch <ref> --limit 1",
 			OutFail:        "check the file name, the ref, and that the workflow has a workflow_dispatch trigger",
@@ -511,7 +511,7 @@ var Tree = []Verb{
 		Usage:   "vcs ci jobs <run-id|run-address>",
 		Summary: "List the jobs of one CI run.",
 		Output:  "One row for each job, tab-separated: job-id, name, status, attempt, note. The note is `no-log` on a wrapper job. When the run made artifacts, one row follows for each artifact: `artifact`, artifact-id, name, uncompressed size in bytes, note. The note is `expired` for an artifact that the server removed. The server ties an artifact to the run, not to a job, so these rows come after all the job rows.",
-		Exits:   []string{"0 printed the rows", "1 the call failed or the run isn't found", "64 usage error", "69 no usable driver"},
+		Exits:   []string{"0 printed the rows", "1 the call failed or the run is not found", "64 usage error", "69 no usable driver"},
 		Hints: map[string]string{
 			OutOK:          "for a failed job, run vcs ci log <job-id> --tail 80. For an artifact row, run vcs ci artifact get <run-id> <name>",
 			OutFail:        "get the run-id again with vcs ci runs",
@@ -523,8 +523,8 @@ var Tree = []Verb{
 		Noun: "ci", Name: "artifacts",
 		Usage:   "vcs ci artifacts <run-id|run-address>",
 		Summary: "List the artifacts of one CI run.",
-		Output:  "One row for each artifact, tab-separated: artifact-id, name, uncompressed size in bytes, note. The note is `expired` for an artifact that the server removed. An empty list isn't an error.",
-		Exits:   []string{"0 printed the rows", "1 the call failed or the run isn't found", "64 usage error", "69 no usable driver, or the host has no artifact route"},
+		Output:  "One row for each artifact, tab-separated: artifact-id, name, uncompressed size in bytes, note. The note is `expired` for an artifact that the server removed. An empty list is not an error.",
+		Exits:   []string{"0 printed the rows", "1 the call failed or the run is not found", "64 usage error", "69 no usable driver, or the host has no artifact route"},
 		Hints: map[string]string{
 			OutOK:          "run vcs ci artifact get <run-id> <name> to download one",
 			OutFail:        "get the run-id again with vcs ci runs",
@@ -535,13 +535,13 @@ var Tree = []Verb{
 	{
 		Noun: "ci", Name: "artifact get",
 		Usage:   "vcs ci artifact get <run-id|run-address> <name> [-o <path>]\n       vcs ci artifact get <run-id|run-address> --all [-o <dir>]",
-		Summary: "Download one artifact of a CI run, or every artifact with --all. The server sends each artifact as a zip archive, and the command writes it as it is. It doesn't unpack it.",
+		Summary: "Download one artifact of a CI run, or every artifact with --all. The server sends each artifact as a zip archive, and the command writes it as it is. It does not unpack it.",
 		Output:  "One row for each file written, tab-separated: path, uncompressed size in bytes.",
 		Flags: []Flag{
-			{"--all", "Download every artifact that hasn't expired. Give no name."},
+			{"--all", "Download every artifact that has not expired. Give no name."},
 			{"-o", "The file to write. The default is `<name>.zip` in the current directory, and the command refuses to replace a file that exists. With --all, the path is an existing directory that takes each `<name>.zip`."},
 		},
-		Exits: []string{"0 wrote the files", "1 the call failed, the run or the artifact isn't found, the artifact expired, or a default file exists", "64 usage error", "69 no usable driver, or the host has no artifact route"},
+		Exits: []string{"0 wrote the files", "1 the call failed, the run or the artifact is not found, the artifact expired, or a default file exists", "64 usage error", "69 no usable driver, or the host has no artifact route"},
 		Hints: map[string]string{
 			OutOK:          "unpack the zip with unzip into a new empty directory, then read the files",
 			OutFail:        "list the names with vcs ci artifacts <run-id>, then run the command again",
@@ -555,7 +555,7 @@ var Tree = []Verb{
 		Summary: "Print the log of one CI job, as the runner wrote it.",
 		Output:  "The plain log text. The command strips terminal colour codes and nothing else.",
 		Flags:   []Flag{{"--tail", "Keep the last <n> lines."}},
-		Exits:   []string{"0 printed the log", "1 the call failed, the job isn't found, or the job has no log", "64 usage error", "69 no usable driver"},
+		Exits:   []string{"0 printed the log", "1 the call failed, the job is not found, or the job has no log", "64 usage error", "69 no usable driver"},
 		Hints: map[string]string{
 			OutOK:          "find the first error line, fix the cause, push, then run vcs pr status <n>",
 			OutFail:        "a wrapper job has no log. Read the log of the called job, which has a similar name",
@@ -569,7 +569,7 @@ var Tree = []Verb{
 		Summary: "Restart a CI run. The Forgejo API has no rerun route, so this uses the web route with a session.",
 		Output:  "One row: `rerun` and the run-id.",
 		Flags:   []Flag{{"--failed", "Restart the failed jobs only."}},
-		Exits:   []string{"0 restarted", "1 the call failed, the run isn't found, or --failed found no failed job", "64 usage error", "69 no usable driver", "77 no web session, or the server no longer accepts it"},
+		Exits:   []string{"0 restarted", "1 the call failed, the run is not found, or --failed found no failed job", "64 usage error", "69 no usable driver", "77 no web session, or the server no longer accepts it"},
 		Hints: map[string]string{
 			OutOK:          "run vcs pr status <n> in a few minutes, or vcs ci runs --limit 1",
 			OutFail:        "get the run-id again with vcs ci runs",
@@ -607,13 +607,13 @@ var Tree = []Verb{
 			{"--body-file", "A file that holds the reply text. Use - for standard input."},
 			{"--trace", traceHelp},
 		},
-		Exits: []string{"0 posted", "1 the call failed, or the id isn't an inline comment", "64 usage error, or both or neither of the body flags", "65 the text fails the prose lint, and the command sends nothing", "69 no usable driver, or this host can't reply inside a review thread"},
+		Exits: []string{"0 posted", "1 the call failed, or the id is not an inline comment", "64 usage error, or both or neither of the body flags", "65 the text fails the prose lint, and the command sends nothing", "69 no usable driver, or this host cannot reply inside a review thread"},
 		Hints: map[string]string{
 			OutOK:          "",
 			OutFail:        "run vcs pr feedback list, and use an id with the kind inline",
 			OutUsage:       "give the comment id and one of --body or --body-file",
 			OutLint:        "fix each finding that vcs printed, then run the command again",
-			OutUnavailable: "stop and ask the user. This host can't reply inside a review thread. Use vcs comment add",
+			OutUnavailable: "stop and ask the user. This host cannot reply inside a review thread. Use vcs comment add",
 		},
 	},
 	{
@@ -621,12 +621,12 @@ var Tree = []Verb{
 		Usage:   "vcs thread resolve <thread-id>",
 		Summary: "Mark one review thread as resolved. Take the thread id from vcs pr feedback list. GitHub has this call, through GraphQL. Forgejo and Gitea have no API call for it, so the command exits 69 there.",
 		Output:  "One line: `ok`.",
-		Exits:   []string{"0 resolved, or the thread had that state already", "1 the call failed or the thread isn't found", "64 usage error", "69 no usable driver, or this host can't resolve a review thread"},
+		Exits:   []string{"0 resolved, or the thread had that state already", "1 the call failed or the thread is not found", "64 usage error", "69 no usable driver, or this host cannot resolve a review thread"},
 		Hints: map[string]string{
 			OutOK:          "run vcs pr feedback list to check the thread",
 			OutFail:        "get the thread id again with vcs pr feedback list",
 			OutUsage:       "give the thread id from vcs pr feedback list",
-			OutUnavailable: "stop and ask the user. This host can't resolve a review thread. Ask the reviewer to resolve it in the web page",
+			OutUnavailable: "stop and ask the user. This host cannot resolve a review thread. Ask the reviewer to resolve it in the web page",
 		},
 	},
 	{
@@ -634,18 +634,18 @@ var Tree = []Verb{
 		Usage:   "vcs thread unresolve <thread-id>",
 		Summary: "Open one resolved review thread again. Take the thread id from vcs pr feedback list. GitHub has this call, through GraphQL. Forgejo and Gitea have no API call for it, so the command exits 69 there.",
 		Output:  "One line: `ok`.",
-		Exits:   []string{"0 opened, or the thread had that state already", "1 the call failed or the thread isn't found", "64 usage error", "69 no usable driver, or this host can't resolve a review thread"},
+		Exits:   []string{"0 opened, or the thread had that state already", "1 the call failed or the thread is not found", "64 usage error", "69 no usable driver, or this host cannot resolve a review thread"},
 		Hints: map[string]string{
 			OutOK:          "run vcs pr feedback list to check the thread",
 			OutFail:        "get the thread id again with vcs pr feedback list",
 			OutUsage:       "give the thread id from vcs pr feedback list",
-			OutUnavailable: "stop and ask the user. This host can't resolve a review thread",
+			OutUnavailable: "stop and ask the user. This host cannot resolve a review thread",
 		},
 	},
 	{
 		Noun: "comment", Name: "list",
 		Usage:   "vcs comment list <n>",
-		Summary: "List the thread comments of an issue or a pull request. It doesn't list the comments on a line of the diff. Find those with vcs pr feedback list, where the kind is inline.",
+		Summary: "List the thread comments of an issue or a pull request. It does not list the comments on a line of the diff. Find those with vcs pr feedback list, where the kind is inline.",
 		Output:  "One row for each comment, tab-separated: id, user, created, body, updated. The body is on one line, and each newline is the two characters \\n.",
 		Exits:   []string{"0 listed", "1 the call failed", "64 usage error", "69 no usable driver, or the driver has no comment support"},
 		Hints: map[string]string{
@@ -666,7 +666,7 @@ var Tree = []Verb{
 			{"--inline", "Go straight to the inline comments. Without it, a thread comment with this id wins."},
 			{"--trace", traceHelp},
 		},
-		Exits: []string{"0 edited", "1 the call failed or the comment isn't found", "64 usage error, or both or neither of the body flags", "65 the text fails the prose lint, and the command sends nothing", "69 no usable driver, or the driver has no comment support"},
+		Exits: []string{"0 edited", "1 the call failed or the comment is not found", "64 usage error, or both or neither of the body flags", "65 the text fails the prose lint, and the command sends nothing", "69 no usable driver, or the driver has no comment support"},
 		Hints: map[string]string{
 			OutOK:          "run vcs comment list to check the text",
 			OutFail:        "get the id again with vcs comment list, or with vcs pr feedback list for an inline comment",
@@ -678,10 +678,10 @@ var Tree = []Verb{
 	{
 		Noun: "comment", Name: "delete",
 		Usage:   "vcs comment delete <id> [--inline] [--pr <n>]",
-		Summary: "Delete one comment. Find the id with vcs comment list, or with vcs pr feedback list for an inline comment. On GitHub, an id that no thread comment has falls back to the inline comments. A deleted comment can't come back.",
+		Summary: "Delete one comment. Find the id with vcs comment list, or with vcs pr feedback list for an inline comment. On GitHub, an id that no thread comment has falls back to the inline comments. A deleted comment cannot come back.",
 		Output:  "One line: `ok`.",
 		Flags:   []Flag{{"--inline", "Go straight to the inline comments of GitHub. Without it, a thread comment with this id wins."}},
-		Exits:   []string{"0 deleted", "1 the call failed or the comment isn't found", "64 usage error", "69 no usable driver, or the driver has no comment support"},
+		Exits:   []string{"0 deleted", "1 the call failed or the comment is not found", "64 usage error", "69 no usable driver, or the driver has no comment support"},
 		Hints: map[string]string{
 			OutOK:          "",
 			OutFail:        "get the id again with vcs comment list, or with vcs pr feedback list for an inline comment",
@@ -708,7 +708,7 @@ var Tree = []Verb{
 		Usage:   "vcs milestone view <id|title>",
 		Summary: "Show one milestone. Give the id or the title. A closed milestone counts too.",
 		Output:  "One row: id, title, state, open issues, closed issues, due date, description. The description fits on one line, and each newline shows as the two characters \\n.",
-		Exits:   []string{"0 shown", "1 the call failed or the milestone isn't found", "64 usage error", "69 no usable driver, or the driver has no milestone support"},
+		Exits:   []string{"0 shown", "1 the call failed or the milestone is not found", "64 usage error", "69 no usable driver, or the driver has no milestone support"},
 		Hints: map[string]string{
 			OutOK:          "",
 			OutFail:        "run vcs milestone list --state all to see the titles",
@@ -749,7 +749,7 @@ var Tree = []Verb{
 			{"--add-label", "Labels to add, separated by commas."},
 			{"--rm-label", "Labels to remove, separated by commas."},
 		},
-		Exits: []string{"0 edited", "1 the call failed, or the issue, a label or the milestone isn't found", "64 usage error", "65 a guard rule or the prose lint refuses the text, and the command sends nothing", "69 no usable driver, or the driver has no issue edit"},
+		Exits: []string{"0 edited", "1 the call failed, or the issue, a label or the milestone is not found", "64 usage error", "65 a guard rule or the prose lint refuses the text, and the command sends nothing", "69 no usable driver, or the driver has no issue edit"},
 		Hints: map[string]string{
 			OutOK:          "run vcs issue view <n> to check the issue",
 			OutFail:        "check the number, the label names and the token",
@@ -791,7 +791,7 @@ var Tree = []Verb{
 		Usage:   "vcs label rename <id> <name>",
 		Summary: "Change the name of one label. Find the id with vcs label list.",
 		Output:  "One row: `renamed`, the id, and the new name.",
-		Exits:   []string{"0 renamed", "1 the call failed or the label isn't found", "64 usage error", "69 no usable driver, or the driver has no label support"},
+		Exits:   []string{"0 renamed", "1 the call failed or the label is not found", "64 usage error", "69 no usable driver, or the driver has no label support"},
 		Hints: map[string]string{
 			OutOK:          "run vcs label list to check the name",
 			OutFail:        "get the id again with vcs label list",
@@ -818,7 +818,7 @@ var Tree = []Verb{
 		Usage:   "vcs board view <board-id>",
 		Summary: "Show the cards of one board.",
 		Output:  "One row for each card: column id, column title, item id, number, title. A column with no cards gives no row.",
-		Exits:   []string{"0 shown", "1 the call failed or the board isn't found", "64 usage error", "69 no usable driver"},
+		Exits:   []string{"0 shown", "1 the call failed or the board is not found", "64 usage error", "69 no usable driver"},
 		Hints: map[string]string{
 			OutOK:          "move a card with vcs board move <board-id> <column> <n>",
 			OutFail:        "get the board id again with vcs board list",
@@ -831,7 +831,7 @@ var Tree = []Verb{
 		Usage:   "vcs board add <board-id> <n>...",
 		Summary: "Put issues or pull requests on a board. Forgejo needs a web session for this.",
 		Output:  "One line: `ok`.",
-		Exits:   []string{"0 added", "1 the call failed or an issue isn't found", "64 usage error", "69 no usable driver", "77 no web session, or the server no longer accepts it"},
+		Exits:   []string{"0 added", "1 the call failed or an issue is not found", "64 usage error", "69 no usable driver", "77 no web session, or the server no longer accepts it"},
 		Hints: map[string]string{
 			OutOK:          "",
 			OutFail:        "check the board id and the numbers",
@@ -845,7 +845,7 @@ var Tree = []Verb{
 		Usage:   "vcs board move <board-id> <column> <n>...",
 		Summary: "Move cards to a column, by column id or title. Forgejo needs a web session for this.",
 		Output:  "One line: `ok`.",
-		Exits:   []string{"0 moved", "1 the call failed, or the board, column or issue isn't found", "64 usage error", "69 no usable driver", "77 no web session, or the server no longer accepts it"},
+		Exits:   []string{"0 moved", "1 the call failed, or the board, column or issue is not found", "64 usage error", "69 no usable driver", "77 no web session, or the server no longer accepts it"},
 		Hints: map[string]string{
 			OutOK:          "",
 			OutFail:        "read the column ids with vcs board view <board-id>",
@@ -858,10 +858,10 @@ var Tree = []Verb{
 		Noun: "time", Name: "add",
 		Usage:   "vcs time add <n> <duration>",
 		Summary: "Log time on an issue or a pull request. The duration is like 1h25m, 90m, or 45s.",
-		Output:  "One row: `ok`, the new total in seconds, and the new total as 1h25m0s. If vcs can't read the total, one line `ok`.",
-		Exits:   []string{"0 logged", "1 the call failed or the issue isn't found", "64 usage error", "69 no usable driver"},
+		Output:  "One row: `ok`, the new total in seconds, and the new total as 1h25m0s. If vcs cannot read the total, one line `ok`.",
+		Exits:   []string{"0 logged", "1 the call failed or the issue is not found", "64 usage error", "69 no usable driver"},
 		Hints: map[string]string{
-			OutOK:          "vcs logged the time once. Don't run the command again to check it",
+			OutOK:          "vcs logged the time once. Do not run the command again to check it",
 			OutFail:        "run vcs time list <n> to see if the entry exists, before you run the command again",
 			OutUsage:       "give the number, then a duration of hours, minutes and seconds, like 1h30m",
 			OutUnavailable: "stop and ask the user. This host has no time tracking yet",
@@ -929,7 +929,7 @@ var Tree = []Verb{
 		Usage:   "vcs runners list",
 		Summary: "List the CI runners of the whole instance. The call needs a token of an admin user. Match the runner uuid of a failed job log to a name here.",
 		Output:  "One row for each runner, sorted by id: id, name, status, labels, uuid, version. The labels are a comma list.",
-		Exits:   []string{"0 listed, or no runner exists", "1 the call failed", "64 usage error", "69 no usable driver", "77 the server refused the token: it's missing, too weak, or not an admin"},
+		Exits:   []string{"0 listed, or no runner exists", "1 the call failed", "64 usage error", "69 no usable driver", "77 the server refused the token: it is missing, too weak, or not an admin"},
 		Hints: map[string]string{
 			OutOK:          "",
 			OutFail:        "check the host and the token",
@@ -975,7 +975,7 @@ var Tree = []Verb{
 		Usage:   "vcs secret delete <name>",
 		Summary: "Delete one Actions secret.",
 		Output:  "ok.",
-		Exits:   []string{"0 deleted", "1 the call failed, or the secret doesn't exist", "64 usage error", "69 no usable driver", "77 the server refused the token"},
+		Exits:   []string{"0 deleted", "1 the call failed, or the secret does not exist", "64 usage error", "69 no usable driver", "77 the server refused the token"},
 		Hints: map[string]string{
 			OutOK:          "",
 			OutFail:        "check the name with vcs secret list",
@@ -1003,13 +1003,13 @@ var Tree = []Verb{
 		Usage:   "vcs git [-C <dir>] commit <git commit arguments>...",
 		Summary: "Commit with the guard checks. It refuses a hook bypass, a commit on main, a bad branch name, and an AI credit line. It runs the prose lint on the message. Then, when the repo has a .vale.ini and the index holds Markdown, it runs Vale on the staged .md files. It reads the index, not the working tree. Last, it runs the project's scripts/lint-branch-name.sh and the project checks. Then it runs git commit. A leading -C <dir> works as it does for git.",
 		Output:  "The whole output of git commit, after one line for each check.",
-		Exits:   []string{"0 committed", "1 a check or git failed", "64 usage error, or a refused flag", "65 the message has a credit line or fails the prose lint, or a staged .md file has a Vale finding, or Vale can't run", "69 this build can't run git"},
+		Exits:   []string{"0 committed", "1 a check or git failed", "64 usage error, or a refused flag", "65 the message has a credit line or fails the prose lint, or a staged .md file has a Vale finding, or Vale cannot run", "69 this build cannot run git"},
 		Hints: map[string]string{
 			OutOK:          "run vcs git push to publish the branch",
 			OutFail:        "read the check that failed, fix it, then run the command again",
 			OutUsage:       "remove the flag that skips the hooks. Fix what the hook reports",
 			OutLint:        "fix each finding that vcs printed, then run the command again",
-			OutUnavailable: "stop and ask the user. This build can't run git",
+			OutUnavailable: "stop and ask the user. This build cannot run git",
 		},
 	},
 	{
@@ -1017,12 +1017,12 @@ var Tree = []Verb{
 		Usage:   "vcs git [-C <dir>] push [<git push arguments>...]",
 		Summary: "Push with the guard checks: never a force-push, never a hook bypass. With no arguments it pushes the current branch, and sets the upstream when the branch has none that carries its name.",
 		Output:  "The whole output of git push, after one line for each check.",
-		Exits:   []string{"0 pushed", "1 a check or git failed", "64 usage error, or a refused flag", "69 this build can't run git"},
+		Exits:   []string{"0 pushed", "1 a check or git failed", "64 usage error, or a refused flag", "69 this build cannot run git"},
 		Hints: map[string]string{
 			OutOK:          "open or update the pull request",
 			OutFail:        "read the check or the git error that vcs printed. To fix a conflict, run vcs git merge origin/main, then push",
 			OutUsage:       "never force-push. Add new commits on top instead",
-			OutUnavailable: "stop and ask the user. This build can't run git",
+			OutUnavailable: "stop and ask the user. This build cannot run git",
 		},
 	},
 	{
@@ -1030,26 +1030,26 @@ var Tree = []Verb{
 		Usage:   "vcs git [-C <dir>] merge <git merge arguments>...",
 		Summary: "Merge with the guard checks: never on main, no AI credit line in a message, no hook bypass. The flags --abort and --quit skip the checks. --continue runs only the wiring check. When the wiring check fails on a clean tree, vcs runs the merge anyway, checks again, and puts the branch back if the check still fails.",
 		Output:  "The whole output of git merge, after one line for each check.",
-		Exits:   []string{"0 merged", "1 a check, a conflict, or git failed", "64 usage error, or a refused flag", "65 the message fails", "69 this build can't run git"},
+		Exits:   []string{"0 merged", "1 a check, a conflict, or git failed", "64 usage error, or a refused flag", "65 the message fails", "69 this build cannot run git"},
 		Hints: map[string]string{
 			OutOK:          "",
 			OutFail:        "on a conflict, fix the files, run git add, then run vcs git merge --continue",
 			OutUsage:       "give the git merge arguments, such as origin/main",
 			OutLint:        "fix each finding that vcs printed, then run the command again",
-			OutUnavailable: "stop and ask the user. This build can't run git",
+			OutUnavailable: "stop and ask the user. This build cannot run git",
 		},
 	},
 	{
 		Noun: "git", Name: "rebase",
 		Usage:   "vcs git [-C <dir>] rebase <git rebase arguments>...",
-		Summary: "Rebase a branch that origin doesn't hold yet. It refuses a branch that origin holds, because that needs a force-push. It refuses an interactive rebase.",
+		Summary: "Rebase a branch that origin does not hold yet. It refuses a branch that origin holds, because that needs a force-push. It refuses an interactive rebase.",
 		Output:  "The whole output of git rebase, after one line for each check.",
-		Exits:   []string{"0 rebased", "1 a check or git failed", "64 usage error, or a refused flag", "69 this build can't run git"},
+		Exits:   []string{"0 rebased", "1 a check or git failed", "64 usage error, or a refused flag", "69 this build cannot run git"},
 		Hints: map[string]string{
 			OutOK:          "",
 			OutFail:        "if origin holds the branch, run vcs git merge origin/main instead",
 			OutUsage:       "give the git rebase arguments, without -i",
-			OutUnavailable: "stop and ask the user. This build can't run git",
+			OutUnavailable: "stop and ask the user. This build cannot run git",
 		},
 	},
 	{
@@ -1057,12 +1057,12 @@ var Tree = []Verb{
 		Usage:   "vcs git [-C <dir>] branch create|switch|rename|delete|list <args>...",
 		Summary: "Make, switch, rename, delete, or list branches. create checks the name with the type/short-description rule, and starts from origin/main unless you name a start point. rename --remote also renames the branch on the server, when the driver can. An open pull request keeps its number. delete refuses the default branch and the current one.",
 		Output:  "The whole output of the git command.",
-		Exits:   []string{"0 done", "1 a check or git failed", "64 usage error", "69 this build can't run git, or the driver has no branch rename"},
+		Exits:   []string{"0 done", "1 a check or git failed", "64 usage error", "69 this build cannot run git, or the driver has no branch rename"},
 		Hints: map[string]string{
 			OutOK:          "",
 			OutFail:        "read the check or the git error that vcs printed",
 			OutUsage:       "use create <name> [<start>], switch <name>, rename [<old>] <new> [--remote], delete <name> [--remote] [--force], or list",
-			OutUnavailable: "stop and ask the user. This build can't run git",
+			OutUnavailable: "stop and ask the user. This build cannot run git",
 		},
 	},
 	{
@@ -1070,13 +1070,13 @@ var Tree = []Verb{
 		Usage:   "vcs git [-C <dir>] stash push -m <message> [-u] | list | show [stash@{n}] | apply|drop|pop stash@{n}",
 		Summary: "Set work aside and bring it back. push needs a message, and -u also stashes untracked files. show prints the patch of one stash, stash@{0} by default. apply, drop, and the verb that applies and drops take one stash named as stash@{n}. vcs refuses a bare stash, a sha, or a branch name. drop and that verb print the message, branch, and sha of the stash first, and then act, so the line stays in the output as a record. Git keeps no copy of a dropped stash, and the printed sha is how to get it back. There is no clear: vcs never drops every stash at once.",
 		Output:  "The whole output of the git command. drop and that verb first print one line: the ref, the message, and the sha.",
-		Exits:   []string{"0 done", "1 a check or git failed, or no stash has that name", "64 usage error, or a refused verb or flag", "65 the message has an AI credit line", "69 this build can't run git"},
+		Exits:   []string{"0 done", "1 a check or git failed, or no stash has that name", "64 usage error, or a refused verb or flag", "65 the message has an AI credit line", "69 this build cannot run git"},
 		Hints: map[string]string{
 			OutOK:          "",
 			OutFail:        "run vcs git stash list, then use the stash@{n} name it prints",
 			OutUsage:       "use push -m <message> [-u], list, show [stash@{n}], apply stash@{n}, drop stash@{n}, or pop stash@{n}",
 			OutLint:        "delete the credit line from the message, then run the command again",
-			OutUnavailable: "stop and ask the user. This build can't run git",
+			OutUnavailable: "stop and ask the user. This build cannot run git",
 		},
 	},
 	{
@@ -1088,10 +1088,10 @@ var Tree = []Verb{
 			{"--comment", "Post one comment that embeds each file as an image."},
 			{"--title", "The first line of the comment. The default is Screenshots."},
 		},
-		Exits: []string{"0 uploaded", "1 an upload or the comment failed", "64 usage error, or a file isn't a plain file", "65 the comment text fails the prose lint, and the command sends nothing", "69 no usable driver, or no token (set VCS_TOKEN or FORGEJO_TOKEN_FILE, or sign in with tea)"},
+		Exits: []string{"0 uploaded", "1 an upload or the comment failed", "64 usage error, or a file is not a plain file", "65 the comment text fails the prose lint, and the command sends nothing", "69 no usable driver, or no token (set VCS_TOKEN or FORGEJO_TOKEN_FILE, or sign in with tea)"},
 		Hints: map[string]string{
 			OutOK:          "",
-			OutFail:        "check the token. Run the command again for the files that didn't upload",
+			OutFail:        "check the token. Run the command again for the files that did not upload",
 			OutUsage:       "give the number, then one or more plain files",
 			OutLint:        "fix each finding that vcs printed in the comment text or the --title, then run the command again",
 			OutUnavailable: "stop and ask the user. This host has no upload route",
@@ -1101,7 +1101,7 @@ var Tree = []Verb{
 		Noun: "doctor", Name: "",
 		Usage:   "vcs doctor [<dir>] [--json] [--ci]",
 		Summary: "Check that a project forces its agents to use vcs. It reads the Claude Code settings of the user, the project, and the local file, merged. It reads mise.toml, hk.pkl, and the git hooks too. The deny list must block gh, fj, tea, and each git write verb. Git reads must stay open. A PreToolUse hook with the matcher Bash must run an executable vcs-guard.sh. No env value or permission rule may bypass a guard. The file mise.toml must pin vcs with rename_exe. The file hk.pkl must have a pre-commit lint step and a pre-push test step. The git hooks must exist in the checkout. The command never edits a file and never calls the network.",
-		Output:  "A header, then one line for each check: `[ok]`, `[warn]`, or `[FIX]` with the step to take. A warning doesn't change the exit code. With --json, an object with ok and a list of checks, each with a name, a status, and a message.",
+		Output:  "A header, then one line for each check: `[ok]`, `[warn]`, or `[FIX]` with the step to take. A warning does not change the exit code. With --json, an object with ok and a list of checks, each with a name, a status, and a message.",
 		Flags: []Flag{
 			{"--json", "Print the report as JSON."},
 			{"--ci", "Print to standard error. Read no user settings, and expect no installed git hooks, because a CI checkout has neither."},
@@ -1117,10 +1117,10 @@ var Tree = []Verb{
 	{
 		Noun: "hooks", Name: "detect",
 		Usage:   "vcs hooks detect [<dir>] [--json]",
-		Summary: "List the tools and the tasks that mise.toml declares, and say where each tool is. It reads .mise.toml when there is no mise.toml. It never installs a tool and never calls the forge. It doesn't read hk.pkl or the git hooks yet.",
+		Summary: "List the tools and the tasks that mise.toml declares, and say where each tool is. It reads .mise.toml when there is no mise.toml. It never installs a tool and never calls the forge. For now it skips hk.pkl and the git hooks.",
 		Output:  "One row for each tool: `tool`, name, version, and `path`, `mise`, or `missing`. One row for each task: `task`, name, command. With --json, an object with file, tools, and tasks.",
 		Flags:   []Flag{{"--json", "Print the list as JSON."}},
-		Exits:   []string{"0 listed, or the project has no mise file", "1 the mise file has an error", "64 usage error", "69 a pinned tool isn't installed"},
+		Exits:   []string{"0 listed, or the project has no mise file", "1 the mise file has an error", "64 usage error", "69 a pinned tool is missing"},
 		Hints: map[string]string{
 			OutOK:          "",
 			OutFail:        "repair the mise file that vcs named, then run vcs hooks detect again",
@@ -1131,7 +1131,7 @@ var Tree = []Verb{
 	{
 		Noun: "session", Name: "login",
 		Usage:   "vcs session login [--user <name>]",
-		Summary: "Sign in to the Forgejo web interface and keep the session. Some verbs, such as ci rerun, need it because the token API can't do them. In a terminal it asks for the user name and the password, and hides the password. A script sets VCS_PASSWORD and passes --user. The password never goes in an argument.",
+		Summary: "Sign in to the Forgejo web interface and keep the session. Some verbs, such as ci rerun, need it because the token API cannot do them. In a terminal it asks for the user name and the password, and hides the password. A script sets VCS_PASSWORD and passes --user. The password never goes in an argument.",
 		Output:  "`ok`.",
 		Flags:   []Flag{{"--user", "The user name. VCS_USER, then FORGEJO_USER, is the fallback. The password comes from VCS_PASSWORD, then FORGEJO_PASSWORD. Only login takes --user."}},
 		Exits:   []string{"0 signed in", "1 the server refused the login, or the account needs a second factor", "64 usage error"},
@@ -1147,7 +1147,7 @@ var Tree = []Verb{
 		Usage:   "vcs session import < cookie-value",
 		Summary: "Keep the " + session.CookieName + " cookie of a browser session, read from standard input. Use it for an account with a second factor.",
 		Output:  "`ok`.",
-		Exits:   []string{"0 saved", "1 the server didn't accept the cookie", "64 usage error"},
+		Exits:   []string{"0 saved", "1 the server did not accept the cookie", "64 usage error"},
 		Hints: map[string]string{
 			OutOK:          "",
 			OutFail:        "stop and ask the user for a fresh cookie",
@@ -1255,7 +1255,7 @@ var Tree = []Verb{
 			{"--output=<format>", "Print the report as CLI, JSON, or line, or from a template file."},
 			{"--ext=<ext>", "The extension to assume for a text on stdin, such as .md."},
 			{"--glob=<glob>", "Lint only the files that match."},
-			{"--no-wrap", "Don't wrap the lines of the CLI report."},
+			{"--no-wrap", "Do not wrap the lines of the CLI report."},
 			{"--minAlertLevel=<level>", "Show only findings at this level or higher."},
 			{"sync", "Download the packages named by the .vale.ini."},
 			{"ls-config", "Print the configuration that Vale resolved."},
@@ -1281,12 +1281,12 @@ var Tree = []Verb{
 			{"--new", "Hide each row that `vcs pr feedback seen` recorded."},
 			{"--include-self", "Keep your own text, the claim lines, the patrol park lines, and the lines that start with feedback-fetcher:."},
 		},
-		Exits: []string{"0 done. An empty list isn't an error", "1 a call to the forge failed", "64 usage error, or not in a git checkout", "69 this host has no feedback support"},
+		Exits: []string{"0 done. An empty list is not an error", "1 a call to the forge failed", "64 usage error, or not in a git checkout", "69 this host has no feedback support"},
 		Hints: map[string]string{
 			OutOK:          "",
 			OutFail:        "check the token, and the host and repo in the remote",
 			OutUsage:       "run vcs help pr feedback list",
-			OutUnavailable: "this host can't list feedback yet",
+			OutUnavailable: "this host cannot list feedback yet",
 		},
 	},
 	{
@@ -1324,7 +1324,7 @@ var Tree = []Verb{
 			{"--write", "Save the report to the baseline file, as the accepted report."},
 			{"--check", "Exit 1 when the baseline differs from the report."},
 		},
-		Exits: []string{"0 printed the report, or wrote the baseline", "1 the scenario failed, a file failed, or --check found a change", "64 usage error", "69 this build can't find its own file"},
+		Exits: []string{"0 printed the report, or wrote the baseline", "1 the scenario failed, a file failed, or --check found a change", "64 usage error", "69 this build cannot find its own file"},
 		Hints: map[string]string{
 			OutOK:          "paste the report in the pull request. If each change is on purpose, run vcs docs report <baseline> --write and commit the file",
 			OutFail:        "read the error that vcs printed. With --check, read the changes at the top of the report",

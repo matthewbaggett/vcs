@@ -2,7 +2,7 @@
 
 Upload one file as a version of a generic package, and link the package to the repository. An upload never replaces: an existing version stops the verb. The file must be a plain file, not a link, not empty, and within the size limit.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 

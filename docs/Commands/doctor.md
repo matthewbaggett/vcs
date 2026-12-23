@@ -2,7 +2,7 @@
 
 Check that a project forces its agents to use vcs. It reads the Claude Code settings of the user, the project, and the local file, merged. It reads mise.toml, hk.pkl, and the git hooks too. The deny list must block gh, fj, tea, and each git write verb. Git reads must stay open. A PreToolUse hook with the matcher Bash must run an executable vcs-guard.sh. No env value or permission rule may bypass a guard. The file mise.toml must pin vcs with rename_exe. The file hk.pkl must have a pre-commit lint step and a pre-push test step. The git hooks must exist in the checkout. The command never edits a file and never calls the network.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 
@@ -12,7 +12,7 @@ vcs doctor [<dir>] [--json] [--ci]
 
 ## Output
 
-A header, then one line for each check: `[ok]`, `[warn]`, or `[FIX]` with the step to take. A warning doesn't change the exit code. With --json, an object with ok and a list of checks, each with a name, a status, and a message.
+A header, then one line for each check: `[ok]`, `[warn]`, or `[FIX]` with the step to take. A warning does not change the exit code. With --json, an object with ok and a list of checks, each with a name, a status, and a message.
 
 ## Example
 

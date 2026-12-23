@@ -1,8 +1,8 @@
 # The `vcs pr merge` command
 
-Merge a pull request. Run it only when the owner has said to merge that pull request. The command doesn't check the checks, so run vcs pr status first.
+Merge a pull request. Run it only when the owner has said to merge that pull request. The command does not check the checks, so run vcs pr status first.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 
@@ -44,7 +44,7 @@ A person never sees these. An agent sees one as a `vcs: next:` line on stderr.
 | Outcome | Hint |
 |---|---|
 | fail | read the message. Check the merge state with vcs pr status <n> |
-| lint | the command sends no text, so this exit doesn't occur. Check the arguments |
+| lint | the command sends no text, so this exit does not occur. Check the arguments |
 | ok | run vcs pr status <n> to confirm the state says merged |
 | unavailable | stop and ask the user. This host has no pr merge yet |
 | usage | give the pull request number. The method is merge, rebase, rebase-merge or squash |

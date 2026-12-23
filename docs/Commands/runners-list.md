@@ -2,7 +2,7 @@
 
 List the CI runners of the whole instance. The call needs a token of an admin user. Match the runner uuid of a failed job log to a name here.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 
@@ -29,7 +29,7 @@ $ vcs runners list
 - 1 the call failed
 - 64 usage error
 - 69 no usable driver
-- 77 the server refused the token: it's missing, too weak, or not an admin
+- 77 the server refused the token: it is missing, too weak, or not an admin
 
 ## Agent hints
 

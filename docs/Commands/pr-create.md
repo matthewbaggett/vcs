@@ -2,7 +2,7 @@
 
 Open a pull request. The command checks the branch name and the AI credit line, and the prose lint runs on the title and body.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 

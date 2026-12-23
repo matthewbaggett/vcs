@@ -2,7 +2,7 @@
 
 Start one run of a workflow that has a workflow_dispatch trigger. The server gives no run id. Find the run with vcs ci runs. The caller decides whether a manual run is safe.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 

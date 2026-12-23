@@ -2,7 +2,7 @@
 
 Make one label. The color is six hex digits, with or without a leading #. The command lints the description, and it leaves the name alone because a name is a tag.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 

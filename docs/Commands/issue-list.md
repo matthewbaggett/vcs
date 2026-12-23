@@ -2,7 +2,7 @@
 
 List issues, newest first. The list holds no pull request.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 
@@ -36,7 +36,7 @@ $ vcs issue list --state open --limit 2
 
 ## Exit codes
 
-- 0 printed the rows (an empty list isn't an error)
+- 0 printed the rows (an empty list is not an error)
 - 1 the call failed
 - 64 usage error
 - 69 no usable driver, or the driver has no issue list

@@ -1,8 +1,8 @@
 # The `vcs comment delete` command
 
-Delete one comment. Find the id with vcs comment list, or with vcs pr feedback list for an inline comment. On GitHub, an id that no thread comment has falls back to the inline comments. A deleted comment can't come back.
+Delete one comment. Find the id with vcs comment list, or with vcs pr feedback list for an inline comment. On GitHub, an id that no thread comment has falls back to the inline comments. A deleted comment cannot come back.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 
@@ -32,7 +32,7 @@ ok
 ## Exit codes
 
 - 0 deleted
-- 1 the call failed or the comment isn't found
+- 1 the call failed or the comment is not found
 - 64 usage error
 - 69 no usable driver, or the driver has no comment support
 

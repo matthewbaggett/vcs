@@ -12,12 +12,12 @@
 <main>
 <h1 id="the-vcs-ci-artifacts-command">The <code>vcs ci artifacts</code> command</h1>
 <p>List the artifacts of one CI run.</p>
-<p>The command tree generates this page. Don't edit it by hand.</p>
+<p>The command tree generates this page, so change the tree and not the page.</p>
 <h2 id="usage">Usage</h2>
 <pre><code class="language-text">vcs ci artifacts &lt;run-id|run-address&gt;
 </code></pre>
 <h2 id="output">Output</h2>
-<p>One row for each artifact, tab-separated: artifact-id, name, uncompressed size in bytes, note. The note is <code>expired</code> for an artifact that the server removed. An empty list isn't an error.</p>
+<p>One row for each artifact, tab-separated: artifact-id, name, uncompressed size in bytes, note. The note is <code>expired</code> for an artifact that the server removed. An empty list is not an error.</p>
 <h2 id="example">Example</h2>
 <p>The output below is an example with made-up data, not a real run.</p>
 <pre><code class="language-text">$ vcs ci artifacts 331
@@ -27,7 +27,7 @@
 <h2 id="exit-codes">Exit codes</h2>
 <ul>
 <li>0 printed the rows</li>
-<li>1 the call failed or the run isn't found</li>
+<li>1 the call failed or the run is not found</li>
 <li>64 usage error</li>
 <li>69 no usable driver, or the host has no artifact route</li>
 </ul>

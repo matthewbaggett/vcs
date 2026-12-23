@@ -2,7 +2,7 @@
 
 Print the log of one CI job, as the runner wrote it.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 
@@ -34,7 +34,7 @@ Error: Process completed with exit code 1.
 ## Exit codes
 
 - 0 printed the log
-- 1 the call failed, the job isn't found, or the job has no log
+- 1 the call failed, the job is not found, or the job has no log
 - 64 usage error
 - 69 no usable driver
 

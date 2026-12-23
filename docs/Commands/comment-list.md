@@ -1,8 +1,8 @@
 # The `vcs comment list` command
 
-List the thread comments of an issue or a pull request. It doesn't list the comments on a line of the diff. Find those with vcs pr feedback list, where the kind is inline.
+List the thread comments of an issue or a pull request. It does not list the comments on a line of the diff. Find those with vcs pr feedback list, where the kind is inline.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 

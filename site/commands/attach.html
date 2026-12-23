@@ -12,7 +12,7 @@
 <main>
 <h1 id="the-vcs-attach-command">The <code>vcs attach</code> command</h1>
 <p>Upload files to an issue or a pull request, and optionally post one comment that shows them.</p>
-<p>The command tree generates this page. Don't edit it by hand.</p>
+<p>The command tree generates this page, so change the tree and not the page.</p>
 <h2 id="usage">Usage</h2>
 <pre><code class="language-text">vcs attach &lt;n&gt; &lt;file&gt;... [--comment] [--title &lt;text&gt;]
 </code></pre>
@@ -47,7 +47,7 @@ comment posted
 <ul>
 <li>0 uploaded</li>
 <li>1 an upload or the comment failed</li>
-<li>64 usage error, or a file isn't a plain file</li>
+<li>64 usage error, or a file is not a plain file</li>
 <li>65 the comment text fails the prose lint, and the command sends nothing</li>
 <li>69 no usable driver, or no token (set VCS_TOKEN or FORGEJO_TOKEN_FILE, or sign in with tea)</li>
 </ul>
@@ -63,7 +63,7 @@ comment posted
 <tbody>
 <tr>
 <td>fail</td>
-<td>check the token. Run the command again for the files that didn't upload</td>
+<td>check the token. Run the command again for the files that did not upload</td>
 </tr>
 <tr>
 <td>lint</td>

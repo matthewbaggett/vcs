@@ -19,7 +19,7 @@ var ErrNoMise = errors.New("no mise.toml or .mise.toml")
 
 // Tool is one entry of the [tools] table.
 type Tool struct {
-	// Name is the program name, such as hk or vcs.
+	// Name is the program name, for example hk.
 	Name string `json:"name"`
 	// Key is the table key, such as github:matthewbaggett/vcs.
 	Key     string `json:"key"`
@@ -86,7 +86,7 @@ func parseMise(text string) (Mise, error) {
 }
 
 // tool reads one [tools] entry. The value is a version, a list of versions, or a table. A key can
-// name a backend, such as http:vcs or github:owner/repo. A rename_exe value wins over the key.
+// start with a source, such as http:vcs or github:owner/repo. A rename_exe value wins over the key.
 func tool(key string, v any) Tool {
 	t := Tool{Key: key, Name: key}
 	if _, rest, ok := strings.Cut(key, ":"); ok {
@@ -104,7 +104,7 @@ func tool(key string, v any) Tool {
 	return t
 }
 
-// strs reads a string or a list of strings. A list entry that is not a string is left out.
+// strs reads a string or a list of strings. It skips a list entry of any other type.
 func strs(v any) []string {
 	switch s := v.(type) {
 	case string:
@@ -121,7 +121,7 @@ func strs(v any) []string {
 	return nil
 }
 
-// Finder looks for programs. Both fields are needed.
+// Finder looks for programs. Set both fields.
 type Finder struct {
 	// OnPath tells whether a program is on PATH.
 	OnPath func(name string) bool

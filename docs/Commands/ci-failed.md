@@ -2,7 +2,7 @@
 
 List the red jobs of a pull request head or a commit, with the first error of each log.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 
@@ -26,7 +26,7 @@ $ vcs ci failed 12
 ## Exit codes
 
 - 0 printed the rows (a commit with no red job prints nothing)
-- 1 the call failed, the target isn't found, or a run belongs to another commit
+- 1 the call failed, the target is not found, or a run belongs to another commit
 - 64 usage error
 - 69 no usable driver
 

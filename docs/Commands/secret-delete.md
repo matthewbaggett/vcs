@@ -2,7 +2,7 @@
 
 Delete one Actions secret.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 
@@ -26,7 +26,7 @@ ok
 ## Exit codes
 
 - 0 deleted
-- 1 the call failed, or the secret doesn't exist
+- 1 the call failed, or the secret does not exist
 - 64 usage error
 - 69 no usable driver
 - 77 the server refused the token

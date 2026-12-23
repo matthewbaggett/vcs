@@ -1,8 +1,8 @@
 # The `vcs hooks detect` command
 
-List the tools and the tasks that mise.toml declares, and say where each tool is. It reads .mise.toml when there is no mise.toml. It never installs a tool and never calls the forge. It doesn't read hk.pkl or the git hooks yet.
+List the tools and the tasks that mise.toml declares, and say where each tool is. It reads .mise.toml when there is no mise.toml. It never installs a tool and never calls the forge. For now it skips hk.pkl and the git hooks.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 
@@ -35,7 +35,7 @@ task	hooks	hk install
 - 0 listed, or the project has no mise file
 - 1 the mise file has an error
 - 64 usage error
-- 69 a pinned tool isn't installed
+- 69 a pinned tool is missing
 
 ## Agent hints
 

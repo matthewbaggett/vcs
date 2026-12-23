@@ -2,7 +2,7 @@
 
 Show the nouns, the verbs of a noun, or the page of one verb. In a terminal, a bare `vcs help` opens a menu. In a pipe, it prints plain text and never waits for input.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 
