@@ -1432,6 +1432,15 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 			return fail(env, err)
 		}
 		row(env, strconv.Itoa(num), addr)
+		// Another repo needs its flags, or the command would watch this one.
+		where := ""
+		if o.host != "" {
+			where += " --host " + o.host
+		}
+		if o.repo != "" {
+			where += " --repo " + o.repo
+		}
+		fprintf(env.Stderr, "%svcs pr watch %d%s\n", watchReminder, num, where)
 	case "comment add":
 		id, addr, err := c.Comment(ctx, n, o.flags["body"])
 		if err != nil {
