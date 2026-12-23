@@ -56,3 +56,37 @@ func TestHooksDetectFailures(t *testing.T) {
 		t.Fatalf("usage: code %d", code)
 	}
 }
+
+func TestHooksRunExitCodes(t *testing.T) {
+	root := t.TempDir()
+	writeFile(t, filepath.Join(root, "hk.pkl"), "hooks {}\n", 0o644)
+	bin := t.TempDir()
+	env := Env{
+		Getenv: func(string) string { return "" },
+		Exec: func(_ context.Context, _ string, _ []string, stdout, _ io.Writer) int {
+			fprintln(stdout, root)
+			return 0
+		},
+	}
+	for want, steps := range map[int]string{
+		ExitOK:          `{"name":"a","status":"passed"},{"name":"b","status":"skipped"}`,
+		ExitLint:        `{"name":"a","status":"failed","output":"bad line\\n"}`,
+		ExitUnavailable: `{"name":"a","status":"failed","output":"sh: 1: nothing: not found"}`,
+	} {
+		writeFile(t, filepath.Join(bin, "hk"), "#!/bin/sh\ncat <<'EOF'\n{\"status\":\"passed\",\"steps\":["+steps+"]}\nEOF\n", 0o755)
+		t.Setenv("PATH", bin+":/bin:/usr/bin")
+		var out, errs bytes.Buffer
+		env.Stdout, env.Stderr = &out, &errs
+		code := Run(context.Background(), []string{"hooks", "run", "pre-commit", "--all", "--json"}, env)
+		if code != want || !strings.Contains(errs.String(), "vcs: check pre-commit/a: ") || !strings.Contains(out.String(), `"hook": "pre-commit"`) {
+			t.Fatalf("want %d: code %d, out %q, errs %q", want, code, out.String(), errs.String())
+		}
+	}
+	for _, args := range [][]string{{"hooks", "run"}, {"hooks", "run", "commit-msg"}, {"hooks", "run", "pre-push", "file"}} {
+		var out, errs bytes.Buffer
+		env.Stdout, env.Stderr = &out, &errs
+		if code := Run(context.Background(), args, env); code != ExitUsage {
+			t.Fatalf("%v: code %d", args, code)
+		}
+	}
+}

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"io"
 	"os/exec"
+	"path/filepath"
 	"strings"
 
 	"git.grey.ooo/packages/vcs/pkg/hooks"
@@ -119,4 +120,55 @@ func printHooks(env Env, res detected) {
 	for _, f := range res.Files {
 		fprintf(env.Stdout, "file\t%s\n", f)
 	}
+}
+
+// hooksRun runs `vcs hooks run`. It runs one stage with hk and prints one line for each step.
+func hooksRun(ctx context.Context, v Verb, o opts, env Env) int {
+	if len(o.pos) < 1 || len(o.pos) > 2 || (o.pos[0] == "commit-msg") != (len(o.pos) == 2) {
+		return usage(env, v)
+	}
+	req := hooks.StageRequest{Root: doctorRoot(ctx, env), Stage: o.pos[0], All: o.flags["all"] == "true"}
+	if len(o.pos) == 2 {
+		file, err := filepath.Abs(o.pos[1])
+		if err != nil {
+			fprintf(env.Stderr, "vcs: %v\n", err)
+			return ExitFail
+		}
+		req.MessageFile = file
+	}
+	rep, err := hooks.RunStage(ctx, req)
+	if err != nil {
+		fprintf(env.Stderr, "vcs: %v\n", err)
+		return ExitUnavailable
+	}
+
+	for _, s := range rep.Steps {
+		fprintf(env.Stderr, "vcs: check %s/%s: %s\n", rep.Hook, s.Name, s.State)
+		for _, line := range strings.Split(strings.TrimRight(s.Output, "\n"), "\n") {
+			if line != "" {
+				fprintf(env.Stderr, "    %s\n", line)
+			}
+		}
+		if s.Fix != "" {
+			fprintf(env.Stderr, "    fix: %s\n", s.Fix)
+		}
+	}
+	fprintf(env.Stderr, "vcs: %s: %d ok, %d failed, %d skipped, %d not run. Scope: %s\n", rep.Hook,
+		rep.Count(hooks.StepOK), rep.Count(hooks.StepFailed), rep.Count(hooks.StepSkipped), rep.Count(hooks.StepNotRun), rep.Scope)
+
+	if o.flags["json"] == "true" {
+		b, err := json.MarshalIndent(rep, "", "  ")
+		if err != nil {
+			fprintf(env.Stderr, "vcs: %v\n", err)
+			return ExitFail
+		}
+		fprintln(env.Stdout, string(b))
+	}
+	switch {
+	case rep.Count(hooks.StepFailed) > 0:
+		return ExitLint
+	case rep.Count(hooks.StepNotRun) > 0:
+		return ExitUnavailable
+	}
+	return ExitOK
 }
