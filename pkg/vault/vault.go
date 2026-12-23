@@ -1,5 +1,5 @@
-// Package vault keeps every secret of vcs, each token and each web session, in one file that is
-// encrypted at rest. No password and no prompt opens it: its key is in the system keyring, or,
+// Package vault keeps every secret of vcs, each token and each web session, in one encrypted
+// file. No password and no prompt opens it: its key is in the system keyring, or,
 // when no keyring answers, in a key file outside the config directory.
 //
 // What this protects. With the key in a file, a copy of the config directory alone stays
