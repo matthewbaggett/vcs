@@ -1,0 +1,18 @@
+[tools]
+hk = "2.13.0"
+go = ["1.27.3", "1.26"]
+"go:example.com/cmd/golangci-lint" = { version = "2" }
+
+[tools."http:vcs"]
+version = "0.0.10"
+url = "https://forge.example/vcs.tar.gz"
+
+[tasks]
+lint = "golangci-lint run ./..."
+
+[tasks.check]
+run = ["go vet ./...", "go test ./..."]
+
+[tasks.hooks]
+description = "Install the git hooks."
+run = "hk install"
