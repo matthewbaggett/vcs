@@ -200,7 +200,7 @@ func hint(v Verb, code int, o opts, env Env) {
 }
 
 // valued flags take a value. Every other flag is an error.
-var valued = map[string]bool{"vale-config": true, "event": true, "path": true, "line": true, "inline-body": true, "user": true, "title": true, "repo": true, "host": true, "caller": true, "branch": true, "sha": true, "status": true, "limit": true, "tail": true, "o": true, "interval": true, "timeout": true, "body": true, "body-file": true, "head": true, "base": true, "state": true, "label": true, "milestone": true, "method": true, "due": true, "desc": true, "add-label": true, "rm-label": true, "live": true, "query": true, "trace": true, "remote": true, "kind": true, "value-file": true, "from-env": true, "ref": true, "input": true, "stale-days": true, "max-mib": true, "sha256": true, "pr": true, "author": true, "auto": true, "daily": true, "result": true, "summary-file": true, "key": true}
+var valued = map[string]bool{"vale-config": true, "event": true, "path": true, "line": true, "inline-body": true, "user": true, "title": true, "repo": true, "host": true, "caller": true, "branch": true, "sha": true, "status": true, "limit": true, "tail": true, "o": true, "interval": true, "timeout": true, "body": true, "body-file": true, "head": true, "base": true, "file": true, "state": true, "label": true, "milestone": true, "method": true, "due": true, "desc": true, "add-label": true, "rm-label": true, "live": true, "query": true, "trace": true, "remote": true, "kind": true, "value-file": true, "from-env": true, "ref": true, "input": true, "stale-days": true, "max-mib": true, "sha256": true, "pr": true, "author": true, "auto": true, "daily": true, "result": true, "summary-file": true, "key": true}
 
 // boolean flags take no value.
 var boolean = map[string]bool{"failed": true, "comment": true, "all": true, "draft": true, "ci": true, "delete-branch": true, "mine": true, "check": true, "dry-run": true, "write": true, "pushed": true, "latest": true, "description": true, "allow-newest": true, "all-authors": true, "new": true, "include-self": true, "json": true, "inline": true, "header": true, "yes": true, "host-wide": true}
@@ -271,6 +271,12 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 	}
 	if v.Noun == "ci" && v.Name == "notify" {
 		return ciNotify(ctx, v, o, env)
+	}
+	if v.Noun == "check" && v.Name == "screenshots" {
+		return checkScreenshots(ctx, v, o, env)
+	}
+	if v.Noun == "check" {
+		return checkAttribution(ctx, v, o, env)
 	}
 	if v.Noun == "doctor" {
 		return doctorVerb(ctx, v, o, env)
