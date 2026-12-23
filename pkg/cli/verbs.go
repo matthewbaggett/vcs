@@ -1148,6 +1148,33 @@ var Tree = []Verb{
 		},
 	},
 	{
+		Noun: "check", Name: "screenshots",
+		Usage:   "vcs check screenshots <base-ref> <head-ref>",
+		Summary: "Fail a pull request that changes what a user sees and carries no screenshot. It reads the files that the head adds since it left the base. A visual file is a template, an asset, or a public stylesheet or script. VISUAL_PATHS_RE names other paths. PR_BODY, PR_LABELS, and PR_ASSET_COUNT give the pull request. The label no-visual-change skips the check. It never calls the forge.",
+		Output:  "One line that starts with `screenshots:`. A failure lists the visual files and says how to add proof, on standard error.",
+		Exits:   []string{"0 exempt, labelled, or proven", "1 a visual change with no proof, or git could not compare the refs", "64 usage error"},
+		Hints: map[string]string{
+			OutOK:          "",
+			OutFail:        "add a commit-pinned screenshot link or an attachment to the pull request body, then run the command again",
+			OutUsage:       "give the base ref and the head ref",
+			OutUnavailable: "",
+		},
+	},
+	{
+		Noun: "check", Name: "attribution",
+		Usage:   "vcs check attribution [<base> [<head>]] | --file <path>",
+		Summary: "Fail a commit or a text that credits an AI tool. It reads each commit message from the base to the head. With no refs, it reads from `origin/main` to `HEAD`. With --file, it reads one file, such as a pull request body. It never calls the forge.",
+		Output:  "One line when clean. Else `FORBIDDEN ATTRIBUTION TRAILER`, then each line with its number.",
+		Flags:   []Flag{{"--file", "Check the text of this file in place of commits."}},
+		Exits:   []string{"0 clean", "1 a credit line, or git or the file gave an error", "64 usage error"},
+		Hints: map[string]string{
+			OutOK:          "",
+			OutFail:        "take the credit line out of each message or text that vcs named",
+			OutUsage:       "give up to two refs, or --file with a path",
+			OutUnavailable: "",
+		},
+	},
+	{
 		Noun: "hooks", Name: "detect",
 		Usage:   "vcs hooks detect [<dir>] [--json]",
 		Summary: "List the checks that a project declares. It reads the tools and tasks of mise.toml. It asks hk for the plan of pre-commit, commit-msg, and pre-push. It lists the executable hook files and scripts/vcs-checks.sh. It runs no step, installs no tool, and never calls the forge. When hk cannot read hk.pkl, it prints the names that it finds in the text.",

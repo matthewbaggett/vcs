@@ -17,6 +17,7 @@ var NounPurpose = map[string]string{
 	"ci":         "Read CI runs, jobs, logs, and artifacts. Restart a run.",
 	"comment":    "Post, reply to, edit, and list comments.",
 	"docs":       "Build the command pages.",
+	"check":      "Run a check of a pull request or its commits, for CI.",
 	"hooks":      "Read, run, and verify the checks that the project declares.",
 	"guard":      "Check one tool call of Claude Code before it runs, for a PreToolUse hook.",
 	"doctor":     "Check that the project forces agents to use vcs: the Claude Code settings and the git hooks.",
