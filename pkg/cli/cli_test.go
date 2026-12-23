@@ -743,6 +743,10 @@ func TestPRMergeVerb(t *testing.T) {
 	if code, _, errb := run(t, fake{err: errors.New("boom")}, nil, false, "pr", "merge", "12"); code != ExitFail || !strings.Contains(errb, "boom") {
 		t.Errorf("failure: %d %q", code, errb)
 	}
+	kept := fake{err: &forge.BranchKept{Branch: "topic", Why: "it is in a fork"}}
+	if code, out, errb := run(t, kept, nil, false, "pr", "merge", "12", "--delete-branch"); code != ExitOK || out != "merged\t12\n" || !strings.Contains(errb, "the branch topic stays: it is in a fork") {
+		t.Errorf("kept: %d %q %q", code, out, errb)
+	}
 }
 
 func (f fake) MilestoneList(_ context.Context, state string) ([]forge.Milestone, error) {

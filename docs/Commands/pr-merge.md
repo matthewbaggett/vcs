@@ -1,6 +1,6 @@
 # The `vcs pr merge` command
 
-Merge a pull request. Run it only when the owner has said to merge that pull request. The command does not check the checks, so run vcs pr status first.
+Merge a pull request. Run it only when the owner has said to merge that pull request. The command does not check the checks, so run vcs pr status first. It works on Forgejo, Gitea, and GitHub.
 
 The command tree generates this page, so change the tree and not the page.
 
@@ -12,7 +12,7 @@ vcs pr merge <n> [--method merge|rebase|rebase-merge|squash] [--delete-branch]
 
 ## Output
 
-One line: `merged` and the number.
+One line: `merged` and the number. If the head branch stays after the merge, a note on standard error says why.
 
 ## Example
 
@@ -27,8 +27,8 @@ merged 13
 
 | Flag | Meaning |
 |---|---|
-| `--method` | How to merge. The default is merge. |
-| `--delete-branch` | Delete the head branch after the merge. |
+| `--method` | How to merge. The default is merge. GitHub takes merge, rebase, and squash only. |
+| `--delete-branch` | Delete the head branch after the merge. On GitHub, the branch of a fork stays. |
 
 ## Exit codes
 

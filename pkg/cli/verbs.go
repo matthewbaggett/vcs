@@ -245,11 +245,11 @@ var Tree = []Verb{
 	{
 		Noun: "pr", Name: "merge", Sends: true,
 		Usage:   "vcs pr merge <n> [--method merge|rebase|rebase-merge|squash] [--delete-branch]",
-		Summary: "Merge a pull request. Run it only when the owner has said to merge that pull request. The command does not check the checks, so run vcs pr status first.",
-		Output:  "One line: `merged` and the number.",
+		Summary: "Merge a pull request. Run it only when the owner has said to merge that pull request. The command does not check the checks, so run vcs pr status first. It works on Forgejo, Gitea, and GitHub.",
+		Output:  "One line: `merged` and the number. If the head branch stays after the merge, a note on standard error says why.",
 		Flags: []Flag{
-			{"--method", "How to merge. The default is merge."},
-			{"--delete-branch", "Delete the head branch after the merge."},
+			{"--method", "How to merge. The default is merge. GitHub takes merge, rebase, and squash only."},
+			{"--delete-branch", "Delete the head branch after the merge. On GitHub, the branch of a fork stays."},
 		},
 		Exits: []string{"0 merged", "1 the call failed, the server refused the merge, or the pull request already merged", "64 usage error", "69 no usable driver, or the driver has no pr merge"},
 		Hints: map[string]string{
