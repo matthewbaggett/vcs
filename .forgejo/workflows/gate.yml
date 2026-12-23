@@ -30,6 +30,23 @@ jobs:
         run: test ! -f go.mod || go vet ./...
       - name: Lint Go
         run: test ! -f go.mod || go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0 run ./...
+      # It fails on a fault with a fix in a function that the code calls. The log lists each fault.
+      - name: Known faults
+        run: |
+          go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 -format json ./... > govulncheck.json
+          go run ./tools/vulngate < govulncheck.json > fault-scan.txt && code=0 || code=$?
+          cat fault-scan.txt
+          exit "$code"
+      # A weekly pass reads the result here, with no local tool.
+      - name: Keep the fault scan
+        if: always()
+        uses: actions/upload-artifact@v3
+        with:
+          name: fault-scan
+          path: |
+            fault-scan.txt
+            govulncheck.json
+          if-no-files-found: ignore
       - name: Test
         run: test ! -f go.mod || go test ./...
       - name: Coverage floor

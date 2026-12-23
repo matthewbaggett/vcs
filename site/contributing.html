@@ -56,6 +56,10 @@ shape <code>type/short-description</code> stays.</p>
 </tbody>
 </table>
 <h2 id="generated-files">Generated files</h2>
+<p>CI also runs one check that you do not need to run. It scans for known faults in the modules with
+<code>govulncheck</code>. It fails on a fault that has a fix, in a function that the code calls. The
+<code>fault-scan</code> artifact of each run holds the result.</p>
+<h2 id="generated-files-1">Generated files</h2>
 <p>Two folders hold generated files. Never edit them by hand.</p>
 <table>
 <thead>
