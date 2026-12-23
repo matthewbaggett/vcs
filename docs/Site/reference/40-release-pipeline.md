@@ -15,6 +15,13 @@ Each of these events also builds the image `ghcr.io/matthewbaggett/vcs`. A push 
 `dev-<short sha>` and `dev`. A tag `v*` tags it with the version and `latest`. The pipeline pushes
 the image when the repository holds the secret `GHCR_TOKEN`.
 
+## A run that stops half way
+
+The script `.forgejo/scripts/release.sh` makes each release. A new release is a draft until it holds
+all its files, so it never counts as `latest` with a file missing. The script tries each upload five
+times. To repair a release, run the job again. The script uses the same release, and replaces each
+file of the same name.
+
 ## The names latest and dev
 
 | Name | Holds |
@@ -23,8 +30,7 @@ the image when the repository holds the secret `GHCR_TOKEN`.
 | `dev` | The newest build of `main` |
 
 Each push to `main` removes the release `dev` and its tag, and makes them again with the new files.
-The script `.forgejo/scripts/dev-release.sh` does this on Forgejo, and on GitHub with the secret
-`GH_RELEASE_TOKEN`. A run for an older commit of `main` changes nothing. It is a pre-release, so it
+It does this on Forgejo, and on GitHub with the secret `GH_RELEASE_TOKEN`. A run for an older commit of `main` changes nothing. It is a pre-release, so it
 never counts as `latest`, and `vcs update` does not move to it.
 
 ## Flow
