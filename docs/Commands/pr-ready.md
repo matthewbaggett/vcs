@@ -37,6 +37,6 @@ A person never sees these. An agent sees one as a `vcs: next:` line on stderr.
 | Outcome | Hint |
 |---|---|
 | fail | check the number and the token |
-| ok | run vcs pr status <n> to check the merge state |
+| ok | run vcs pr feedback list --pr <n>. Run vcs pr merge <n> only after the owner agrees |
 | unavailable | stop and ask the user. This host has no driver yet |
 | usage | give the pull request number |

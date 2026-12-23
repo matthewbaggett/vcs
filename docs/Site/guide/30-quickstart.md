@@ -71,3 +71,7 @@ vcs ci log <job-id> --tail 50
 ## Next
 
 Read [Concepts](concepts.md), then browse [the command list](commands.md).
+
+## Next
+
+See [the work loop](work-loop.md) for the order of the commands.
