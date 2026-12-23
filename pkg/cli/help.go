@@ -18,6 +18,7 @@ var NounPurpose = map[string]string{
 	"comment":    "Post, reply to, edit, and list comments.",
 	"docs":       "Build the command pages.",
 	"hooks":      "Read, run, and verify the checks that the project declares.",
+	"guard":      "Check one tool call of Claude Code before it runs, for a PreToolUse hook.",
 	"doctor":     "Check that the project forces agents to use vcs: the Claude Code settings and the git hooks.",
 	"git":        "Run git through the checked verbs.",
 	"issue":      "Create, edit, list, and read issues.",

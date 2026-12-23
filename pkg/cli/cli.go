@@ -152,7 +152,7 @@ func Run(ctx context.Context, args []string, env Env) int {
 		fprintf(env.Stderr, "vcs: %v\n", err)
 		return ExitUsage
 	}
-	noVerb := len(o.pos) > 0 && (o.pos[0] == "attach" || o.pos[0] == "doctor" || o.pos[0] == "update")
+	noVerb := len(o.pos) > 0 && (o.pos[0] == "attach" || o.pos[0] == "doctor" || o.pos[0] == "guard" || o.pos[0] == "update")
 	if len(o.pos) < 2 && (len(o.pos) != 1 || !noVerb) {
 		fprintln(env.Stderr, "usage: vcs <noun> <verb> [args]. Run: vcs help")
 		return ExitUsage
@@ -266,6 +266,9 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 	}
 	if v.Noun == "hooks" {
 		return hooksDetect(ctx, v, o, env)
+	}
+	if v.Noun == "guard" {
+		return guardVerb(ctx, v, o, env)
 	}
 	if v.Noun == "doctor" {
 		return doctorVerb(ctx, v, o, env)

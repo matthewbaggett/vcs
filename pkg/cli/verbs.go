@@ -1118,6 +1118,19 @@ var Tree = []Verb{
 		},
 	},
 	{
+		Noun: "guard", Name: "",
+		Usage:   "vcs guard < call.json",
+		Summary: "Check one tool call of Claude Code before it runs, as a PreToolUse hook does. It reads the call as JSON on standard input. It holds the rules of vcs-guard.sh and mcp-write-guard.sh of agent-standards, and needs no jq and no perl. It does not change any settings file. A call that it can not read passes, as with the scripts.",
+		Output:  "Nothing for a call that passes. For a refused call, one line of JSON with a deny decision and the reason. The exit code is 0 in both cases.",
+		Exits:   []string{"0 the call passed, or the refusal is on standard output", "64 usage error"},
+		Hints: map[string]string{
+			OutOK:          "",
+			OutFail:        "",
+			OutUsage:       "give no argument, and send the call on standard input",
+			OutUnavailable: "",
+		},
+	},
+	{
 		Noun: "doctor", Name: "",
 		Usage:   "vcs doctor [<dir>] [--json] [--ci]",
 		Summary: "Check that a project forces its agents to use vcs. It reads the Claude Code settings of the user, the project, and the local file, merged. It reads mise.toml, hk.pkl, and the git hooks too. The deny list must block gh, fj, tea, and each git write verb. Git reads must stay open. A PreToolUse hook with the matcher Bash must run an executable vcs-guard.sh. No env value or permission rule may bypass a guard. The file mise.toml must pin vcs with rename_exe. The file hk.pkl must have a pre-commit lint step and a pre-push test step. The git hooks must exist in the checkout. It also reports which permission rule covers vcs pr merge and vcs pr tick, each also after mise exec --. A rule in `permissions.deny` wins over one in `permissions.ask`, and that one wins over `permissions.allow`. With no rule it warns, because auto mode may refuse a merge. Only the person adds a permission rule. The command never edits a file and never calls the network.",
