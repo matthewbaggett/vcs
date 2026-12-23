@@ -17,7 +17,7 @@ each finding on stderr.
 | Staged Markdown | The Vale findings of each staged `.md` file | The `.vale.ini` at the top of the repo, and the index of git |
 
 `vcs git commit` runs the staged Markdown check after the message lint. It reads each file from
-the index, not from the working tree. A finding exits 65. A Vale that can't start or run also
+the index, not from the working tree. A finding exits 65. A Vale that cannot start or run also
 exits 65. A repo with no `.vale.ini`, or an index with no `.md` file, passes with a note.
 
 The checkers run in this order, and `vcs` sorts the findings by line and column. Each finding
@@ -31,10 +31,10 @@ vcs: lint: 1 finding(s). Nothing was sent
 ## Strict by design
 
 - A checker that fails to run makes the verb exit 65. A text that no checker saw never goes out.
-- A checker that can't start stops `vcs` with exit 69, before the verb runs.
+- A checker that cannot start stops `vcs` with exit 69, before the verb runs.
 - By default there is no warning tier. Vale reports each match, whatever its severity. Each match
   is a finding. A project can change this for a named style. See [Advisory findings](#advisory-findings).
-- An agent can't skip the check. The lint runs inside the verb, not in a separate script that an
+- An agent cannot skip the check. The lint runs inside the verb, not in a separate script that an
   agent can turn off.
 
 ## How you set it up
@@ -59,9 +59,9 @@ hold without a person to remind the writer.
 
 The default is strict. Each finding stops the send. One project can need a softer rule for one
 style. Two rule sets can also disagree. For example, `Microsoft.Contractions` says to write
-`doesn't`, and a house rule can say to write no contraction. Both can't hold.
+`doesn't`, and a house rule can say to write no contraction. Both cannot hold.
 
-`vcs` doesn't pick between style rules. The project that owns the rules decides, and it has two
+`vcs` does not pick between style rules. The project that owns the rules decides, and it has two
 ways to say so:
 
 | You want | Do this |
@@ -69,7 +69,7 @@ ways to say so:
 | A rule gone | Turn it off in the `.vale.ini`, for example `Microsoft.Contractions = NO` |
 | A rule to warn only | List it as advisory in `.vcs.yml` |
 
-An advisory finding prints with the word `advisory`. It doesn't change the exit code. The verb sends
+An advisory finding prints with the word `advisory`. It does not change the exit code. The verb sends
 the text and exits 0. Any other finding in the same text still stops the send.
 
 ```yaml
@@ -83,7 +83,7 @@ lint:
 
 An entry names a checker (`lexi`, `vale`), a Vale style, or one check. The match ignores case.
 `vcs` reads the first `.vcs.yml` that it finds, from the folder of the Vale config up through each
-parent. A file that doesn't parse stops `vcs` with exit 69.
+parent. A file that does not parse stops `vcs` with exit 69.
 
 The staged Markdown check of `vcs git commit` follows the same list.
 
@@ -102,13 +102,13 @@ lint:
 
 Each match of a pattern goes into a code span before Vale reads the text, so no Vale rule fires on
 it. The columns in the findings stay those of your text. The patterns apply to Vale only. They
-don't change lexi. A match that sits in a link address can break the link for Vale, so keep a
+do not change lexi. A match that sits in a link address can break the link for Vale, so keep a
 pattern narrow.
 
 ## Use the rules of another repo
 
 By default, `vcs` reads the `.vale.ini`, the `.alexrc`, and the `.vcs.yml` of the working directory.
-To send text with the rules of another repo, name its Vale config. You don't need to change
+To send text with the rules of another repo, name its Vale config. You do not need to change
 directory.
 
 ```bash
@@ -121,5 +121,5 @@ vcs comment add 5 --body-file body.md --repo owner/name --vale-config ../rules/.
 | `VCS_VALE_CONFIG` | The same, as a variable. The flag wins |
 
 Vale then runs even when the working directory has no `.vale.ini`. The `.alexrc` and the `.vcs.yml`
-come from the folder of that Vale config. A path that isn't a file stops `vcs` with exit 69.
+come from the folder of that Vale config. A path that is not a file stops `vcs` with exit 69.
 `vcs vale`, `vcs lexi`, and `vcs alex` ignore the flag, because they pass their arguments on.
