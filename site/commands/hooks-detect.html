@@ -11,18 +11,20 @@
 <div class="layout">
 <main>
 <h1 id="the-vcs-hooks-detect-command">The <code>vcs hooks detect</code> command</h1>
-<p>List the tools and the tasks that mise.toml declares, and say where each tool is. It reads .mise.toml when there is no mise.toml. It never installs a tool and never calls the forge. It doesn't read hk.pkl or the git hooks yet.</p>
+<p>List the checks that a project declares. It reads the tools and tasks of mise.toml. It asks hk for the plan of pre-commit, commit-msg, and pre-push. It lists the executable hook files and scripts/vcs-checks.sh. It runs no step, installs no tool, and never calls the forge. When hk can't read hk.pkl, it prints the names that it finds in the text.</p>
 <p>The command tree generates this page. Don't edit it by hand.</p>
 <h2 id="usage">Usage</h2>
 <pre><code class="language-text">vcs hooks detect [&lt;dir&gt;] [--json]
 </code></pre>
 <h2 id="output">Output</h2>
-<p>One row for each tool: <code>tool</code>, name, version, and <code>path</code>, <code>mise</code>, or <code>missing</code>. One row for each task: <code>task</code>, name, command. With --json, an object with file, tools, and tasks.</p>
+<p>One row for each item. A tool row has <code>tool</code>, name, version, and <code>path</code>, <code>mise</code>, or <code>missing</code>. A task row has <code>task</code>, name, and command. A hook row has <code>hook</code>, stage, step, and <code>hk</code> or <code>scan</code>. A scan row can have an empty stage or step. A file row has <code>file</code> and path. With --json, one object holds the same data.</p>
 <h2 id="example">Example</h2>
 <p>The output below is an example with made-up data, not a real run.</p>
 <pre><code class="language-text">$ vcs hooks detect
 tool	hk	2.13.0	mise
 task	hooks	hk install
+hook	pre-commit	shellcheck	hk
+file	.git/hooks/pre-commit
 </code></pre>
 <h2 id="flags">Flags</h2>
 <table>
@@ -41,10 +43,10 @@ task	hooks	hk install
 </table>
 <h2 id="exit-codes">Exit codes</h2>
 <ul>
-<li>0 listed, or the project has no mise file</li>
-<li>1 the mise file has an error</li>
+<li>0 listed</li>
+<li>1 a project file has an error</li>
 <li>64 usage error</li>
-<li>69 a pinned tool isn't installed</li>
+<li>69 a pinned tool isn't installed, or hk didn't read hk.pkl</li>
 </ul>
 <h2 id="agent-hints">Agent hints</h2>
 <p>A person never sees these. An agent sees one as a <code>vcs: next:</code> line on stderr.</p>
@@ -58,7 +60,7 @@ task	hooks	hk install
 <tbody>
 <tr>
 <td>fail</td>
-<td>repair the mise file that vcs named, then run vcs hooks detect again</td>
+<td>repair the file that vcs named, then run vcs hooks detect again</td>
 </tr>
 <tr>
 <td>ok</td>
@@ -66,7 +68,7 @@ task	hooks	hk install
 </tr>
 <tr>
 <td>unavailable</td>
-<td>run mise install, then run vcs hooks detect again</td>
+<td>run mise install, then run vcs hooks detect again. A scan row isn't a check that ran</td>
 </tr>
 <tr>
 <td>usage</td>
