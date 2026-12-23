@@ -71,6 +71,7 @@ var Examples = map[string]string{
 	"git rebase":        "$ vcs git rebase origin/main\nvcs: check not-default-branch: ok\nSuccessfully rebased and updated refs/heads/fix/retry.",
 	"git stash":         "$ vcs git stash drop stash@{1}\nvcs: stash stash@{1}: On fix/retry: old idea (sha 2e9a41c0b7d35f1a8c6e4b2d90a7f3c15e8b6d42)\nvcs: this drops the stash. Recover it from the sha above with: git stash store -m <message> <sha>\nDropped stash@{1} (2e9a41c0b7d35f1a8c6e4b2d90a7f3c15e8b6d42)",
 	"git branch":        "$ vcs git branch create fix/retry origin/main\nSwitched to a new branch 'fix/retry'",
+	"guard":             "$ echo '{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"git status\"}}' | vcs guard",
 	"doctor":            "$ vcs doctor\nVCS DOCTOR: 12 ok, 2 to fix.\n  [ok]  deny-gh: gh is blocked\n  [FIX] deny-fj: add to permissions.deny in .claude/settings.json: Bash(fj), Bash(fj *). Use vcs for every fj read and write\n  [FIX] hk-pre-push: hk.pkl has no pre-push hook with a test step. Uncomment the pre-push hook in hk.pkl, and set a test command. Comments do not count",
 	"hooks run":         "$ vcs hooks run pre-commit\nvcs: check pre-commit/shellcheck: ok\nvcs: pre-commit: 1 ok, 0 failed, 0 skipped, 0 not run. Scope: staged files",
 	"check screenshots": "$ PR_BODY='Text only.' vcs check screenshots origin/main HEAD\nscreenshots: no template or front-end change - exempt",
