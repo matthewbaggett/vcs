@@ -344,6 +344,10 @@
 <td>0 listed; 1 a project file has an error; 64 usage error; 69 a pinned tool is not installed, or hk did not read hk.pkl</td>
 </tr>
 <tr>
+<td><a href="commands/hooks-check.html"><code>vcs hooks check</code></a></td>
+<td>0 each declared stage has its hook; 1 a hook is missing or stale; 64 usage error; 69 hk did not read hk.pkl</td>
+</tr>
+<tr>
 <td><a href="commands/hooks-run.html"><code>vcs hooks run</code></a></td>
 <td>0 each step passed or skipped; 64 usage error. Only commit-msg takes a message file, and it needs one; 65 a step failed; 69 a step could not run: hk, a tool, a container, or the stage is missing</td>
 </tr>
@@ -504,6 +508,7 @@
 </ul>
 <h2>vcs hooks</h2>
 <ul>
+<li><a href="commands/hooks-check.html">hooks check</a></li>
 <li><a href="commands/hooks-detect.html">hooks detect</a></li>
 <li><a href="commands/hooks-run.html">hooks run</a></li>
 </ul>
