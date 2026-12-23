@@ -593,6 +593,9 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 		if code := lintText(env, o.flags["body"]); code != ExitOK {
 			return code
 		}
+		if code := beforePR(ctx, o.flags["head"], env); code != ExitOK {
+			return code
+		}
 		o.flags["body"] = stampTrace(env, o.flags, o.flags["body"])
 	case "comment list", "comment delete":
 		if len(o.pos) != 1 || !isNum(o.pos[0]) {

@@ -81,7 +81,7 @@
 </tr>
 <tr>
 <td><a href="commands/pr-create.html"><code>vcs pr create</code></a></td>
-<td>0 opened; 1 the call failed; 64 usage error; 65 a guard rule or the prose lint refuses the text, and the command sends nothing; 69 no usable driver</td>
+<td>0 opened; 1 the call failed; 64 usage error; 65 a guard rule or the prose lint refuses the text, or a declared step did not pass, and the command sends nothing; 69 no usable driver, or a declared step cannot run</td>
 </tr>
 <tr>
 <td><a href="commands/issue-create.html"><code>vcs issue create</code></a></td>
@@ -309,7 +309,7 @@
 </tr>
 <tr>
 <td><a href="commands/git-push.html"><code>vcs git push</code></a></td>
-<td>0 pushed; 1 a check or git failed; 64 usage error, or a refused flag; 69 this build cannot run git</td>
+<td>0 pushed; 1 a check or git failed; 64 usage error, or a refused flag; 65 a declared step did not pass; 69 this build cannot run git, or a declared step cannot run</td>
 </tr>
 <tr>
 <td><a href="commands/git-merge.html"><code>vcs git merge</code></a></td>

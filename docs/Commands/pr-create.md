@@ -1,6 +1,6 @@
 # The `vcs pr create` command
 
-Open a pull request. The command checks the branch name and the AI credit line, and the prose lint runs on the title and body.
+Open a pull request. The command checks the branch name and the AI credit line, and the prose lint runs on the title and body. When the current branch is the head and holds a commit that origin lacks, a declared pre-push stage of hk.pkl runs first.
 
 The command tree generates this page, so change the tree and not the page.
 
@@ -39,8 +39,8 @@ $ vcs pr create "Add the retry" --head fix/retry --body-file body.md --draft
 - 0 opened
 - 1 the call failed
 - 64 usage error
-- 65 a guard rule or the prose lint refuses the text, and the command sends nothing
-- 69 no usable driver
+- 65 a guard rule or the prose lint refuses the text, or a declared step did not pass, and the command sends nothing
+- 69 no usable driver, or a declared step cannot run
 
 ## Agent hints
 
