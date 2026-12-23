@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>An agent session | vcs</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"><a class="brand" href="index.html">vcs</a><a class="jump" href="#pages">Pages</a></header>
+<div class="layout">
+<main>
+<h1 id="an-agent-session">An agent session</h1>
+<p>An agent works for a long time on one issue after the next. It leaves <code>vcs</code> to do the work, and comes back to it for each step. The example numbers, names, and files are not real. See also <a href="work-loop.html">the work loop</a>.</p>
+<h2 id="the-loop">The loop</h2>
+<figure style="margin:1.5rem 0;overflow-x:auto">
+<svg class="ring" viewBox="0 0 680 960" role="img" aria-label="Work sits in the middle. Six stages ring it: take an issue, commit, open the pull request, checks, review, and finish. Commit, push, checks and review can send the agent back to work." style="display:block;width:100%;min-width:600px;max-width:680px;height:auto;margin:0 auto">
+<style>.ring text{fill:var(--fg);font-size:12px;text-anchor:middle}.ring .h{font-size:14px;font-weight:600}.ring .m{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}.ring .l{text-anchor:start}.ring rect,.ring circle{stroke-width:1}.ring .work{fill:#7f77dd33;stroke:#7f77dd}.ring .step{fill:#1d9e7522;stroke:#1d9e75}.ring .side{fill:#87878722;stroke:#878787}.ring .time{fill:#ef9f2744;stroke:#ef9f27}.ring .ok{fill:#63992233;stroke:#639922}.ring .bad{fill:#e24b4a22;stroke:#e24b4a}.ring path,.ring line{fill:none;stroke:#878787;stroke-width:1.5}.ring .ring{stroke-width:1;stroke-dasharray:2 5}.ring .back{stroke:#e24b4a}.ring .head{fill:#878787;stroke:none}.ring .headr{fill:#e24b4a;stroke:none}</style>
+<defs><marker id="ring-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="head" d="M0 0L10 5L0 10z"/></marker><marker id="ring-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="headr" d="M0 0L10 5L0 10z"/></marker></defs>
+<path class="ring" d="M442 80Q540 84 540 179"/>
+<path class="ring" d="M566 289Q622 390 566 491"/>
+<path class="ring" d="M540 601Q540 706 444 706"/>
+<path class="ring" d="M238 706Q140 706 140 601"/>
+<path class="ring" d="M114 491Q58 390 114 289"/>
+<path class="ring" d="M140 181Q140 80 236 80"/>
+<path class="head" d="M534 172L540 184L546 172Z"/>
+<path class="head" d="M563 482L563 495L574 488Z"/>
+<path class="head" d="M451 700L439 706L451 712Z"/>
+<path class="head" d="M134 612L140 600L146 612Z"/>
+<path class="head" d="M106 298L117 286L117 299Z"/>
+<path class="head" d="M229 74L241 80L229 86Z"/>
+<path d="M340 152V308" marker-end="url(#ring-a)"/>
+<path d="M398 331Q412 272 438 252" marker-end="url(#ring-a)"/>
+<path d="M415 430Q430 478 438 506" marker-end="url(#ring-a)"/>
+<path d="M326 470Q312 560 326 646" marker-end="url(#ring-a)"/>
+<path d="M265 430Q250 508 242 530" marker-end="url(#ring-a)"/>
+<path class="back" d="M440 276Q432 325 417 350" marker-end="url(#ring-r)"/>
+<path class="back" d="M438 532Q412 500 398 450" marker-end="url(#ring-r)"/>
+<path class="back" d="M354 646Q368 560 354 472" marker-end="url(#ring-r)"/>
+<path class="back" d="M242 508Q248 462 263 431" marker-end="url(#ring-r)"/>
+<circle class="work" cx="340" cy="390" r="80"/>
+<text x="340" y="378" class="h">Work</text>
+<text x="340" y="400">edit, test,</text>
+<text x="340" y="416">refactor ↻</text>
+<rect class="step" x="240" y="28" width="200" height="122" rx="12"/>
+<text x="340" y="52" class="h">Take an issue</text>
+<text x="340" y="76" class="m">vcs issue view 14</text>
+<text x="340" y="96" class="m">vcs issue edit 14</text>
+<text x="340" y="116" class="m">vcs board move 3 Doing 14</text>
+<text x="340" y="136" class="m">vcs git branch create</text>
+<rect class="step" x="440" y="183" width="200" height="104" rx="12"/>
+<text x="540" y="207" class="h">Commit</text>
+<text x="540" y="231" class="m">vcs git add .</text>
+<text x="540" y="251" class="m">vcs git commit</text>
+<rect class="time" x="450" y="257" width="180" height="19" rx="4"/>
+<text x="540" y="271" class="m">vcs time add 14 45m</text>
+<rect class="step" x="440" y="495" width="200" height="104" rx="12"/>
+<text x="540" y="519" class="h">Open the PR</text>
+<text x="540" y="543" class="m">vcs git push</text>
+<text x="540" y="563" class="m">vcs pr create --draft</text>
+<text x="540" y="583" class="m">vcs attach 13 shot.png</text>
+<rect class="step" x="240" y="648" width="200" height="122" rx="12"/>
+<text x="340" y="672" class="h">Checks</text>
+<text x="340" y="696" class="m">vcs pr watch 13</text>
+<text x="340" y="716" class="m">vcs ci failed 13</text>
+<text x="340" y="736" class="m">vcs ci log 902</text>
+<text x="340" y="756" class="m">vcs ci rerun 77</text>
+<rect class="step" x="40" y="495" width="200" height="104" rx="12"/>
+<text x="140" y="519" class="h">Review</text>
+<text x="140" y="543" class="m">vcs pr feedback list</text>
+<text x="140" y="563" class="m">vcs comment reply 88</text>
+<text x="140" y="583" class="m">vcs pr ready 13</text>
+<rect class="step" x="40" y="183" width="200" height="104" rx="12"/>
+<text x="140" y="207" class="h">Finish</text>
+<text x="140" y="231" class="m">vcs pr merge 13</text>
+<rect class="time" x="50" y="237" width="180" height="19" rx="4"/>
+<text x="140" y="251" class="m">vcs time total 14</text>
+<text x="140" y="271" class="m">vcs issue create</text>
+<text x="340" y="804">Now and then</text>
+<rect class="side" x="40" y="818" width="190" height="104" rx="12"/>
+<text x="135" y="842" class="h">Ship</text>
+<text x="135" y="866" class="m">vcs ci dispatch</text>
+<text x="135" y="886" class="m">vcs ci artifacts</text>
+<text x="135" y="906" class="m">vcs package upload</text>
+<rect class="side" x="245" y="818" width="190" height="104" rx="12"/>
+<text x="340" y="842" class="h">Plan</text>
+<text x="340" y="866" class="m">vcs label create</text>
+<text x="340" y="886" class="m">vcs milestone create</text>
+<text x="340" y="906" class="m">vcs board view</text>
+<rect class="side" x="450" y="818" width="190" height="104" rx="12"/>
+<text x="545" y="842" class="h">Set up</text>
+<text x="545" y="866" class="m">vcs secret set</text>
+<text x="545" y="886" class="m">vcs protection list</text>
+<text x="545" y="906" class="m">vcs doctor</text>
+<rect class="time" x="210" y="936" width="14" height="14" rx="3"/>
+<text x="230" y="948" class="l">time tracking</text>
+<line class="back" x1="360" y1="943" x2="386" y2="943"/>
+<text x="394" y="948" class="l">sends you back to work</text>
+</svg>
+<figcaption>The work is in the middle. A red arrow sends the agent back to it.</figcaption>
+</figure>
+<p>Some commands take more arguments than the picture shows. To move a card or to run CI again on Forgejo, first run <code>vcs session login</code>.</p>
+<h2 id="what-vcs-checks">What vcs checks</h2>
+<p>Each commit, push, and text passes checks before it leaves the machine. See <a href="language-enforcement.html">language enforcement</a>.</p>
+<figure style="margin:1.5rem 0;overflow-x:auto">
+<svg class="gate" viewBox="0 0 680 720" role="img" aria-label="A Claude Code hook refuses raw git and gh commands. Then commit, push and text-sending verbs each pass their own checks. A finding stops the command." style="display:block;width:100%;min-width:600px;max-width:680px;height:auto;margin:0 auto">
+<style>.gate text{fill:var(--fg);font-size:12px;text-anchor:middle}.gate .h{font-size:14px;font-weight:600}.gate .m{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}.gate .l{text-anchor:start}.gate rect,.gate circle{stroke-width:1}.gate .work{fill:#7f77dd33;stroke:#7f77dd}.gate .step{fill:#1d9e7522;stroke:#1d9e75}.gate .side{fill:#87878722;stroke:#878787}.gate .time{fill:#ef9f2744;stroke:#ef9f27}.gate .ok{fill:#63992233;stroke:#639922}.gate .bad{fill:#e24b4a22;stroke:#e24b4a}.gate path,.gate line{fill:none;stroke:#878787;stroke-width:1.5}.gate .ring{stroke-width:1;stroke-dasharray:2 5}.gate .back{stroke:#e24b4a}.gate .head{fill:#878787;stroke:none}.gate .headr{fill:#e24b4a;stroke:none}</style>
+<defs><marker id="gate-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="head" d="M0 0L10 5L0 10z"/></marker><marker id="gate-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="headr" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="side" x="150" y="20" width="380" height="56" rx="8"/>
+<text x="340" y="42" class="h">vcs guard, a Claude Code hook</text>
+<text x="340" y="62">refuses raw gh and git commit, push, merge</text>
+<path d="M340 76V98H135V118" marker-end="url(#gate-a)"/>
+<path d="M340 76V118" marker-end="url(#gate-a)"/>
+<path d="M340 98H545V118" marker-end="url(#gate-a)"/>
+<path d="M135 198V208" marker-end="url(#gate-a)"/>
+<path d="M135 266V286" marker-end="url(#gate-a)"/>
+<path d="M135 344V364" marker-end="url(#gate-a)"/>
+<path d="M135 422V442" marker-end="url(#gate-a)"/>
+<path d="M135 500V522" marker-end="url(#gate-a)"/>
+<path d="M340 198V208" marker-end="url(#gate-a)"/>
+<path d="M340 266V522" marker-end="url(#gate-a)"/>
+<path d="M545 198V208" marker-end="url(#gate-a)"/>
+<path d="M545 266V286" marker-end="url(#gate-a)"/>
+<path d="M545 344V364" marker-end="url(#gate-a)"/>
+<path d="M545 422V522" marker-end="url(#gate-a)"/>
+<text x="135" y="136" class="h">vcs git commit</text>
+<text x="340" y="136" class="h">vcs git push</text>
+<text x="545" y="136" class="h">pr, issue, comment</text>
+<rect class="step" x="40" y="142" width="190" height="56" rx="8"/>
+<text x="135" y="164" class="h">Guard</text>
+<text x="135" y="184">branch, main, no bypass</text>
+<rect class="step" x="40" y="210" width="190" height="56" rx="8"/>
+<text x="135" y="232" class="h">Message language</text>
+<text x="135" y="252">lexi, Vale, no AI credit</text>
+<rect class="step" x="40" y="288" width="190" height="56" rx="8"/>
+<text x="135" y="310" class="h">Staged Markdown</text>
+<text x="135" y="330">Vale, from the index</text>
+<rect class="step" x="40" y="366" width="190" height="56" rx="8"/>
+<text x="135" y="388" class="h">Project checks</text>
+<text x="135" y="408">branch name script and more</text>
+<rect class="step" x="40" y="444" width="190" height="56" rx="8"/>
+<text x="135" y="466" class="h">Commit hooks</text>
+<text x="135" y="486">hk, or the common set</text>
+<rect class="step" x="245" y="142" width="190" height="56" rx="8"/>
+<text x="340" y="164" class="h">Guard</text>
+<text x="340" y="184">no force, no bypass</text>
+<rect class="step" x="245" y="210" width="190" height="56" rx="8"/>
+<text x="340" y="232" class="h">Pre-push hooks</text>
+<text x="340" y="252">hk, or secrets and tests</text>
+<rect class="step" x="450" y="142" width="190" height="56" rx="8"/>
+<text x="545" y="164" class="h">lexi</text>
+<text x="545" y="184">inclusive language, always</text>
+<rect class="step" x="450" y="210" width="190" height="56" rx="8"/>
+<text x="545" y="232" class="h">Vale</text>
+<text x="545" y="252">when .vale.ini exists</text>
+<rect class="step" x="450" y="288" width="190" height="56" rx="8"/>
+<text x="545" y="310" class="h">Credit guard</text>
+<text x="545" y="330">no AI credit line</text>
+<rect class="step" x="450" y="366" width="190" height="56" rx="8"/>
+<text x="545" y="388" class="h">Verdict</text>
+<text x="545" y="408">advisory rules only warn</text>
+<rect class="ok" x="40" y="524" width="190" height="56" rx="8"/>
+<text x="135" y="546" class="h">Committed</text>
+<text x="135" y="566">the change is local</text>
+<rect class="ok" x="245" y="524" width="190" height="56" rx="8"/>
+<text x="340" y="546" class="h">Pushed</text>
+<text x="340" y="566">next: vcs pr watch</text>
+<rect class="ok" x="450" y="524" width="190" height="56" rx="8"/>
+<text x="545" y="546" class="h">Sent</text>
+<text x="545" y="566">the forge holds the text</text>
+<rect class="bad" x="40" y="612" width="600" height="56" rx="8"/>
+<text x="340" y="634" class="h">A finding stops the command, and nothing leaves</text>
+<text x="340" y="654">exit 65: words or a declared step. exit 1: another check. exit 64: a refused flag.</text>
+<text x="340" y="700">↻ read the finding, fix it, and run the command again</text>
+</svg>
+<figcaption>Each path has its own checks. One finding stops the command.</figcaption>
+</figure>
+
+</main>
+<nav class="side" id="pages" aria-label="Pages">
+<h2>Guide</h2>
+<ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="language-enforcement.html">Language enforcement</a></li>
+<li><a href="dependencies.html">Dependencies</a></li>
+<li><a href="install.html">Install</a></li>
+<li><a href="quickstart.html">Quickstart</a></li>
+<li><a href="work-loop.html">The work loop</a></li>
+<li><a href="loop-developer.html">The loop for a developer</a></li>
+<li><a href="loop-agent.html">The loop for an agent</a></li>
+<li><a href="agent-session.html" aria-current="page">An agent session</a></li>
+<li><a href="concepts.html">Concepts</a></li>
+</ul>
+<h2>Reference</h2>
+<ul>
+<li><a href="configuration.html">Configuration</a></li>
+<li><a href="artifacts.html">Artifacts</a></li>
+<li><a href="thin-scripts.html">Thin scripts</a></li>
+<li><a href="release-pipeline.html">Release pipeline</a></li>
+<li><a href="contributing.html">Contributing</a></li>
+<li><a href="commands.html">Commands</a></li>
+<li><a href="exit-codes.html">Exit codes and agent hints</a></li>
+</ul>
+<h2>vcs alex</h2>
+<ul>
+<li><a href="commands/alex.html">alex</a></li>
+</ul>
+<h2>vcs attach</h2>
+<ul>
+<li><a href="commands/attach.html">attach</a></li>
+</ul>
+<h2>vcs auth</h2>
+<ul>
+<li><a href="commands/auth-logout.html">auth logout</a></li>
+<li><a href="commands/auth-setup.html">auth setup</a></li>
+<li><a href="commands/auth-status.html">auth status</a></li>
+</ul>
+<h2>vcs board</h2>
+<ul>
+<li><a href="commands/board-add.html">board add</a></li>
+<li><a href="commands/board-list.html">board list</a></li>
+<li><a href="commands/board-move.html">board move</a></li>
+<li><a href="commands/board-view.html">board view</a></li>
+</ul>
+<h2>vcs check</h2>
+<ul>
+<li><a href="commands/check-attribution.html">check attribution</a></li>
+<li><a href="commands/check-screenshots.html">check screenshots</a></li>
+</ul>
+<h2>vcs ci</h2>
+<ul>
+<li><a href="commands/ci-artifact-get.html">ci artifact get</a></li>
+<li><a href="commands/ci-artifacts.html">ci artifacts</a></li>
+<li><a href="commands/ci-dispatch.html">ci dispatch</a></li>
+<li><a href="commands/ci-failed.html">ci failed</a></li>
+<li><a href="commands/ci-jobs.html">ci jobs</a></li>
+<li><a href="commands/ci-log.html">ci log</a></li>
+<li><a href="commands/ci-notify.html">ci notify</a></li>
+<li><a href="commands/ci-rerun.html">ci rerun</a></li>
+<li><a href="commands/ci-runs.html">ci runs</a></li>
+<li><a href="commands/ci-watch.html">ci watch</a></li>
+</ul>
+<h2>vcs comment</h2>
+<ul>
+<li><a href="commands/comment-add.html">comment add</a></li>
+<li><a href="commands/comment-delete.html">comment delete</a></li>
+<li><a href="commands/comment-edit.html">comment edit</a></li>
+<li><a href="commands/comment-list.html">comment list</a></li>
+<li><a href="commands/comment-reply.html">comment reply</a></li>
+</ul>
+<h2>vcs docs</h2>
+<ul>
+<li><a href="commands/docs-gen.html">docs gen</a></li>
+<li><a href="commands/docs-report.html">docs report</a></li>
+</ul>
+<h2>vcs doctor</h2>
+<ul>
+<li><a href="commands/doctor.html">doctor</a></li>
+</ul>
+<h2>vcs git</h2>
+<ul>
+<li><a href="commands/git-branch.html">git branch</a></li>
+<li><a href="commands/git-commit.html">git commit</a></li>
+<li><a href="commands/git-merge.html">git merge</a></li>
+<li><a href="commands/git-pull.html">git pull</a></li>
+<li><a href="commands/git-push.html">git push</a></li>
+<li><a href="commands/git-rebase.html">git rebase</a></li>
+<li><a href="commands/git-stash.html">git stash</a></li>
+</ul>
+<h2>vcs guard</h2>
+<ul>
+<li><a href="commands/guard.html">guard</a></li>
+</ul>
+<h2>vcs help</h2>
+<ul>
+<li><a href="commands/help.html">help</a></li>
+</ul>
+<h2>vcs hooks</h2>
+<ul>
+<li><a href="commands/hooks-check.html">hooks check</a></li>
+<li><a href="commands/hooks-detect.html">hooks detect</a></li>
+<li><a href="commands/hooks-run.html">hooks run</a></li>
+</ul>
+<h2>vcs issue</h2>
+<ul>
+<li><a href="commands/issue-create.html">issue create</a></li>
+<li><a href="commands/issue-edit.html">issue edit</a></li>
+<li><a href="commands/issue-list.html">issue list</a></li>
+<li><a href="commands/issue-newer.html">issue newer</a></li>
+<li><a href="commands/issue-timeline.html">issue timeline</a></li>
+<li><a href="commands/issue-top.html">issue top</a></li>
+<li><a href="commands/issue-view.html">issue view</a></li>
+</ul>
+<h2>vcs label</h2>
+<ul>
+<li><a href="commands/label-create.html">label create</a></li>
+<li><a href="commands/label-list.html">label list</a></li>
+<li><a href="commands/label-rename.html">label rename</a></li>
+</ul>
+<h2>vcs lexi</h2>
+<ul>
+<li><a href="commands/lexi.html">lexi</a></li>
+</ul>
+<h2>vcs milestone</h2>
+<ul>
+<li><a href="commands/milestone-create.html">milestone create</a></li>
+<li><a href="commands/milestone-list.html">milestone list</a></li>
+<li><a href="commands/milestone-view.html">milestone view</a></li>
+</ul>
+<h2>vcs package</h2>
+<ul>
+<li><a href="commands/package-delete.html">package delete</a></li>
+<li><a href="commands/package-list.html">package list</a></li>
+<li><a href="commands/package-upload.html">package upload</a></li>
+</ul>
+<h2>vcs pr</h2>
+<ul>
+<li><a href="commands/pr-bind.html">pr bind</a></li>
+<li><a href="commands/pr-close.html">pr close</a></li>
+<li><a href="commands/pr-create.html">pr create</a></li>
+<li><a href="commands/pr-draft.html">pr draft</a></li>
+<li><a href="commands/pr-edit.html">pr edit</a></li>
+<li><a href="commands/pr-events.html">pr events</a></li>
+<li><a href="commands/pr-feedback-list.html">pr feedback list</a></li>
+<li><a href="commands/pr-feedback-seen.html">pr feedback seen</a></li>
+<li><a href="commands/pr-heal.html">pr heal</a></li>
+<li><a href="commands/pr-list.html">pr list</a></li>
+<li><a href="commands/pr-merge.html">pr merge</a></li>
+<li><a href="commands/pr-ready.html">pr ready</a></li>
+<li><a href="commands/pr-rebase.html">pr rebase</a></li>
+<li><a href="commands/pr-review.html">pr review</a></li>
+<li><a href="commands/pr-status.html">pr status</a></li>
+<li><a href="commands/pr-statuses.html">pr statuses</a></li>
+<li><a href="commands/pr-tick.html">pr tick</a></li>
+<li><a href="commands/pr-watch.html">pr watch</a></li>
+</ul>
+<h2>vcs protection</h2>
+<ul>
+<li><a href="commands/protection-list.html">protection list</a></li>
+</ul>
+<h2>vcs runners</h2>
+<ul>
+<li><a href="commands/runners-list.html">runners list</a></li>
+</ul>
+<h2>vcs secret</h2>
+<ul>
+<li><a href="commands/secret-delete.html">secret delete</a></li>
+<li><a href="commands/secret-list.html">secret list</a></li>
+<li><a href="commands/secret-set.html">secret set</a></li>
+</ul>
+<h2>vcs session</h2>
+<ul>
+<li><a href="commands/session-import.html">session import</a></li>
+<li><a href="commands/session-login.html">session login</a></li>
+<li><a href="commands/session-logout.html">session logout</a></li>
+<li><a href="commands/session-status.html">session status</a></li>
+</ul>
+<h2>vcs site</h2>
+<ul>
+<li><a href="commands/site-gen.html">site gen</a></li>
+</ul>
+<h2>vcs stopwatch</h2>
+<ul>
+<li><a href="commands/stopwatch-list.html">stopwatch list</a></li>
+</ul>
+<h2>vcs thread</h2>
+<ul>
+<li><a href="commands/thread-resolve.html">thread resolve</a></li>
+<li><a href="commands/thread-unresolve.html">thread unresolve</a></li>
+</ul>
+<h2>vcs time</h2>
+<ul>
+<li><a href="commands/time-add.html">time add</a></li>
+<li><a href="commands/time-list.html">time list</a></li>
+<li><a href="commands/time-total.html">time total</a></li>
+</ul>
+<h2>vcs update</h2>
+<ul>
+<li><a href="commands/update.html">update</a></li>
+</ul>
+<h2>vcs vale</h2>
+<ul>
+<li><a href="commands/vale.html">vale</a></li>
+</ul>
+<h2>vcs version</h2>
+<ul>
+<li><a href="commands/version.html">version</a></li>
+</ul>
+<h2>vcs workflow</h2>
+<ul>
+<li><a href="commands/workflow-dispatch.html">workflow dispatch</a></li>
+</ul>
+</nav>
+</div>
+</body>
+</html>

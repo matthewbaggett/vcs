@@ -124,6 +124,10 @@
 <td>0 every check passed, every required check has a status, and the merge is clean; 1 a check failed, or a read failed; 2 the pull request conflicts with its base branch; 3 the pull request closed or merged; 4 the timeout came first; 5 another watcher of this pull request is alive; 64 usage error; 69 no usable driver</td>
 </tr>
 <tr>
+<td><a href="commands/pr-events.html"><code>vcs pr events</code></a></td>
+<td>0 an event needs action, or with --follow the pull request closed; 1 a read failed; 3 the pull request closed before, with nothing new; 4 the timeout came first; 64 usage error; 69 no usable driver</td>
+</tr>
+<tr>
 <td><a href="commands/package-list.html"><code>vcs package list</code></a></td>
 <td>0 listed, or no package exists; 1 the call failed; 64 usage error; 69 no usable driver; 77 the server refused the token</td>
 </tr>
@@ -458,6 +462,7 @@
 <li><a href="work-loop.html">The work loop</a></li>
 <li><a href="loop-developer.html">The loop for a developer</a></li>
 <li><a href="loop-agent.html">The loop for an agent</a></li>
+<li><a href="agent-session.html">An agent session</a></li>
 <li><a href="concepts.html">Concepts</a></li>
 </ul>
 <h2>Reference</h2>
@@ -589,6 +594,7 @@
 <li><a href="commands/pr-create.html">pr create</a></li>
 <li><a href="commands/pr-draft.html">pr draft</a></li>
 <li><a href="commands/pr-edit.html">pr edit</a></li>
+<li><a href="commands/pr-events.html">pr events</a></li>
 <li><a href="commands/pr-feedback-list.html">pr feedback list</a></li>
 <li><a href="commands/pr-feedback-seen.html">pr feedback seen</a></li>
 <li><a href="commands/pr-heal.html">pr heal</a></li>
