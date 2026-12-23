@@ -1,6 +1,6 @@
 module git.grey.ooo/packages/vcs
 
-go 1.27.3
+go 1.27.5
 
 require (
 	git.grey.ooo/grey.ooo/lexi v0.2.1-0.20261126194215-111074718fb8
