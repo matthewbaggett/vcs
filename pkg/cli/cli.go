@@ -118,6 +118,10 @@ var ansiRe = regexp.MustCompile(`\x1b\[[0-9;]*m`)
 // Run runs one command line and returns the exit code.
 func Run(ctx context.Context, args []string, env Env) int {
 	args = expandAlias(args)
+	// A help flag wins over everything, so nothing goes to git or to the forge.
+	if words, ok := helpRequest(args); ok {
+		return help(words, env)
+	}
 	tellRed(ctx, env, args)
 	if len(args) >= 2 && args[0] == "git" {
 		// The git verbs pass their arguments to git. The flag parser would refuse most of them.
@@ -157,7 +161,7 @@ func Run(ctx context.Context, args []string, env Env) int {
 		hint(verb, ExitOK, opts{}, env)
 		return ExitOK
 	}
-	if len(args) > 0 && (args[0] == "help" || args[0] == "--help" || args[0] == "-h") {
+	if len(args) > 0 && args[0] == "help" {
 		return help(args[1:], env)
 	}
 	o, err := parse(feedbackFlagArgs(args))

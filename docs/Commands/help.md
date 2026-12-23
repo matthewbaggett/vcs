@@ -1,6 +1,6 @@
 # The `vcs help` command
 
-Show the nouns, the verbs of a noun, or the page of one verb. In a terminal, a bare `vcs help` opens a menu. In a pipe, it prints plain text and never waits for input.
+Show the nouns, the verbs of a noun, or the page of one verb. In a terminal, a bare `vcs help` opens a menu. In a pipe, it prints plain text and never waits for input. `--help` and `-h` on a noun or a verb show the same page. `vcs lexi`, `vcs alex`, and `vcs vale` pass both flags to their own program.
 
 The command tree generates this page, so change the tree and not the page.
 
