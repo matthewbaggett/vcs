@@ -14,19 +14,21 @@ vcs auth setup
 
 ### Where `vcs` keeps a secret
 
-| Secret | Place | When |
+`vcs` keeps each token and each web session in one encrypted file, `secrets.vault`, in its config
+directory. That is `~/.config/vcs` on Linux, or the value of `VCS_CONFIG_DIR`. No password and no
+prompt opens it.
+
+| Key of the file | Place | When |
 |---|---|---|
-| A token | The system keyring | A keyring service answers |
-| A token | `tokens/<name>` in the config directory of `vcs` | No keyring answers. Setup asks first, and `--yes` accepts |
-| A web session cookie | `session.<host>.json` in the config directory | Each `vcs session login` or `import` |
+| In the keyring | The system keyring | A keyring service answers |
+| In a key file | `~/.local/share/vcs/keys/` | No keyring answers. Setup asks first, and `--yes` accepts |
 
-The config directory is `~/.config/vcs` on Linux, or the value of `VCS_CONFIG_DIR`. Each file is
-readable text with no encryption. Only your user can read it. A Linux session with no Secret
-Service, such as a window manager with no keyring program, has no keyring.
+A key file protects less than a keyring. Read [what the encryption
+protects](concepts.md#what-the-encryption-protects).
 
-`vcs auth status` lists each of these files. When a keyring answers later, run `vcs auth setup`
-again. It moves the token there and deletes the file. `vcs auth logout` deletes both copies of a
-token. The file `.vcs-auth.json` in a checkout holds no token, and `vcs` keeps git away from it.
+`vcs auth status` says where the key is, and names each secret. It never prints a value. `vcs auth
+logout` deletes a token, and `vcs session logout` deletes a web session. The file `.vcs-auth.json`
+in a checkout holds no token, and `vcs` keeps git away from it.
 
 You can also export a token. For Forgejo and Gitea, use `VCS_TOKEN`. For GitHub, use
 `GITHUB_TOKEN`.

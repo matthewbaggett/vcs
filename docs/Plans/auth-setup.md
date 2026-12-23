@@ -33,8 +33,8 @@ For each host, `setup` looks in this order. It never prints a value.
 | Source | How it reads |
 |---|---|
 | Environment | Forgejo and Gitea: `VCS_TOKEN`, then `FORGEJO_TOKEN_FILE`. GitHub: `GITHUB_TOKEN`, then `GH_TOKEN` |
-| Key of this repository | The keyring entry that `.vcs-auth.json` points at |
-| Key of its owner | The keyring entry `<host>/<owner>`, when `setup` stored one |
+| Key of this repository | The stored entry that `.vcs-auth.json` points at |
+| Key of its owner | The stored entry `<host>/<owner>`, when `setup` stored one |
 | `vcs` store | The host key that an earlier setup stored |
 | `tea` config | The login of the host |
 | `fj` keys file | The entry of the host |
@@ -60,7 +60,7 @@ the first good one. It copies the token that it takes. A rotated token needs a n
 
 | Part | Value |
 |---|---|
-| Keyring entry | Service `vcs`, user `<host>/<owner>/<repo>` |
+| Vault entry | `token/<host>/<owner>/<repo>` |
 | Pointer file | `.vcs-auth.json` in the main checkout, so every worktree shares it |
 | Content | The host and the entry name. Never a token |
 | Git | `vcs` checks that git ignores the file. It adds it to `info/exclude`, and refuses to write otherwise |
@@ -118,8 +118,9 @@ one, and a wide token shows each private one. No run has proved the GitHub call.
 
 ## Store
 
-The keyring holds each key, through `go-keyring`. When the keyring fails, a file with mode 0600
-in the config directory holds it. No token is ever a command argument.
+One encrypted file, `secrets.vault` in the config directory, holds each token and web session
+(issue 242). The keyring holds the key of that file, through `go-keyring`. When the keyring fails,
+a key file in the data directory of the user holds it. No token is ever a command argument.
 
 ## Web session
 
@@ -136,6 +137,7 @@ When a call fails and `vcs` has no token, or the server refuses the token, the e
 | Part | Place |
 |---|---|
 | Sources, probe, store, pointer file | `pkg/auth` |
+| Encrypted file and its key | `pkg/vault` |
 | Verbs | `pkg/cli/auth.go` |
 | Wiring | `cmd/vcs/main.go` |
 

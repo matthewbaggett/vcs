@@ -9,10 +9,10 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
-	"os"
-	"path/filepath"
 	"strings"
 	"time"
+
+	"git.grey.ooo/packages/vcs/pkg/vault"
 )
 
 // CookieName is the legacy name of the session cookie. Gitea uses it, and so did older
@@ -33,24 +33,19 @@ type file struct {
 	Value string `json:"i_like_gitea"`
 }
 
-// Path is where the session of a host lives, inside dir.
-func Path(dir, host string) string {
-	return filepath.Join(dir, "session."+host+".json")
-}
-
-// Save writes the cookie name and value of a host. The file is private to the user.
-func Save(dir, host, name, value string) error {
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return err
-	}
+// Save keeps the cookie name and value of a host in the vault.
+func Save(v *vault.Vault, host, name, value string) error {
 	data, _ := json.Marshal(file{Host: host, Name: name, Value: value})
-	return os.WriteFile(Path(dir, host), data, 0o600)
+	return v.Put(vault.SessionEntry(host), string(data), true)
 }
 
 // Load reads the cookie name and value of a host. It returns ErrNoSession when there is none.
-func Load(dir, host string) (name, value string, err error) {
-	data, err := os.ReadFile(Path(dir, host))
-	if err != nil {
+func Load(v *vault.Vault, host string) (name, value string, err error) {
+	data, ok, err := v.Get(vault.SessionEntry(host))
+	if !ok {
+		if err != nil {
+			return "", "", fmt.Errorf("%w: %w", ErrNoSession, err)
+		}
 		// A jar that vcs-session.sh saved still works. It is a Netscape cookie file.
 		if n, v, ok := loadJar(host); ok {
 			return n, v, nil
@@ -58,7 +53,7 @@ func Load(dir, host string) (name, value string, err error) {
 		return "", "", ErrNoSession
 	}
 	var f file
-	if json.Unmarshal(data, &f) != nil || f.Value == "" {
+	if json.Unmarshal([]byte(data), &f) != nil || f.Value == "" {
 		return "", "", ErrNoSession
 	}
 	if f.Name == "" {
@@ -68,12 +63,8 @@ func Load(dir, host string) (name, value string, err error) {
 }
 
 // Remove deletes the session of a host. A missing session is not an error.
-func Remove(dir, host string) error {
-	err := os.Remove(Path(dir, host))
-	if errors.Is(err, os.ErrNotExist) {
-		return nil
-	}
-	return err
+func Remove(v *vault.Vault, host string) error {
+	return v.Delete(vault.SessionEntry(host))
 }
 
 func client() *http.Client {

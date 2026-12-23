@@ -3,20 +3,21 @@ package auth
 import (
 	"context"
 	"errors"
-	"fmt"
-	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
 
 	"github.com/zalando/go-keyring"
+
+	"git.grey.ooo/packages/vcs/pkg/vault"
 )
 
-// Where Save put a token.
+// Where a token is.
 const (
 	InKeyring = "the system keyring"
-	InFile    = "a file that only you can read"
+	// InVault is the encrypted file of vcs, whose key can be in a file.
+	InVault = "the vault"
 )
 
 // service is the name of each entry of vcs in the keyring. The user of an entry is its key.
@@ -64,10 +65,6 @@ func validKey(key string) bool {
 	return hostRe.MatchString(host) && (!ok || repoRe.MatchString(repo) && !strings.Contains(repo, ".."))
 }
 
-func (s *System) tokenPath(key string) string {
-	return filepath.Join(s.ConfigDir, "tokens", url.QueryEscape(key))
-}
-
 func writePrivate(path string, data []byte) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return err
@@ -79,24 +76,32 @@ func writePrivate(path string, data []byte) error {
 	return os.Chmod(path, 0o600)
 }
 
-// ErrNoKeyring means that no keyring took the token. The error around it says why.
-var ErrNoKeyring = errors.New("no system keyring answered")
+// Vault is the one encrypted file that holds the secrets of vcs.
+func (s *System) Vault() *vault.Vault {
+	keys := s.KeyDir
+	if keys == "" {
+		keys = vault.DefaultKeyDir(s.Getenv, s.Home)
+	}
+	return &vault.Vault{Dir: s.ConfigDir, KeyDir: keys, Ring: s.Keyring}
+}
 
-// Save keeps a token in the keyring, or in a private file when the keyring fails. It returns
-// where the token went. key is a host, or the RepoKey of a repository. A caller that must ask
-// before it writes a file calls SaveKeyring, then SaveFile.
+// ErrNoKeyring means that no keyring can hold the key of the vault. The error around it says
+// why.
+var ErrNoKeyring = vault.ErrNoKeyring
+
+// Save keeps a token in the vault. The key of the vault is in the keyring, or in a key file
+// when the keyring fails. It returns where the key is. key is a host, or the RepoKey of a
+// repository. A caller that must ask before it writes a key file calls SaveKeyring, then
+// SaveWithKeyFile.
 func (s *System) Save(ctx context.Context, key string, tok Secret) (string, error) {
 	err := s.SaveKeyring(ctx, key, tok)
-	switch {
-	case err == nil:
-		return InKeyring, nil
-	case !errors.Is(err, ErrNoKeyring):
+	if errors.Is(err, ErrNoKeyring) {
+		err = s.SaveWithKeyFile(ctx, key, tok)
+	}
+	if err != nil {
 		return "", err
 	}
-	if err := s.SaveFile(ctx, key, tok); err != nil {
-		return "", err
-	}
-	return InFile, nil
+	return s.Vault().KeyPlace(), nil
 }
 
 func storable(key string, tok Secret) error {
@@ -106,53 +111,48 @@ func storable(key string, tok Secret) error {
 	return nil
 }
 
-// SaveKeyring keeps a token in the keyring, and deletes the file that held it before. It
-// writes no file.
+// dropKeyringToken deletes the keyring entry that an earlier vcs kept a token in. It would
+// win over the vault.
+func (s *System) dropKeyringToken(key string) {
+	if s.Keyring != nil {
+		_ = s.Keyring.Delete(service, key)
+	}
+}
+
+// SaveKeyring keeps a token in the vault, only when the keyring holds the key of the vault. A
+// vault whose key is in a file moves its key to the keyring first, when one answers.
 func (s *System) SaveKeyring(_ context.Context, key string, tok Secret) error {
 	if err := storable(key, tok); err != nil {
 		return err
 	}
-	if s.Keyring == nil {
-		return fmt.Errorf("%w: this build has none", ErrNoKeyring)
-	}
-	if err := s.Keyring.Set(service, key, tok.Reveal()); err != nil {
-		return fmt.Errorf("%w: %w", ErrNoKeyring, err)
-	}
-	if err := os.Remove(s.tokenPath(key)); err != nil && !errors.Is(err, os.ErrNotExist) {
+	v := s.Vault()
+	if err := v.Promote(); err != nil {
 		return err
 	}
+	if err := v.Put(vault.TokenEntry(key), strings.TrimSpace(tok.Reveal()), false); err != nil {
+		return err
+	}
+	s.dropKeyringToken(key)
 	return nil
 }
 
-// SaveFile keeps a token in a file that only the owner can read. The file has no encryption.
-func (s *System) SaveFile(_ context.Context, key string, tok Secret) error {
+// SaveWithKeyFile keeps a token in the vault, and lets the key of a new vault go to a file.
+func (s *System) SaveWithKeyFile(_ context.Context, key string, tok Secret) error {
 	if err := storable(key, tok); err != nil {
 		return err
 	}
-	// An old keyring entry would win over the file.
-	if s.Keyring != nil {
-		_ = s.Keyring.Delete(service, key)
+	if err := s.Vault().Put(vault.TokenEntry(key), strings.TrimSpace(tok.Reveal()), true); err != nil {
+		return err
 	}
-	return writePrivate(s.tokenPath(key), []byte(tok.Reveal()+"\n"))
+	s.dropKeyringToken(key)
+	return nil
 }
 
-// Place says where the token of a key is: InKeyring, or the path of its file. It is empty when
-// vcs holds no token under the key.
+// Place says where the token of a key is: InKeyring, or InVault. It is empty when vcs holds
+// no token under the key.
 func (s *System) Place(ctx context.Context, key string) string {
-	switch _, where := s.fromStore(ctx, key); where {
-	case InFile:
-		return s.tokenPath(key)
-	default:
-		return where
-	}
-}
-
-// SecretFiles lists each file of vcs that holds a secret as readable text: the token files and
-// the web session files.
-func (s *System) SecretFiles() []string {
-	tokens, _ := filepath.Glob(filepath.Join(s.ConfigDir, "tokens", "*"))
-	sessions, _ := filepath.Glob(filepath.Join(s.ConfigDir, "session.*.json"))
-	return append(tokens, sessions...)
+	_, where := s.fromStore(ctx, key)
+	return where
 }
 
 // Delete removes a token that Save stored. A missing token is not an error.
@@ -160,28 +160,27 @@ func (s *System) Delete(_ context.Context, key string) error {
 	if !validKey(key) {
 		return nil
 	}
-	if s.Keyring != nil {
-		_ = s.Keyring.Delete(service, key)
-	}
-	err := os.Remove(s.tokenPath(key))
-	if errors.Is(err, os.ErrNotExist) {
-		return nil
-	}
-	return err
+	s.dropKeyringToken(key)
+	return s.Vault().Delete(vault.TokenEntry(key))
 }
 
+// fromStore reads a token that vcs holds. A keyring entry of an earlier vcs moves into the
+// vault when the keyring can hold the key of the vault, and stays in the keyring otherwise.
 func (s *System) fromStore(_ context.Context, key string) (string, string) {
+	v := s.Vault()
 	if s.Keyring != nil {
 		if tok, err := s.Keyring.Get(service, key); err == nil && tok != "" {
-			return tok, InKeyring
+			name := vault.TokenEntry(key)
+			if !validKey(key) || v.Put(name, strings.TrimSpace(tok), false) != nil {
+				return tok, InKeyring
+			}
+			s.dropKeyringToken(key)
+			return tok, InVault
 		}
 	}
-	data, err := os.ReadFile(s.tokenPath(key))
-	if err != nil {
-		return "", ""
+	// A vault that does not open gives nothing here. vcs auth status says why.
+	if tok, ok, _ := v.Get(vault.TokenEntry(key)); ok {
+		return tok, InVault
 	}
-	return string(data), InFile
+	return "", ""
 }
-
-// TokenFile is where the token of a key goes when no keyring takes it.
-func (s *System) TokenFile(key string) string { return s.tokenPath(key) }

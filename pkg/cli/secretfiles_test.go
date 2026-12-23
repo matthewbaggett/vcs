@@ -6,8 +6,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-
-	"git.grey.ooo/packages/vcs/pkg/session"
 )
 
 // memRing is a keyring in memory. down makes it answer as a machine with no keyring service.
@@ -44,21 +42,26 @@ func (m *memRing) Delete(_, user string) error {
 	return nil
 }
 
-func tokenFiles(g *authRig) []string {
-	files, _ := filepath.Glob(filepath.Join(g.env.Auth.System.ConfigDir, "tokens", "*"))
-	return files
+// stored lists the names that the vault of the rig holds.
+func stored(t *testing.T, g *authRig) []string {
+	t.Helper()
+	names, err := g.env.Auth.System.Vault().Names()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return names
 }
 
-// With no keyring, setup asks before it writes a file, and a no writes nothing.
-func TestSetupAsksBeforeItWritesAFile(t *testing.T) {
-	// The answers: open the page, the choices are ready, no file.
+// With no keyring, setup asks before it keeps a token with a key file, and a no writes nothing.
+func TestSetupAsksBeforeItUsesAKeyFile(t *testing.T) {
+	// The answers: open the page, the choices are ready, no key file.
 	g := newAuthRig(t, "\n\nn\n", true, "pasted-token")
 	g.env.Auth.System.Keyring = &memRing{down: true}
 	g.pasted = []string{"pasted-token"}
-	if code := g.run(t, "auth", "setup"); code != ExitFail || len(tokenFiles(g)) != 0 {
-		t.Fatalf("%d %v %q", code, tokenFiles(g), g.err.String())
+	if code := g.run(t, "auth", "setup"); code != ExitFail || len(stored(t, g)) != 0 {
+		t.Fatalf("%d %v %q", code, stored(t, g), g.err.String())
 	}
-	for _, want := range []string{"Write that file? [y/N]", "no encryption", errNoService.Error(), filepath.Join("tokens", "git.example%2Fo%2Fr")} {
+	for _, want := range []string{"Keep the token that way? [y/N]", "secrets.vault", "can read both files", errNoService.Error()} {
 		if !strings.Contains(g.err.String(), want) {
 			t.Errorf("no %q in %q", want, g.err.String())
 		}
@@ -67,61 +70,100 @@ func TestSetupAsksBeforeItWritesAFile(t *testing.T) {
 	g = newAuthRig(t, "\n\ny\nn\n", true, "pasted-token")
 	g.env.Auth.System.Keyring = &memRing{down: true}
 	g.pasted = []string{"pasted-token"}
-	if code := g.run(t, "auth", "setup"); code != ExitOK || len(tokenFiles(g)) != 1 {
-		t.Fatalf("%d %v %q", code, tokenFiles(g), g.err.String())
+	if code := g.run(t, "auth", "setup"); code != ExitOK || len(stored(t, g)) != 1 {
+		t.Fatalf("%d %v %q", code, stored(t, g), g.err.String())
 	}
-	if !strings.Contains(g.err.String(), "Kept in:     "+tokenFiles(g)[0]) {
+	if !strings.Contains(g.err.String(), "Kept in:     the vault "+g.env.Auth.System.Vault().Path()) {
 		t.Errorf("the summary gives no path: %q", g.err.String())
 	}
 }
 
-// --yes accepts the file, and prints its path and the warning.
-func TestSetupYesWritesTheFileAndSaysSo(t *testing.T) {
+// --yes accepts the key file, and prints the vault and the warning.
+func TestSetupYesUsesAKeyFileAndSaysSo(t *testing.T) {
 	g := newAuthRig(t, "", false, "env-token")
 	g.env.Auth.System.Keyring = &memRing{down: true}
 	g.vars["VCS_TOKEN"] = "env-token"
-	if code := g.run(t, "auth", "setup", "--yes"); code != ExitOK || len(tokenFiles(g)) != 1 {
-		t.Fatalf("%d %v %q", code, tokenFiles(g), g.err.String())
+	if code := g.run(t, "auth", "setup", "--yes"); code != ExitOK || len(stored(t, g)) != 1 {
+		t.Fatalf("%d %v %q", code, stored(t, g), g.err.String())
 	}
-	for _, want := range []string{tokenFiles(g)[0], "no encryption", errNoService.Error()} {
+	v := g.env.Auth.System.Vault()
+	for _, want := range []string{v.Path(), v.KeyPlace(), "can read", errNoService.Error()} {
 		if !strings.Contains(g.err.String(), want) {
 			t.Errorf("no %q in %q", want, g.err.String())
 		}
 	}
 }
 
-// Status tells the keyring from the file, and lists each secret file. The source column stays.
-func TestStatusListsSecretFiles(t *testing.T) {
+// Status moves the old files into the vault, says where the token and the key are, and lists
+// each secret by name. A later setup moves the key to the keyring.
+func TestStatusListsSecrets(t *testing.T) {
 	g := newAuthRig(t, "", false, "env-token")
 	ring := &memRing{down: true}
 	g.env.Auth.System.Keyring = ring
+	cfg := g.env.Auth.System.ConfigDir
+	token, cookie := filepath.Join(cfg, "tokens", "git.example"), filepath.Join(cfg, "session.other.example.json")
+	writeSecret(t, token, "env-token\n")
+	writeSecret(t, cookie, `{"host":"other.example","name":"session","i_like_gitea":"cookie-value"}`)
 	g.vars["VCS_TOKEN"] = "env-token"
 	g.run(t, "auth", "setup", "--yes")
 	delete(g.vars, "VCS_TOKEN")
-	cfg := g.env.Auth.System.ConfigDir
-	if err := session.Save(cfg, "other.example", "session", "cookie-value"); err != nil {
-		t.Fatal(err)
-	}
-	file := tokenFiles(g)[0]
 	if code := g.run(t, "auth", "status"); code != ExitOK || !strings.Contains(g.out.String(), "\tstore\t") {
 		t.Fatalf("%d %q %q", code, g.out.String(), g.err.String())
 	}
-	for _, want := range []string{"the token is in the file " + file, "  " + file + "\n", "  " + session.Path(cfg, "other.example") + "\n"} {
+	v := g.env.Auth.System.Vault()
+	for _, want := range []string{"the token is in the vault " + v.Path(), "its key is in the file " + v.KeyPlace(), "  token of git.example\n", "  session of other.example\n"} {
 		if !strings.Contains(g.err.String(), want) {
 			t.Errorf("no %q in %q", want, g.err.String())
 		}
 	}
-	if strings.Contains(g.out.String()+g.err.String(), "cookie-value") {
-		t.Error("status printed a cookie")
+	if all := g.out.String() + g.err.String(); strings.Contains(all, "cookie-value") || strings.Contains(all, "env-token") {
+		t.Error("status printed a secret")
+	}
+	for _, old := range []string{token, cookie} {
+		if _, err := os.Stat(old); !errors.Is(err, os.ErrNotExist) {
+			t.Errorf("%s: %v", old, err)
+		}
 	}
 
-	// With a keyring later, a new setup moves the token there.
 	ring.down = false
-	if code := g.run(t, "auth", "setup", "--yes"); code != ExitOK || len(tokenFiles(g)) != 0 || ring.entries["git.example"] != "env-token" {
-		t.Fatalf("move: %d %v %q", code, tokenFiles(g), g.err.String())
+	g.vars["VCS_TOKEN"] = "env-token"
+	if code := g.run(t, "auth", "setup", "--yes"); code != ExitOK || v.KeyPlace() != "the system keyring" {
+		t.Fatalf("move: %d %q %q", code, v.KeyPlace(), g.err.String())
 	}
-	if g.run(t, "auth", "status"); !strings.Contains(g.err.String(), "the token is in the system keyring") {
+	delete(g.vars, "VCS_TOKEN")
+	if g.run(t, "auth", "status"); !strings.Contains(g.err.String(), "its key is in the system keyring") {
 		t.Errorf("keyring: %q", g.err.String())
+	}
+}
+
+// A lost key is an error that auth status and logout report, and the vault stays.
+func TestStatusAndLogoutWithALostKey(t *testing.T) {
+	g := newAuthRig(t, "", false, "env-token")
+	g.env.Auth.System.Keyring = &memRing{down: true}
+	g.vars["VCS_TOKEN"] = "env-token"
+	g.run(t, "auth", "setup", "--yes")
+	delete(g.vars, "VCS_TOKEN")
+	v := g.env.Auth.System.Vault()
+	if err := os.RemoveAll(v.KeyDir); err != nil {
+		t.Fatal(err)
+	}
+	for _, verb := range []string{"status", "logout"} {
+		if code := g.run(t, "auth", verb); code != ExitFail || !strings.Contains(g.err.String(), "cannot open its vault") {
+			t.Errorf("%s: %d %q", verb, code, g.err.String())
+		}
+	}
+	if _, err := os.Stat(v.Path()); err != nil {
+		t.Error(err)
+	}
+}
+
+func writeSecret(t *testing.T, path, body string) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
+		t.Fatal(err)
 	}
 }
 
@@ -131,15 +173,10 @@ func TestLogoutDeletesBothCopies(t *testing.T) {
 	g.env.Auth.System.Keyring = ring
 	g.vars["VCS_TOKEN"] = "env-token"
 	g.run(t, "auth", "setup", "--yes")
-	// A file from a day with no keyring is still there.
-	path := g.env.Auth.System.TokenFile("git.example")
-	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(path, []byte("env-token\n"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	if code := g.run(t, "auth", "logout"); code != ExitOK || len(tokenFiles(g)) != 0 || len(ring.entries) != 0 {
-		t.Errorf("%d %v %v", code, tokenFiles(g), len(ring.entries))
+	// A keyring entry and a file of an earlier vcs are still there.
+	ring.entries["git.example"] = "env-token"
+	writeSecret(t, filepath.Join(g.env.Auth.System.ConfigDir, "tokens", "git.example"), "env-token\n")
+	if code := g.run(t, "auth", "logout"); code != ExitOK || len(stored(t, g)) != 0 || len(ring.entries) != 0 {
+		t.Errorf("%d %v %v %q", code, stored(t, g), len(ring.entries), g.err.String())
 	}
 }

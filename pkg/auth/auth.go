@@ -68,8 +68,10 @@ type System struct {
 	Getenv    func(string) string
 	Home      string
 	ConfigDir string
-	// Keyring is the system keyring. A nil value leaves only the private file.
+	// Keyring is the system keyring. A nil value leaves only the key file.
 	Keyring Keyring
+	// KeyDir holds the key file of the vault. Empty takes the data directory of the user.
+	KeyDir string
 	// Run runs a program and returns its standard output. An error means it failed.
 	Run func(ctx context.Context, c Command) (string, error)
 }

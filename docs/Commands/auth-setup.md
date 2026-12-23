@@ -1,6 +1,6 @@
 # The `vcs auth setup` command
 
-Find a token for each forge of the repository, test it with read calls, and keep it. vcs keeps a token in the system keyring. When no keyring answers, such as on a Linux session with no Secret Service, vcs can keep it in a file in its config directory instead. That file has no encryption, and only your user can read it. Setup asks before it writes the file, and --yes accepts. When a keyring answers later, run setup again to move the token there. It looks in the environment, the vcs store, tea, fj, gh, and the git credential helpers. With no token that works, it goes through three steps: open the page for the smallest token, set what the token can do, and paste it at a hidden prompt. It keeps that token for this repository only. When a token reaches more than the repository, it says how to narrow it. It never prints a token.
+Find a token for each forge of the repository, test it with read calls, and keep it. vcs keeps each token and web session in one encrypted file, secrets.vault, in its config directory. No password opens it. The system keyring holds its key. A Linux session with no Secret Service has no keyring. Then the key goes to a file under ~/.local/share/vcs/keys. Any program of your user can then read the secrets. Setup asks before it stores a token that way, and --yes accepts. When a keyring answers later, run setup again to move the key there. It looks in the environment, the vcs store, tea, fj, gh, and the git credential helpers. With no token that works, it goes through three steps: open the page for the smallest token, set what the token can do, and paste it at a hidden prompt. It keeps that token for this repository only. When a token reaches more than the repository, it says how to narrow it. It never prints a token.
 
 The command tree generates this page, so change the tree and not the page.
 
@@ -34,7 +34,7 @@ Done. vcs has a token for git.example.com.
 
 | Flag | Meaning |
 |---|---|
-| `--yes` | Take the first token that works, and ask nothing about it. With no keyring, write the token file. |
+| `--yes` | Take the first token that works, and ask nothing about it. With no keyring, keep the key of the vault in a file. |
 | `--new` | Skip the found tokens, and paste a new one. |
 | `--host-wide` | Keep a pasted token for every repository of the host, not for this repository only. |
 

@@ -21,14 +21,18 @@ import (
 	"git.grey.ooo/packages/vcs/pkg/lint"
 	"git.grey.ooo/packages/vcs/pkg/session"
 	"git.grey.ooo/packages/vcs/pkg/update"
+	"git.grey.ooo/packages/vcs/pkg/vault"
 )
 
 // Env is everything the verbs take from outside the process.
 type Env struct {
 	Stdout, Stderr io.Writer
 	Stdin          io.Reader
-	// ConfigDir holds the web sessions.
+	// ConfigDir holds the settings and the vault.
 	ConfigDir string
+	// Vault holds the tokens and the web sessions. A nil value takes a vault in ConfigDir with
+	// its key file there too, which only a test wants.
+	Vault *vault.Vault
 	// BaseURL returns the web address of a host, such as https://git.grey.ooo.
 	BaseURL func(host string) string
 	Getenv  func(string) string
@@ -1623,11 +1627,11 @@ func sessionVerb(ctx context.Context, v Verb, o opts, env Env) int {
 			fprintf(env.Stderr, "vcs: %v\n", err)
 			return ExitFail
 		}
-		if err := session.Save(env.ConfigDir, host, name, val); err != nil {
+		if err := session.Save(env.vault(), host, name, val); err != nil {
 			fprintf(env.Stderr, "vcs: %v\n", err)
 			return ExitFail
 		}
-		saidSession(env, host)
+		saidSession(env)
 	case "import":
 		data, err := io.ReadAll(io.LimitReader(env.Stdin, 4096))
 		val := strings.Join(strings.Fields(string(data)), "")
@@ -1648,13 +1652,13 @@ func sessionVerb(ctx context.Context, v Verb, o opts, env Env) int {
 			fprintf(env.Stderr, "vcs: %v\n", err)
 			return ExitFail
 		}
-		if err := session.Save(env.ConfigDir, host, name, val); err != nil {
+		if err := session.Save(env.vault(), host, name, val); err != nil {
 			fprintf(env.Stderr, "vcs: %v\n", err)
 			return ExitFail
 		}
-		saidSession(env, host)
+		saidSession(env)
 	case "status":
-		name, val, err := session.Load(env.ConfigDir, host)
+		name, val, err := session.Load(env.vault(), host)
 		if err == nil {
 			err = session.Check(ctx, base, name, val)
 		}
@@ -1663,7 +1667,7 @@ func sessionVerb(ctx context.Context, v Verb, o opts, env Env) int {
 			return ExitNoSession
 		}
 	case "logout":
-		if err := session.Remove(env.ConfigDir, host); err != nil {
+		if err := session.Remove(env.vault(), host); err != nil {
 			fprintf(env.Stderr, "vcs: %v\n", err)
 			return ExitFail
 		}

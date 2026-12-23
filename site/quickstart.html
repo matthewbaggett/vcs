@@ -19,38 +19,34 @@ that you paste for this repository only, unless you give <code>--host-wide</code
 <pre><code class="language-bash">vcs auth setup
 </code></pre>
 <h3 id="where-vcs-keeps-a-secret">Where <code>vcs</code> keeps a secret</h3>
+<p><code>vcs</code> keeps each token and each web session in one encrypted file, <code>secrets.vault</code>, in its config
+directory. That is <code>~/.config/vcs</code> on Linux, or the value of <code>VCS_CONFIG_DIR</code>. No password and no
+prompt opens it.</p>
 <table>
 <thead>
 <tr>
-<th>Secret</th>
+<th>Key of the file</th>
 <th>Place</th>
 <th>When</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>A token</td>
+<td>In the keyring</td>
 <td>The system keyring</td>
 <td>A keyring service answers</td>
 </tr>
 <tr>
-<td>A token</td>
-<td><code>tokens/&lt;name&gt;</code> in the config directory of <code>vcs</code></td>
+<td>In a key file</td>
+<td><code>~/.local/share/vcs/keys/</code></td>
 <td>No keyring answers. Setup asks first, and <code>--yes</code> accepts</td>
-</tr>
-<tr>
-<td>A web session cookie</td>
-<td><code>session.&lt;host&gt;.json</code> in the config directory</td>
-<td>Each <code>vcs session login</code> or <code>import</code></td>
 </tr>
 </tbody>
 </table>
-<p>The config directory is <code>~/.config/vcs</code> on Linux, or the value of <code>VCS_CONFIG_DIR</code>. Each file is
-readable text with no encryption. Only your user can read it. A Linux session with no Secret
-Service, such as a window manager with no keyring program, has no keyring.</p>
-<p><code>vcs auth status</code> lists each of these files. When a keyring answers later, run <code>vcs auth setup</code>
-again. It moves the token there and deletes the file. <code>vcs auth logout</code> deletes both copies of a
-token. The file <code>.vcs-auth.json</code> in a checkout holds no token, and <code>vcs</code> keeps git away from it.</p>
+<p>A key file protects less than a keyring. Read <a href="concepts.html#what-the-encryption-protects">what the encryption
+protects</a>.</p>
+<p><code>vcs auth status</code> says where the key is, and names each secret. It never prints a value. <code>vcs auth logout</code> deletes a token, and <code>vcs session logout</code> deletes a web session. The file <code>.vcs-auth.json</code>
+in a checkout holds no token, and <code>vcs</code> keeps git away from it.</p>
 <p>You can also export a token. For Forgejo and Gitea, use <code>VCS_TOKEN</code>. For GitHub, use
 <code>GITHUB_TOKEN</code>.</p>
 <p>See <a href="configuration.html">Configuration</a> for each variable.</p>

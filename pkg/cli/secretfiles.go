@@ -1,55 +1,82 @@
 package cli
 
-// A secret that vcs writes to a file is readable text. These words make each such file known.
+// Every secret that vcs stores is in one encrypted file. These words say where it is, where
+// its key is, and what that protects.
 
 import (
 	"context"
 	"errors"
+	"path/filepath"
+	"strings"
 
 	"git.grey.ooo/packages/vcs/pkg/auth"
-	"git.grey.ooo/packages/vcs/pkg/session"
+	"git.grey.ooo/packages/vcs/pkg/vault"
 )
 
 var errNotStored = errors.New("vcs stored nothing. Set the token variable of the forge, or start a keyring service and run vcs auth setup again")
 
-// keepToken keeps a token in the keyring. With no keyring, it asks before it writes a file, and
-// --yes accepts. It returns the place in words.
+// vault is the store of the tokens and the web sessions.
+func (e Env) vault() *vault.Vault {
+	if e.Vault != nil {
+		return e.Vault
+	}
+	return &vault.Vault{Dir: e.ConfigDir, KeyDir: filepath.Join(e.ConfigDir, "keys")}
+}
+
+// inVault says where the vault and its key are, and who can read a vault with a key file.
+func inVault(v *vault.Vault) string {
+	switch key := v.KeyPlace(); key {
+	case "":
+		return auth.InVault + " " + v.Path()
+	case auth.InKeyring:
+		return auth.InVault + " " + v.Path() + " (encrypted; its key is in " + key + ")"
+	default:
+		return auth.InVault + " " + v.Path() + " (encrypted; its key is in the file " + key + ", so any program of your user can read it)"
+	}
+}
+
+// keepToken keeps a token in the vault. When the key of the vault cannot be in the keyring, it
+// asks first, and --yes accepts. It returns the place in words.
 func keepToken(ctx context.Context, env Env, key string, tok auth.Secret, yes bool) (string, error) {
 	sys := env.Auth.System
+	v := sys.Vault()
 	err := sys.SaveKeyring(ctx, key, tok)
 	if err == nil {
-		return auth.InKeyring, nil
+		return inVault(v), nil
 	}
 	if !errors.Is(err, auth.ErrNoKeyring) {
 		return "", err
 	}
-	path := sys.TokenFile(key)
 	fprintf(env.Stderr, "\n%v\n", err)
-	fprintf(env.Stderr, "vcs can write the token to %s\n", path)
-	fprintln(env.Stderr, "That file is readable text, with no encryption. Only your user can read it.")
-	if !yes && !confirm(env, "Write that file?", false) {
+	fprintf(env.Stderr, "vcs can keep the token in the encrypted file %s, with the key in a file under %s\n", v.Path(), v.KeyDir)
+	fprintln(env.Stderr, "Any program that runs as your user can read both files, and so read the token.")
+	if !yes && !confirm(env, "Keep the token that way?", false) {
 		return "", errNotStored
 	}
-	if err := sys.SaveFile(ctx, key, tok); err != nil {
+	if err := sys.SaveWithKeyFile(ctx, key, tok); err != nil {
 		return "", err
 	}
-	fprintf(env.Stderr, "Wrote %s\n", path)
-	return path + " (no encryption; no system keyring answered)", nil
+	place := inVault(v)
+	fprintf(env.Stderr, "Wrote %s\n", v.Path())
+	return place, nil
 }
 
-// keptToken says where a token that vcs holds is. A token in a file moves to the keyring when
-// one answers now.
+// keptToken says where a token that vcs holds is. A token in a vault with a key file moves to
+// a keyring key when a keyring answers now.
 func keptToken(ctx context.Context, env Env, key string, tok auth.Secret) string {
 	sys := env.Auth.System
-	place := sys.Place(ctx, key)
-	if place == auth.InKeyring {
-		return place
-	}
+	v := sys.Vault()
+	before := v.KeyPlace()
 	if err := sys.SaveKeyring(ctx, key, tok); err == nil {
-		fprintf(env.Stderr, "Moved the token to the system keyring, and deleted %s\n", place)
+		if before != "" && before != auth.InKeyring {
+			fprintf(env.Stderr, "Moved the key of the vault to the system keyring, and deleted %s\n", before)
+		}
+		return inVault(v)
+	}
+	if sys.Place(ctx, key) == auth.InKeyring {
 		return auth.InKeyring
 	}
-	return place + " (no encryption; no system keyring answered)"
+	return inVault(v)
 }
 
 // storeKey is the key under which vcs holds the token of a source, or "" when another program
@@ -66,34 +93,43 @@ func storeKey(f authForge, source string) string {
 	return ""
 }
 
-// sayPlace says whether the keyring or a file holds the token that status shows.
+// sayPlace says whether the vault or the keyring holds the token that status shows.
 func sayPlace(ctx context.Context, env Env, f authForge, source string) {
 	key := storeKey(f, source)
 	if key == "" {
 		return
 	}
-	switch place := env.Auth.System.Place(ctx, key); place {
-	case "":
+	switch env.Auth.System.Place(ctx, key) {
 	case auth.InKeyring:
-		fprintf(env.Stderr, "%s: the token is in %s\n", f.host, place)
-	default:
-		fprintf(env.Stderr, "%s: the token is in the file %s\n", f.host, place)
+		fprintf(env.Stderr, "%s: the token is in %s\n", f.host, auth.InKeyring)
+	case auth.InVault:
+		fprintf(env.Stderr, "%s: the token is in %s\n", f.host, inVault(env.Auth.System.Vault()))
 	}
 }
 
-// listSecretFiles names each secret file of vcs, and never a value.
-func listSecretFiles(env Env) {
-	files := env.Auth.System.SecretFiles()
-	if len(files) == 0 {
-		return
+// listSecrets names each secret that vcs holds, and never a value.
+func listSecrets(env Env) {
+	v := env.Auth.System.Vault()
+	names, err := v.Names()
+	if err != nil {
+		fprintf(env.Stderr, "vcs: %v\n", err)
 	}
-	fprintln(env.Stderr, "Secret files of vcs. Each is readable text with no encryption, and only your user can read it:")
-	for _, f := range files {
-		fprintf(env.Stderr, "  %s\n", f)
+	if len(names) > 0 {
+		fprintf(env.Stderr, "vcs holds these secrets in %s:\n", inVault(v))
+		for _, n := range names {
+			kind, key, _ := strings.Cut(n, "/")
+			fprintf(env.Stderr, "  %s of %s\n", kind, key)
+		}
+	}
+	if old := v.LegacyFiles(); len(old) > 0 {
+		fprintln(env.Stderr, "These old files are readable text, and vcs could not move them into the vault:")
+		for _, f := range old {
+			fprintf(env.Stderr, "  %s\n", f)
+		}
 	}
 }
 
-// saidSession names the file that a new web session went to.
-func saidSession(env Env, host string) {
-	fprintf(env.Stderr, "Wrote the session cookie to %s. It is readable text with no encryption, and only your user can read it.\n", session.Path(env.ConfigDir, host))
+// saidSession says where a new web session went.
+func saidSession(env Env) {
+	fprintf(env.Stderr, "Kept the session cookie in %s.\n", inVault(env.vault()))
 }

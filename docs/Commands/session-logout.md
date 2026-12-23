@@ -1,6 +1,6 @@
 # The `vcs session logout` command
 
-Delete the kept session of this host.
+Delete the session of this host from the encrypted vault of vcs. When the vault holds nothing more, vcs deletes it and its key.
 
 The command tree generates this page, so change the tree and not the page.
 
@@ -35,7 +35,7 @@ A person never sees these. An agent sees one as a `vcs: next:` line on stderr.
 
 | Outcome | Hint |
 |---|---|
-| fail | check the permissions of the config directory |
+| fail | stop and tell the user what the error says about the vault |
 | ok | none |
 | unavailable | none |
 | usage | run vcs session logout with no argument |
