@@ -33,7 +33,8 @@ For each host, `setup` looks in this order. It never prints a value.
 | Git credential helper | `git credential fill`, with each prompt turned off |
 
 A token for one host never goes to another host. The GitHub variables apply to `github.com`
-only, and the Forgejo variables never apply there.
+only, and the Forgejo variables never apply there. `VCS_TOKEN` names no host, so `setup` and
+`status` send it to the home remote only.
 
 `setup` shows each source that it finds, and asks before it takes one. With `--yes` it takes
 the first good one and asks nothing.
