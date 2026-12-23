@@ -7,6 +7,10 @@
 amends "package://github.com/jdx/hk/releases/download/v2.1.0/hk@2.1.0#/Config.pkl"
 
 local precommit = new Mapping<String, Step> {
+    // Every project runs the vcs binary. mise installs it.
+    ["vcs-installed"] {
+        check = "command -v vcs >/dev/null || { echo 'vcs is missing. Run: mise install' >&2; exit 1; }"
+    }
     ["gofmt"] {
         glob = "*.go"
         // gofmt -l prints each unformatted file. Any output fails the step.
