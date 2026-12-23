@@ -11,8 +11,8 @@
 <div class="layout">
 <main>
 <h1 id="the-vcs-git-rebase-command">The <code>vcs git rebase</code> command</h1>
-<p>Rebase a branch that origin doesn't hold yet. It refuses a branch that origin holds, because that needs a force-push. It refuses an interactive rebase.</p>
-<p>The command tree generates this page. Don't edit it by hand.</p>
+<p>Rebase a branch that origin does not hold yet. It refuses a branch that origin holds, because that needs a force-push. It refuses an interactive rebase.</p>
+<p>The command tree generates this page, so change the tree and not the page.</p>
 <h2 id="usage">Usage</h2>
 <pre><code class="language-text">vcs git [-C &lt;dir&gt;] rebase &lt;git rebase arguments&gt;...
 </code></pre>
@@ -29,7 +29,7 @@ Successfully rebased and updated refs/heads/fix/retry.
 <li>0 rebased</li>
 <li>1 a check or git failed</li>
 <li>64 usage error, or a refused flag</li>
-<li>69 this build can't run git</li>
+<li>69 this build cannot run git</li>
 </ul>
 <h2 id="agent-hints">Agent hints</h2>
 <p>A person never sees these. An agent sees one as a <code>vcs: next:</code> line on stderr.</p>
@@ -51,7 +51,7 @@ Successfully rebased and updated refs/heads/fix/retry.
 </tr>
 <tr>
 <td>unavailable</td>
-<td>stop and ask the user. This build can't run git</td>
+<td>stop and ask the user. This build cannot run git</td>
 </tr>
 <tr>
 <td>usage</td>
@@ -136,6 +136,10 @@ Successfully rebased and updated refs/heads/fix/retry.
 <h2>vcs help</h2>
 <ul>
 <li><a href="../commands/help.html">help</a></li>
+</ul>
+<h2>vcs hooks</h2>
+<ul>
+<li><a href="../commands/hooks-detect.html">hooks detect</a></li>
 </ul>
 <h2>vcs issue</h2>
 <ul>

@@ -2,7 +2,7 @@
 
 Run lexi, the inclusive-language checker, with the flags and the output of the lexi binary. Every argument goes to lexi unchanged, so the flag parser of vcs never sees it. `vcs alex` does the same.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 

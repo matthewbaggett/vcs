@@ -2,7 +2,7 @@
 
 Answer one inline review comment inside its review thread. Take the id from vcs pr feedback list, where the kind is inline. The prose lint runs first. Use vcs comment add for a new thread comment.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 
@@ -34,10 +34,10 @@ $ vcs comment reply 70 --body "Fixed in the pull request."
 ## Exit codes
 
 - 0 posted
-- 1 the call failed, or the id isn't an inline comment
+- 1 the call failed, or the id is not an inline comment
 - 64 usage error, or both or neither of the body flags
 - 65 the text fails the prose lint, and the command sends nothing
-- 69 no usable driver, or this host can't reply inside a review thread
+- 69 no usable driver, or this host cannot reply inside a review thread
 
 ## Agent hints
 
@@ -48,5 +48,5 @@ A person never sees these. An agent sees one as a `vcs: next:` line on stderr.
 | fail | run vcs pr feedback list, and use an id with the kind inline |
 | lint | fix each finding that vcs printed, then run the command again |
 | ok | none |
-| unavailable | stop and ask the user. This host can't reply inside a review thread. Use vcs comment add |
+| unavailable | stop and ask the user. This host cannot reply inside a review thread. Use vcs comment add |
 | usage | give the comment id and one of --body or --body-file |

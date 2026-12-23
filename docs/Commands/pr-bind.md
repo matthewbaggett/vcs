@@ -2,7 +2,7 @@
 
 Find the pull request of a branch and print what a session needs to start work on it: the state, the CI word, and each red job. It only reads. It starts no watcher. With two open pull requests on one branch, it takes the newest.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 

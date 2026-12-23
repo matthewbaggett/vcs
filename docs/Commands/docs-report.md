@@ -2,7 +2,7 @@
 
 Run each offline verb on a fixed scenario, in a throwaway git repository with a local remote. Print a Markdown report with the arguments, the exit code, and the output of each step. Give a baseline file, and the report starts with each change from that baseline: a new step, a removed step, a changed exit code, or changed output. With --write, the command saves the report as the new baseline and prints only its name. With --check, the exit code is 1 when the report differs from the baseline.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 
@@ -47,7 +47,7 @@ Exit code: 0
 - 0 printed the report, or wrote the baseline
 - 1 the scenario failed, a file failed, or --check found a change
 - 64 usage error
-- 69 this build can't find its own file
+- 69 this build cannot find its own file
 
 ## Agent hints
 

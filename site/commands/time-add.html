@@ -12,12 +12,12 @@
 <main>
 <h1 id="the-vcs-time-add-command">The <code>vcs time add</code> command</h1>
 <p>Log time on an issue or a pull request. The duration is like 1h25m, 90m, or 45s.</p>
-<p>The command tree generates this page. Don't edit it by hand.</p>
+<p>The command tree generates this page, so change the tree and not the page.</p>
 <h2 id="usage">Usage</h2>
 <pre><code class="language-text">vcs time add &lt;n&gt; &lt;duration&gt;
 </code></pre>
 <h2 id="output">Output</h2>
-<p>One row: <code>ok</code>, the new total in seconds, and the new total as 1h25m0s. If vcs can't read the total, one line <code>ok</code>.</p>
+<p>One row: <code>ok</code>, the new total in seconds, and the new total as 1h25m0s. If vcs cannot read the total, one line <code>ok</code>.</p>
 <h2 id="example">Example</h2>
 <p>The output below is an example with made-up data, not a real run.</p>
 <pre><code class="language-text">$ vcs time add 14 1h30m
@@ -26,7 +26,7 @@ ok	5400	1h30m0s
 <h2 id="exit-codes">Exit codes</h2>
 <ul>
 <li>0 logged</li>
-<li>1 the call failed or the issue isn't found</li>
+<li>1 the call failed or the issue is not found</li>
 <li>64 usage error</li>
 <li>69 no usable driver</li>
 </ul>
@@ -46,7 +46,7 @@ ok	5400	1h30m0s
 </tr>
 <tr>
 <td>ok</td>
-<td>vcs logged the time once. Don't run the command again to check it</td>
+<td>vcs logged the time once. Do not run the command again to check it</td>
 </tr>
 <tr>
 <td>unavailable</td>
@@ -135,6 +135,10 @@ ok	5400	1h30m0s
 <h2>vcs help</h2>
 <ul>
 <li><a href="../commands/help.html">help</a></li>
+</ul>
+<h2>vcs hooks</h2>
+<ul>
+<li><a href="../commands/hooks-detect.html">hooks detect</a></li>
 </ul>
 <h2>vcs issue</h2>
 <ul>

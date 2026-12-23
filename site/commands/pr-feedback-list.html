@@ -12,7 +12,7 @@
 <main>
 <h1 id="the-vcs-pr-feedback-list-command">The <code>vcs pr feedback list</code> command</h1>
 <p>List the feedback that people gave on open pull requests: thread comments, reviews, and comments on a line of the diff. Without --pr it reads each open pull request that you wrote, that names you as an assignee, or that asks you to review. It leaves out your own text.</p>
-<p>The command tree generates this page. Don't edit it by hand.</p>
+<p>The command tree generates this page, so change the tree and not the page.</p>
 <h2 id="usage">Usage</h2>
 <pre><code class="language-text">vcs pr feedback list [--pr &lt;n&gt;]... [--author &lt;login&gt;|--all-authors] [--new] [--include-self] [--repo owner/name]
 </code></pre>
@@ -58,7 +58,7 @@
 </table>
 <h2 id="exit-codes">Exit codes</h2>
 <ul>
-<li>0 done. An empty list isn't an error</li>
+<li>0 done. An empty list is not an error</li>
 <li>1 a call to the forge failed</li>
 <li>64 usage error, or not in a git checkout</li>
 <li>69 this host has no feedback support</li>
@@ -83,7 +83,7 @@
 </tr>
 <tr>
 <td>unavailable</td>
-<td>this host can't list feedback yet</td>
+<td>this host cannot list feedback yet</td>
 </tr>
 <tr>
 <td>usage</td>
@@ -168,6 +168,10 @@
 <h2>vcs help</h2>
 <ul>
 <li><a href="../commands/help.html">help</a></li>
+</ul>
+<h2>vcs hooks</h2>
+<ul>
+<li><a href="../commands/hooks-detect.html">hooks detect</a></li>
 </ul>
 <h2>vcs issue</h2>
 <ul>

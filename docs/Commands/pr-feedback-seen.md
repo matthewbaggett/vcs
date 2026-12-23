@@ -2,7 +2,7 @@
 
 Record the rows of `vcs pr feedback list` that you have read, so `list --new` hides them. It reads rows on stdin and appends each new row to feedback-seen.tsv in the git common directory. Every worktree of a checkout shares that file. It adds a row only once.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 

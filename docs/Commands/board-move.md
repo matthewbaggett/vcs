@@ -2,7 +2,7 @@
 
 Move cards to a column, by column id or title. Forgejo needs a web session for this.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 
@@ -26,7 +26,7 @@ ok
 ## Exit codes
 
 - 0 moved
-- 1 the call failed, or the board, column or issue isn't found
+- 1 the call failed, or the board, column or issue is not found
 - 64 usage error
 - 69 no usable driver
 - 77 no web session, or the server no longer accepts it

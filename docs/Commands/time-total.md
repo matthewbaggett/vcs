@@ -2,7 +2,7 @@
 
 Add up the time entries of one issue, or of the whole repository with no number.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 

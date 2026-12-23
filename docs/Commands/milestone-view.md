@@ -2,7 +2,7 @@
 
 Show one milestone. Give the id or the title. A closed milestone counts too.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 
@@ -26,7 +26,7 @@ $ vcs milestone view v1.2
 ## Exit codes
 
 - 0 shown
-- 1 the call failed or the milestone isn't found
+- 1 the call failed or the milestone is not found
 - 64 usage error
 - 69 no usable driver, or the driver has no milestone support
 

@@ -2,7 +2,7 @@
 
 Print the events of one issue or pull request, oldest first.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 
@@ -12,7 +12,7 @@ vcs issue timeline <n>
 
 ## Output
 
-Rows, tab-separated, no header: event id, created, type, user, detail. The type is the one that the server gives, such as comment, label, change_title, pull_push, or commit_ref. The detail of a label is +name or -name. The detail of a title change is old -> new. The detail of a push is push or force-push with the commit ids. Other types print their text on one line. An empty timeline isn't an error.
+Rows, tab-separated, no header: event id, created, type, user, detail. The type is the one that the server gives, such as comment, label, change_title, pull_push, or commit_ref. The detail of a label is +name or -name. The detail of a title change is old -> new. The detail of a push is push or force-push with the commit ids. Other types print their text on one line. An empty timeline is not an error.
 
 ## Example
 
@@ -27,7 +27,7 @@ $ vcs issue timeline 14
 ## Exit codes
 
 - 0 printed the rows
-- 1 the call failed or the issue isn't found
+- 1 the call failed or the issue is not found
 - 64 usage error
 - 69 no usable driver
 

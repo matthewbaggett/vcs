@@ -3,7 +3,7 @@
 `vcs` finds the checks that a project declares in `hk.pkl` and `mise.toml`. `vcs` runs the
 pre-commit and pre-push checks itself. This makes the checks work when a developer has no git
 hook installed, or when the developer skips the hooks. When `vcs` then calls git, it tells git
-to skip the hooks. The checks don't run twice.
+to skip the hooks. The checks do not run twice.
 
 This plan is part of the plan in [vcs-go-cli.md](vcs-go-cli.md#enforcement). No Go code exists
 for it yet.
@@ -24,7 +24,7 @@ The survey read these repositories. It changed nothing and cloned nothing.
 | `someones.computer` | `/Users/matt/Projects/Grey.ooo/someones.computer` | Found. Has `hk.pkl` and `mise.toml` |
 | `sw-core` | `/Users/matt/Projects/Shapeways/sw-core` | Found. Has `hk.pkl` and `mise.toml` |
 | `sw-timetracker` | `/Users/matt/Projects/Shapeways/sw-timetracker` | Found. Has `hk.pkl` and `mise.toml` |
-| `printshop` | `/Users/matt/Projects/Printshop` | Not under `Shapeways`. It's the Grey.ooo PrintShop. It has `hk.pkl`, `mise.toml`, and `.githooks/` |
+| `printshop` | `/Users/matt/Projects/Printshop` | Not under `Shapeways`. It is the Grey.ooo PrintShop. It has `hk.pkl`, `mise.toml`, and `.githooks/` |
 
 No repository has `.pre-commit-config.yaml`, `lefthook`, or `husky`. Every repository uses
 [hk](https://hk.jdx.dev) for hooks and [mise](https://mise.jdx.dev) for tool versions. So
@@ -43,7 +43,7 @@ The hk version differs in each repository.
 
 A step in `hk.pkl` has a name, a stage, a command, and a `glob`. The `glob` says which files
 make the step run. A step with no `glob` runs every time. The stage `check` is the name hk
-gives to the run of every step on the whole tree. CI uses it. It isn't a git hook.
+gives to the run of every step on the whole tree. CI uses it. It is not a git hook.
 
 ### Hooks in someones.computer
 
@@ -129,7 +129,7 @@ step runs. The PHP targets run in the app container. They need `make up` first.
 | pre-commit, pre-push | `.githooks/` | Shell. Calls the agent-standards hook in the submodule | Staged files, pushed range |
 
 `printshop` has no test step in a hook. CI runs the tests, the Markdown lint, and the prose
-lint as required checks. The survey didn't find out which of `hk` and `.githooks/` a developer has active.
+lint as required checks. The survey did not find out which of `hk` and `.githooks/` a developer has active.
 
 ### Quality gates in continuous integration
 
@@ -179,33 +179,33 @@ an earlier source hides the same check from a later source.
 1. **`hk.pkl`.** The hooks and the steps. See "Reading hk.pkl" below.
 2. **`mise.toml`.** The `[tools]` table gives the pinned versions. The `[tasks]` table gives
    named commands. A task named `check`, `lint`, `test`, or `hooks` is a gate command.
-3. **Hook files.** Any executable file in `core.hooksPath`, or in `.git/hooks`, that isn't a
+3. **Hook files.** Any executable file in `core.hooksPath`, or in `.git/hooks`, that is not a
    `.sample` file. `printshop` needs this for `.githooks/`. It also reads `scripts/vcs-checks.sh`, which the shell script `vcs-commit.sh` runs for the project's own checks.
 4. **The common set.** The built-in checks in the table, for any check not yet found.
 
 `vcs` also reads the `CLAUDE.md` gate table when it has a `Check` and a `Command` column. It
-reports a command in the table that no hook runs. It doesn't run it. A table is prose, so
+reports a command in the table that no hook runs. It does not run it. A table is prose, so
 the risk of a wrong command is too high.
 
 ### Reading hk.pkl and mise.toml
 
 `hk.pkl` is a Pkl program, not a data file. It has `local` values, `amends`, spread (`...`),
 and string interpolation. Every repository here uses them. A parser for it in Go would copy a
-large part of the Pkl language and break on the next feature. So `vcs` doesn't parse it.
+large part of the Pkl language and break on the next feature. So `vcs` does not parse it.
 
 - **When `hk` exists** (on `PATH`, or through `mise exec -- hk`), `vcs` asks hk. It runs
   `hk run <hook> --plan --json` for the plan, and `hk run <hook>` for the run. hk resolves the
-  Pkl itself. This is the one source of truth, as it's for CI in `someones.computer`. The
+  Pkl itself. This is the one source of truth, as it is for CI in `someones.computer`. The
   command and flag names come from `hk run --help` on 1.56.1. The flags differ a little in
   hk 2. The first build step records the flags for each hk version that the survey found.
 - **When `hk` is missing**, `vcs` makes a light scan of `hk.pkl`. It finds the hook names
   with the same pattern that `sw-core/scripts/install-git-hooks.sh` uses, and it finds step
-  names. It reports "found, not run" and exits 69. A pass from a check that didn't run would
+  names. It reports "found, not run" and exits 69. A pass from a check that did not run would
   be a false pass. `vcs` prints `mise install` as the fix.
 
 `mise.toml` uses Tom's Obvious Minimal Language (TOML). `vcs` parses it in Go with a TOML library. It reads `[tools]` for the
-pinned version of each tool, and `[tasks]` for the commands. It doesn't install anything. It
-runs `mise exec -- <tool>` when a tool isn't on `PATH`. A missing tool exits 69, as in the
+pinned version of each tool, and `[tasks]` for the commands. It does not install anything. It
+runs `mise exec -- <tool>` when a tool is not on `PATH`. A missing tool exits 69, as in the
 plan, and prints `mise install`. The `http:` tool source that `printshop` uses for `vcs` itself
 is a `[tools."http:..."]` table. `vcs` reads the tool name from it.
 
@@ -218,11 +218,11 @@ is a `[tools."http:..."]` table. `vcs` reads the tool name from it.
 | `vcs pr create` | `pre-push`, when the branch has an unpushed commit | none | The commits since the base branch |
 | `vcs hooks run <name>` | The named hook | none | As the stage says. A flag can widen it |
 
-`post-*` hooks aren't checks. `vcs` doesn't run them. Git still runs them, because
+`post-*` hooks are not checks. `vcs` does not run them. Git still runs them, because
 `--no-verify` skips only `pre-commit`, `commit-msg`, and `pre-push`. This matters for the
 `sw-core` `pull-advice` step.
 
-`prepare-commit-msg` is out of scope. It changes a message and doesn't check it.
+`prepare-commit-msg` is out of scope. It changes a message and does not check it.
 
 ### Output and exit codes
 
@@ -233,9 +233,9 @@ is a `[tools."http:..."]` table. `vcs` reads the tool name from it.
 - A step that fails also prints its own output, indented under its line. A passing step
   prints only its line.
 - A last line says how many steps passed, failed, and skipped, and which scope `vcs` used.
-- The exit code is 0 when every step passed or skipped. It's 65 when a step failed. It's 69
-  when a step couldn't run: hk, mise, a tool, or the app container is missing. It's 64 for a
-  usage error. A check that can't run never counts as a pass.
+- The exit code is 0 when every step passed or skipped. It is 65 when a step failed. It is 69
+  when a step could not run: hk, mise, a tool, or the app container is missing. It is 64 for a
+  usage error. A check that cannot run never counts as a pass.
 - On a failure, `vcs` prints `vcs: next: <the fix>` for an agent. For example it prints
   `mise install`, or the step command to run again.
 - `--json` prints the list of steps with their state, as the other verbs do.
@@ -247,9 +247,9 @@ Three things can run a hook for one commit: `vcs`, then git, then the hook that 
 
 `vcs` passes `--no-verify` to git **only after its own run passed**. The order never changes.
 
-1. `vcs` runs the stage. If any step fails, `vcs` stops. It doesn't call git.
+1. `vcs` runs the stage. If any step fails, `vcs` stops. It does not call git.
 2. All steps passed. `vcs` runs `git commit --no-verify` with the user's arguments.
-3. Git doesn't run `pre-commit` or `commit-msg`. `vcs` ran both.
+3. Git does not run `pre-commit` or `commit-msg`. `vcs` ran both.
 
 Four rules keep this safe.
 
@@ -261,7 +261,7 @@ Four rules keep this safe.
   `vcs` runs the stage again. A hook that fixes a file and re-stages it changes the tree, so
   `vcs` needs this check. The hooks of the surveyed repositories set `fix = false`.
 - When the user gives no message (`git commit` opens an editor), git writes the message after
-  `vcs` ran `pre-commit`. `commit-msg` can't run on a message that doesn't exist yet. So
+  `vcs` ran `pre-commit`. `commit-msg` cannot run on a message that does not exist yet. So
   `vcs` runs `pre-commit` only, calls `git commit` **without** `--no-verify`, and the
   installed `commit-msg` hook runs once. When the project has no `commit-msg` hook, `vcs` reads
   the message file after the editor and runs the check itself. This case is rare for agents.
@@ -270,9 +270,9 @@ Four rules keep this safe.
 
 A **marker** is the second way. `vcs` sets `VCS_HOOKS_PASSED=<stage>:<tree>` in the
 environment of the git call, and a hook shim exits 0 when the value matches. This needs a
-change in every hook that a project installed. hk's own shim doesn't read that variable.
+change in every hook that a project installed. hk's own shim does not read that variable.
 `sw-core` writes its own shim and reads `HK=0`, so it could. But a project would have to
-change each shim, and `vcs` couldn't trust one it didn't write. So the marker isn't the
+change each shim, and `vcs` could not trust one it did not write. So the marker is not the
 first choice. See the open decisions.
 
 **Push** works the same way. `git push --no-verify` skips only `pre-push`. `vcs` ran
@@ -293,7 +293,7 @@ Every check covers only what changed. `vcs` picks the scope and hands it to hk.
 
 The fallback to the whole tree happens in three cases. The branch has no upstream and no default branch. The push creates a new branch with no known base. A `git` call that finds the scope fails. A fallback never skips a check. It widens it.
 
-A step that isn't given a file list isn't scoped by hk. The `glob` of a step only decides
+A step that is not given a file list is not scoped by hk. The `glob` of a step only decides
 whether the step runs. The table shows how each tool takes a scope.
 
 | Tool | A file list | A diff base | Notes |
@@ -332,7 +332,7 @@ import them.
 ## Risks
 
 - **A hook that needs a running stack.** The `sw-timetracker` PHP checks run in a container.
-  `vcs` can't start it. The step fails or stops responding. `vcs` must treat "container not running" as
+  `vcs` cannot start it. The step fails or stops responding. `vcs` must treat "container not running" as
   exit 69, with the fix `make up`, and not as a lint failure.
 - **A different hk version in each repository.** The flag names move between 1.x and 2.x.
   `vcs` runs the hk that the project pins in `mise.toml`, and checks its flags with
@@ -341,7 +341,7 @@ import them.
   `check`, never `fix`, so a fixer never rewrites a file in a commit.
 - **The hook environment.** Git exports `GIT_DIR` and `GIT_INDEX_FILE` to a hook. Several
   steps here use `env -u GIT_DIR ...` for that reason. `vcs` runs hk **outside** a hook, so
-  it doesn't set them. Its own git calls must not leak them either.
+  it does not set them. Its own git calls must not leak them either.
 - **A project with no hk.** The common set and the gate table cover it. It gives a weaker
   guarantee, and `vcs` says so in the output.
 
@@ -349,9 +349,9 @@ import them.
 
 | # | Decision | Options | Recommendation |
 |---|---|---|---|
-| 1 | How `vcs` skips the hooks | A: pass `--no-verify` after a pass. B: export a marker that a hook shim honours. C: A, with B as a later extra | **A.** It needs no change in any project, and it works with every hook manager. Do B only if a case appears where A isn't enough |
+| 1 | How `vcs` skips the hooks | A: pass `--no-verify` after a pass. B: export a marker that a hook shim honours. C: A, with B as a later extra | **A.** It needs no change in any project, and it works with every hook manager. Do B only if a case appears where A is not enough |
 | 2 | How `vcs` reads `hk.pkl` | A: run hk. B: write a Pkl parser. C: run hk, with a light scan as a fallback that never counts as a pass | **C.** B copies the Pkl language. The scan only helps `vcs hooks detect` report what exists |
-| 3 | What `vcs` does when hk is missing | A: fail with 69. B: run the common set instead. C: fail with 69 and print `mise install` | **C.** A silent fallback hides that the project's own checks didn't run. The common set stays for a project with no hk at all |
+| 3 | What `vcs` does when hk is missing | A: fail with 69. B: run the common set instead. C: fail with 69 and print `mise install` | **C.** A silent fallback hides that the project's own checks did not run. The common set stays for a project with no hk at all |
 | 4 | Does `vcs git push` run the slow checks, such as PHPStan | A: yes, whatever `pre-push` declares. B: no, run the fast group only | **A.** The project chose the stage. A slow `pre-push` is the project's call. Print the time of each step, so slow steps show |
 | 5 | The `commit` with no `-m` flag | A: run `pre-commit`, let the installed `commit-msg` run. B: refuse the editor, and require `-m` or `-F` | **A** for people. An agent never opens an editor, so B only costs a person |
 | 6 | Whole-tree fallback when the scope is unknown | A: widen to the whole tree. B: fail with 69 | **A.** A wide run is slow and safe. A fail blocks work for no reason |
@@ -367,9 +367,9 @@ the earlier ones.
 
 1. **Record the hk flags.** Run `hk run --help` for each hk version found (1.56.1, 1.58.1,
    2.11.1, 2.12.0) and write the plan, JSON, scope, and skip flags in a table. Add a fixture
-   `hk.pkl` for tests. No behaviour changes.
+   `hk.pkl` for tests. No behaviour changes. The table is in [Hook-Flags.md](../Hook-Flags.md).
 2. **Read `mise.toml`.** A `pkg/hooks` reader for `[tools]` and `[tasks]`, and the
-   `mise exec` fallback to find a tool that's off `PATH`. Add `vcs hooks detect` with the
+   `mise exec` fallback to find a tool that is off `PATH`. Add `vcs hooks detect` with the
    mise part only.
 3. **Detect hooks.** Add the hk reader (`hk run <hook> --plan --json`), the light scan for a
    missing hk, and the hook-file source. `vcs hooks detect` prints the full list, with

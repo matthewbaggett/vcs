@@ -12,7 +12,7 @@
 <main>
 <h1 id="the-vcs-docs-report-command">The <code>vcs docs report</code> command</h1>
 <p>Run each offline verb on a fixed scenario, in a throwaway git repository with a local remote. Print a Markdown report with the arguments, the exit code, and the output of each step. Give a baseline file, and the report starts with each change from that baseline: a new step, a removed step, a changed exit code, or changed output. With --write, the command saves the report as the new baseline and prints only its name. With --check, the exit code is 1 when the report differs from the baseline.</p>
-<p>The command tree generates this page. Don't edit it by hand.</p>
+<p>The command tree generates this page, so change the tree and not the page.</p>
 <h2 id="usage">Usage</h2>
 <pre><code class="language-text">vcs docs report [&lt;baseline&gt;] [--write] [--check]
 </code></pre>
@@ -59,7 +59,7 @@ Exit code: 0
 <li>0 printed the report, or wrote the baseline</li>
 <li>1 the scenario failed, a file failed, or --check found a change</li>
 <li>64 usage error</li>
-<li>69 this build can't find its own file</li>
+<li>69 this build cannot find its own file</li>
 </ul>
 <h2 id="agent-hints">Agent hints</h2>
 <p>A person never sees these. An agent sees one as a <code>vcs: next:</code> line on stderr.</p>
@@ -166,6 +166,10 @@ Exit code: 0
 <h2>vcs help</h2>
 <ul>
 <li><a href="../commands/help.html">help</a></li>
+</ul>
+<h2>vcs hooks</h2>
+<ul>
+<li><a href="../commands/hooks-detect.html">hooks detect</a></li>
 </ul>
 <h2>vcs issue</h2>
 <ul>

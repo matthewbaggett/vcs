@@ -2,7 +2,7 @@
 
 Log time on an issue or a pull request. The duration is like 1h25m, 90m, or 45s.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 
@@ -12,7 +12,7 @@ vcs time add <n> <duration>
 
 ## Output
 
-One row: `ok`, the new total in seconds, and the new total as 1h25m0s. If vcs can't read the total, one line `ok`.
+One row: `ok`, the new total in seconds, and the new total as 1h25m0s. If vcs cannot read the total, one line `ok`.
 
 ## Example
 
@@ -26,7 +26,7 @@ ok	5400	1h30m0s
 ## Exit codes
 
 - 0 logged
-- 1 the call failed or the issue isn't found
+- 1 the call failed or the issue is not found
 - 64 usage error
 - 69 no usable driver
 
@@ -37,6 +37,6 @@ A person never sees these. An agent sees one as a `vcs: next:` line on stderr.
 | Outcome | Hint |
 |---|---|
 | fail | run vcs time list <n> to see if the entry exists, before you run the command again |
-| ok | vcs logged the time once. Don't run the command again to check it |
+| ok | vcs logged the time once. Do not run the command again to check it |
 | unavailable | stop and ask the user. This host has no time tracking yet |
 | usage | give the number, then a duration of hours, minutes and seconds, like 1h30m |

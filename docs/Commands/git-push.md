@@ -2,7 +2,7 @@
 
 Push with the guard checks: never a force-push, never a hook bypass. With no arguments it pushes the current branch, and sets the upstream when the branch has none that carries its name.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 
@@ -30,7 +30,7 @@ To forge.example:acme/app.git
 - 0 pushed
 - 1 a check or git failed
 - 64 usage error, or a refused flag
-- 69 this build can't run git
+- 69 this build cannot run git
 
 ## Agent hints
 
@@ -40,5 +40,5 @@ A person never sees these. An agent sees one as a `vcs: next:` line on stderr.
 |---|---|
 | fail | read the check or the git error that vcs printed. To fix a conflict, run vcs git merge origin/main, then push |
 | ok | open or update the pull request |
-| unavailable | stop and ask the user. This build can't run git |
+| unavailable | stop and ask the user. This build cannot run git |
 | usage | never force-push. Add new commits on top instead |

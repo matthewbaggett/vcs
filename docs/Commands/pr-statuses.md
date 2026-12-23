@@ -2,7 +2,7 @@
 
 Print the status rows of one commit, one line for each row.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 
@@ -12,7 +12,7 @@ vcs pr statuses <sha> [--latest] [--description]
 
 ## Output
 
-Rows, tab-separated, no header: context, state, address. The server lists every row it ever got, newest first. A state is success, pending, failure, error, or warning. With --description, a fourth column holds the description of the check. An empty list isn't an error.
+Rows, tab-separated, no header: context, state, address. The server lists every row it ever got, newest first. A state is success, pending, failure, error, or warning. With --description, a fourth column holds the description of the check. An empty list is not an error.
 
 ## Example
 
@@ -34,7 +34,7 @@ ci / test	pending	https://forge.example/acme/app/actions/runs/9/jobs/0
 ## Exit codes
 
 - 0 printed the rows
-- 1 the call failed or the commit isn't found
+- 1 the call failed or the commit is not found
 - 64 usage error
 - 69 no usable driver
 

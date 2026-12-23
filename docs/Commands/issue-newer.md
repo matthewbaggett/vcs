@@ -2,7 +2,7 @@
 
 List the issues with an index higher than a mark, newest first.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 
@@ -12,7 +12,7 @@ vcs issue newer <index> [--state open|all] [--kind issue|any]
 
 ## Output
 
-One row for each item, tab-separated, no header: index, kind, user, title. The kind is issue or pr. The user is the login that opened the item. Issues and pull requests share one index space, so a mark moves on a pull request. An empty list isn't an error.
+One row for each item, tab-separated, no header: index, kind, user, title. The kind is issue or pr. The user is the login that opened the item. Issues and pull requests share one index space, so a mark moves on a pull request. An empty list is not an error.
 
 ## Example
 

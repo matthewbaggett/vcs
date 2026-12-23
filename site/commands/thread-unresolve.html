@@ -12,7 +12,7 @@
 <main>
 <h1 id="the-vcs-thread-unresolve-command">The <code>vcs thread unresolve</code> command</h1>
 <p>Open one resolved review thread again. Take the thread id from vcs pr feedback list. GitHub has this call, through GraphQL. Forgejo and Gitea have no API call for it, so the command exits 69 there.</p>
-<p>The command tree generates this page. Don't edit it by hand.</p>
+<p>The command tree generates this page, so change the tree and not the page.</p>
 <h2 id="usage">Usage</h2>
 <pre><code class="language-text">vcs thread unresolve &lt;thread-id&gt;
 </code></pre>
@@ -26,9 +26,9 @@ ok
 <h2 id="exit-codes">Exit codes</h2>
 <ul>
 <li>0 opened, or the thread had that state already</li>
-<li>1 the call failed or the thread isn't found</li>
+<li>1 the call failed or the thread is not found</li>
 <li>64 usage error</li>
-<li>69 no usable driver, or this host can't resolve a review thread</li>
+<li>69 no usable driver, or this host cannot resolve a review thread</li>
 </ul>
 <h2 id="agent-hints">Agent hints</h2>
 <p>A person never sees these. An agent sees one as a <code>vcs: next:</code> line on stderr.</p>
@@ -50,7 +50,7 @@ ok
 </tr>
 <tr>
 <td>unavailable</td>
-<td>stop and ask the user. This host can't resolve a review thread</td>
+<td>stop and ask the user. This host cannot resolve a review thread</td>
 </tr>
 <tr>
 <td>usage</td>
@@ -135,6 +135,10 @@ ok
 <h2>vcs help</h2>
 <ul>
 <li><a href="../commands/help.html">help</a></li>
+</ul>
+<h2>vcs hooks</h2>
+<ul>
+<li><a href="../commands/hooks-detect.html">hooks detect</a></li>
 </ul>
 <h2>vcs issue</h2>
 <ul>

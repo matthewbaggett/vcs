@@ -2,7 +2,7 @@
 
 List the generic packages of the owner of the repository, and report the old versions. The verb never deletes. No other registry type is reachable.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 

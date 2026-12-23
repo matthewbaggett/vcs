@@ -65,19 +65,19 @@
 <tbody>
 <tr>
 <td><a href="commands/pr-status.html"><code>vcs pr status</code></a></td>
-<td>0 printed the row; 1 the call failed or the pull request isn't found; 64 usage error, or both --header and --json; 69 no usable driver</td>
+<td>0 printed the row; 1 the call failed or the pull request is not found; 64 usage error, or both --header and --json; 69 no usable driver</td>
 </tr>
 <tr>
 <td><a href="commands/pr-review.html"><code>vcs pr review</code></a></td>
-<td>0 posted; 1 the call failed, or the line isn't in the diff; 64 usage error, both or neither of the body flags, or a partial inline comment; 65 a text fails the prose lint, and the command sends nothing; 69 no usable driver, or the driver has no review support</td>
+<td>0 posted; 1 the call failed, or the line is not in the diff; 64 usage error, both or neither of the body flags, or a partial inline comment; 65 a text fails the prose lint, and the command sends nothing; 69 no usable driver, or the driver has no review support</td>
 </tr>
 <tr>
 <td><a href="commands/pr-statuses.html"><code>vcs pr statuses</code></a></td>
-<td>0 printed the rows; 1 the call failed or the commit isn't found; 64 usage error; 69 no usable driver</td>
+<td>0 printed the rows; 1 the call failed or the commit is not found; 64 usage error; 69 no usable driver</td>
 </tr>
 <tr>
 <td><a href="commands/issue-timeline.html"><code>vcs issue timeline</code></a></td>
-<td>0 printed the rows; 1 the call failed or the issue isn't found; 64 usage error; 69 no usable driver</td>
+<td>0 printed the rows; 1 the call failed or the issue is not found; 64 usage error; 69 no usable driver</td>
 </tr>
 <tr>
 <td><a href="commands/pr-create.html"><code>vcs pr create</code></a></td>
@@ -89,15 +89,15 @@
 </tr>
 <tr>
 <td><a href="commands/pr-ready.html"><code>vcs pr ready</code></a></td>
-<td>0 ready; 1 the call failed, the pull request isn't found, or the pull request has the state closed or merged; 64 usage error; 69 no usable driver</td>
+<td>0 ready; 1 the call failed, the pull request is not found, or the pull request has the state closed or merged; 64 usage error; 69 no usable driver</td>
 </tr>
 <tr>
 <td><a href="commands/pr-draft.html"><code>vcs pr draft</code></a></td>
-<td>0 draft; 1 the call failed, the pull request isn't found, or the pull request has the state closed or merged; 64 usage error; 69 no usable driver, or the driver has no draft support</td>
+<td>0 draft; 1 the call failed, the pull request is not found, or the pull request has the state closed or merged; 64 usage error; 69 no usable driver, or the driver has no draft support</td>
 </tr>
 <tr>
 <td><a href="commands/pr-close.html"><code>vcs pr close</code></a></td>
-<td>0 closed; 1 the call failed or the pull request isn't found; 64 usage error; 69 no usable driver, or the driver has no close support</td>
+<td>0 closed; 1 the call failed or the pull request is not found; 64 usage error; 69 no usable driver, or the driver has no close support</td>
 </tr>
 <tr>
 <td><a href="commands/pr-rebase.html"><code>vcs pr rebase</code></a></td>
@@ -105,7 +105,7 @@
 </tr>
 <tr>
 <td><a href="commands/pr-edit.html"><code>vcs pr edit</code></a></td>
-<td>0 edited; 1 the call failed or the pull request isn't found; 64 usage error; 65 a guard rule or the prose lint refuses the text, and the command sends nothing; 69 no usable driver, or the driver has no pr edit</td>
+<td>0 edited; 1 the call failed or the pull request is not found; 64 usage error; 65 a guard rule or the prose lint refuses the text, and the command sends nothing; 69 no usable driver, or the driver has no pr edit</td>
 </tr>
 <tr>
 <td><a href="commands/pr-merge.html"><code>vcs pr merge</code></a></td>
@@ -133,7 +133,7 @@
 </tr>
 <tr>
 <td><a href="commands/package-delete.html"><code>vcs package delete</code></a></td>
-<td>0 deleted; 1 a call failed, the version is missing, or it's the newest; 64 usage error; 69 no usable driver; 77 the server refused the token</td>
+<td>0 deleted; 1 a call failed, the version is missing, or it is the newest; 64 usage error; 69 no usable driver; 77 the server refused the token</td>
 </tr>
 <tr>
 <td><a href="commands/pr-bind.html"><code>vcs pr bind</code></a></td>
@@ -141,11 +141,11 @@
 </tr>
 <tr>
 <td><a href="commands/pr-list.html"><code>vcs pr list</code></a></td>
-<td>0 printed the rows (an empty list isn't an error); 1 the call failed; 64 usage error; 69 no usable driver, or the driver has no pr list</td>
+<td>0 printed the rows (an empty list is not an error); 1 the call failed; 64 usage error; 69 no usable driver, or the driver has no pr list</td>
 </tr>
 <tr>
 <td><a href="commands/issue-list.html"><code>vcs issue list</code></a></td>
-<td>0 printed the rows (an empty list isn't an error); 1 the call failed; 64 usage error; 69 no usable driver, or the driver has no issue list</td>
+<td>0 printed the rows (an empty list is not an error); 1 the call failed; 64 usage error; 69 no usable driver, or the driver has no issue list</td>
 </tr>
 <tr>
 <td><a href="commands/issue-newer.html"><code>vcs issue newer</code></a></td>
@@ -157,39 +157,39 @@
 </tr>
 <tr>
 <td><a href="commands/issue-view.html"><code>vcs issue view</code></a></td>
-<td>0 printed the issue; 1 the call failed or the issue isn't found; 64 usage error; 69 no usable driver, or the driver has no issue view</td>
+<td>0 printed the issue; 1 the call failed or the issue is not found; 64 usage error; 69 no usable driver, or the driver has no issue view</td>
 </tr>
 <tr>
 <td><a href="commands/ci-failed.html"><code>vcs ci failed</code></a></td>
-<td>0 printed the rows (a commit with no red job prints nothing); 1 the call failed, the target isn't found, or a run belongs to another commit; 64 usage error; 69 no usable driver</td>
+<td>0 printed the rows (a commit with no red job prints nothing); 1 the call failed, the target is not found, or a run belongs to another commit; 64 usage error; 69 no usable driver</td>
 </tr>
 <tr>
 <td><a href="commands/ci-runs.html"><code>vcs ci runs</code></a></td>
-<td>0 printed the rows (an empty list isn't an error); 1 the call failed; 64 usage error; 69 no usable driver</td>
+<td>0 printed the rows (an empty list is not an error); 1 the call failed; 64 usage error; 69 no usable driver</td>
 </tr>
 <tr>
 <td><a href="commands/ci-dispatch.html"><code>vcs ci dispatch</code></a></td>
-<td>0 the server accepted the dispatch; 1 the call failed, the workflow or the ref is missing, or the server has no dispatch route; 64 usage error, or an input name the workflow doesn't list; 69 no usable driver; 77 the server refused the token</td>
+<td>0 the server accepted the dispatch; 1 the call failed, the workflow or the ref is missing, or the server has no dispatch route; 64 usage error, or an input name the workflow does not list; 69 no usable driver; 77 the server refused the token</td>
 </tr>
 <tr>
 <td><a href="commands/ci-jobs.html"><code>vcs ci jobs</code></a></td>
-<td>0 printed the rows; 1 the call failed or the run isn't found; 64 usage error; 69 no usable driver</td>
+<td>0 printed the rows; 1 the call failed or the run is not found; 64 usage error; 69 no usable driver</td>
 </tr>
 <tr>
 <td><a href="commands/ci-artifacts.html"><code>vcs ci artifacts</code></a></td>
-<td>0 printed the rows; 1 the call failed or the run isn't found; 64 usage error; 69 no usable driver, or the host has no artifact route</td>
+<td>0 printed the rows; 1 the call failed or the run is not found; 64 usage error; 69 no usable driver, or the host has no artifact route</td>
 </tr>
 <tr>
 <td><a href="commands/ci-artifact-get.html"><code>vcs ci artifact get</code></a></td>
-<td>0 wrote the files; 1 the call failed, the run or the artifact isn't found, the artifact expired, or a default file exists; 64 usage error; 69 no usable driver, or the host has no artifact route</td>
+<td>0 wrote the files; 1 the call failed, the run or the artifact is not found, the artifact expired, or a default file exists; 64 usage error; 69 no usable driver, or the host has no artifact route</td>
 </tr>
 <tr>
 <td><a href="commands/ci-log.html"><code>vcs ci log</code></a></td>
-<td>0 printed the log; 1 the call failed, the job isn't found, or the job has no log; 64 usage error; 69 no usable driver</td>
+<td>0 printed the log; 1 the call failed, the job is not found, or the job has no log; 64 usage error; 69 no usable driver</td>
 </tr>
 <tr>
 <td><a href="commands/ci-rerun.html"><code>vcs ci rerun</code></a></td>
-<td>0 restarted; 1 the call failed, the run isn't found, or --failed found no failed job; 64 usage error; 69 no usable driver; 77 no web session, or the server no longer accepts it</td>
+<td>0 restarted; 1 the call failed, the run is not found, or --failed found no failed job; 64 usage error; 69 no usable driver; 77 no web session, or the server no longer accepts it</td>
 </tr>
 <tr>
 <td><a href="commands/comment-add.html"><code>vcs comment add</code></a></td>
@@ -197,15 +197,15 @@
 </tr>
 <tr>
 <td><a href="commands/comment-reply.html"><code>vcs comment reply</code></a></td>
-<td>0 posted; 1 the call failed, or the id isn't an inline comment; 64 usage error, or both or neither of the body flags; 65 the text fails the prose lint, and the command sends nothing; 69 no usable driver, or this host can't reply inside a review thread</td>
+<td>0 posted; 1 the call failed, or the id is not an inline comment; 64 usage error, or both or neither of the body flags; 65 the text fails the prose lint, and the command sends nothing; 69 no usable driver, or this host cannot reply inside a review thread</td>
 </tr>
 <tr>
 <td><a href="commands/thread-resolve.html"><code>vcs thread resolve</code></a></td>
-<td>0 resolved, or the thread had that state already; 1 the call failed or the thread isn't found; 64 usage error; 69 no usable driver, or this host can't resolve a review thread</td>
+<td>0 resolved, or the thread had that state already; 1 the call failed or the thread is not found; 64 usage error; 69 no usable driver, or this host cannot resolve a review thread</td>
 </tr>
 <tr>
 <td><a href="commands/thread-unresolve.html"><code>vcs thread unresolve</code></a></td>
-<td>0 opened, or the thread had that state already; 1 the call failed or the thread isn't found; 64 usage error; 69 no usable driver, or this host can't resolve a review thread</td>
+<td>0 opened, or the thread had that state already; 1 the call failed or the thread is not found; 64 usage error; 69 no usable driver, or this host cannot resolve a review thread</td>
 </tr>
 <tr>
 <td><a href="commands/comment-list.html"><code>vcs comment list</code></a></td>
@@ -213,11 +213,11 @@
 </tr>
 <tr>
 <td><a href="commands/comment-edit.html"><code>vcs comment edit</code></a></td>
-<td>0 edited; 1 the call failed or the comment isn't found; 64 usage error, or both or neither of the body flags; 65 the text fails the prose lint, and the command sends nothing; 69 no usable driver, or the driver has no comment support</td>
+<td>0 edited; 1 the call failed or the comment is not found; 64 usage error, or both or neither of the body flags; 65 the text fails the prose lint, and the command sends nothing; 69 no usable driver, or the driver has no comment support</td>
 </tr>
 <tr>
 <td><a href="commands/comment-delete.html"><code>vcs comment delete</code></a></td>
-<td>0 deleted; 1 the call failed or the comment isn't found; 64 usage error; 69 no usable driver, or the driver has no comment support</td>
+<td>0 deleted; 1 the call failed or the comment is not found; 64 usage error; 69 no usable driver, or the driver has no comment support</td>
 </tr>
 <tr>
 <td><a href="commands/milestone-list.html"><code>vcs milestone list</code></a></td>
@@ -225,7 +225,7 @@
 </tr>
 <tr>
 <td><a href="commands/milestone-view.html"><code>vcs milestone view</code></a></td>
-<td>0 shown; 1 the call failed or the milestone isn't found; 64 usage error; 69 no usable driver, or the driver has no milestone support</td>
+<td>0 shown; 1 the call failed or the milestone is not found; 64 usage error; 69 no usable driver, or the driver has no milestone support</td>
 </tr>
 <tr>
 <td><a href="commands/milestone-create.html"><code>vcs milestone create</code></a></td>
@@ -233,7 +233,7 @@
 </tr>
 <tr>
 <td><a href="commands/issue-edit.html"><code>vcs issue edit</code></a></td>
-<td>0 edited; 1 the call failed, or the issue, a label or the milestone isn't found; 64 usage error; 65 a guard rule or the prose lint refuses the text, and the command sends nothing; 69 no usable driver, or the driver has no issue edit</td>
+<td>0 edited; 1 the call failed, or the issue, a label or the milestone is not found; 64 usage error; 65 a guard rule or the prose lint refuses the text, and the command sends nothing; 69 no usable driver, or the driver has no issue edit</td>
 </tr>
 <tr>
 <td><a href="commands/label-list.html"><code>vcs label list</code></a></td>
@@ -245,7 +245,7 @@
 </tr>
 <tr>
 <td><a href="commands/label-rename.html"><code>vcs label rename</code></a></td>
-<td>0 renamed; 1 the call failed or the label isn't found; 64 usage error; 69 no usable driver, or the driver has no label support</td>
+<td>0 renamed; 1 the call failed or the label is not found; 64 usage error; 69 no usable driver, or the driver has no label support</td>
 </tr>
 <tr>
 <td><a href="commands/board-list.html"><code>vcs board list</code></a></td>
@@ -253,19 +253,19 @@
 </tr>
 <tr>
 <td><a href="commands/board-view.html"><code>vcs board view</code></a></td>
-<td>0 shown; 1 the call failed or the board isn't found; 64 usage error; 69 no usable driver</td>
+<td>0 shown; 1 the call failed or the board is not found; 64 usage error; 69 no usable driver</td>
 </tr>
 <tr>
 <td><a href="commands/board-add.html"><code>vcs board add</code></a></td>
-<td>0 added; 1 the call failed or an issue isn't found; 64 usage error; 69 no usable driver; 77 no web session, or the server no longer accepts it</td>
+<td>0 added; 1 the call failed or an issue is not found; 64 usage error; 69 no usable driver; 77 no web session, or the server no longer accepts it</td>
 </tr>
 <tr>
 <td><a href="commands/board-move.html"><code>vcs board move</code></a></td>
-<td>0 moved; 1 the call failed, or the board, column or issue isn't found; 64 usage error; 69 no usable driver; 77 no web session, or the server no longer accepts it</td>
+<td>0 moved; 1 the call failed, or the board, column or issue is not found; 64 usage error; 69 no usable driver; 77 no web session, or the server no longer accepts it</td>
 </tr>
 <tr>
 <td><a href="commands/time-add.html"><code>vcs time add</code></a></td>
-<td>0 logged; 1 the call failed or the issue isn't found; 64 usage error; 69 no usable driver</td>
+<td>0 logged; 1 the call failed or the issue is not found; 64 usage error; 69 no usable driver</td>
 </tr>
 <tr>
 <td><a href="commands/time-list.html"><code>vcs time list</code></a></td>
@@ -285,7 +285,7 @@
 </tr>
 <tr>
 <td><a href="commands/runners-list.html"><code>vcs runners list</code></a></td>
-<td>0 listed, or no runner exists; 1 the call failed; 64 usage error; 69 no usable driver; 77 the server refused the token: it's missing, too weak, or not an admin</td>
+<td>0 listed, or no runner exists; 1 the call failed; 64 usage error; 69 no usable driver; 77 the server refused the token: it is missing, too weak, or not an admin</td>
 </tr>
 <tr>
 <td><a href="commands/secret-list.html"><code>vcs secret list</code></a></td>
@@ -297,7 +297,7 @@
 </tr>
 <tr>
 <td><a href="commands/secret-delete.html"><code>vcs secret delete</code></a></td>
-<td>0 deleted; 1 the call failed, or the secret doesn't exist; 64 usage error; 69 no usable driver; 77 the server refused the token</td>
+<td>0 deleted; 1 the call failed, or the secret does not exist; 64 usage error; 69 no usable driver; 77 the server refused the token</td>
 </tr>
 <tr>
 <td><a href="commands/stopwatch-list.html"><code>vcs stopwatch list</code></a></td>
@@ -305,35 +305,39 @@
 </tr>
 <tr>
 <td><a href="commands/git-commit.html"><code>vcs git commit</code></a></td>
-<td>0 committed; 1 a check or git failed; 64 usage error, or a refused flag; 65 the message has a credit line or fails the prose lint, or a staged .md file has a Vale finding, or Vale can't run; 69 this build can't run git</td>
+<td>0 committed; 1 a check or git failed; 64 usage error, or a refused flag; 65 the message has a credit line or fails the prose lint, or a staged .md file has a Vale finding, or Vale cannot run; 69 this build cannot run git</td>
 </tr>
 <tr>
 <td><a href="commands/git-push.html"><code>vcs git push</code></a></td>
-<td>0 pushed; 1 a check or git failed; 64 usage error, or a refused flag; 69 this build can't run git</td>
+<td>0 pushed; 1 a check or git failed; 64 usage error, or a refused flag; 69 this build cannot run git</td>
 </tr>
 <tr>
 <td><a href="commands/git-merge.html"><code>vcs git merge</code></a></td>
-<td>0 merged; 1 a check, a conflict, or git failed; 64 usage error, or a refused flag; 65 the message fails; 69 this build can't run git</td>
+<td>0 merged; 1 a check, a conflict, or git failed; 64 usage error, or a refused flag; 65 the message fails; 69 this build cannot run git</td>
 </tr>
 <tr>
 <td><a href="commands/git-rebase.html"><code>vcs git rebase</code></a></td>
-<td>0 rebased; 1 a check or git failed; 64 usage error, or a refused flag; 69 this build can't run git</td>
+<td>0 rebased; 1 a check or git failed; 64 usage error, or a refused flag; 69 this build cannot run git</td>
 </tr>
 <tr>
 <td><a href="commands/git-branch.html"><code>vcs git branch</code></a></td>
-<td>0 done; 1 a check or git failed; 64 usage error; 69 this build can't run git, or the driver has no branch rename</td>
+<td>0 done; 1 a check or git failed; 64 usage error; 69 this build cannot run git, or the driver has no branch rename</td>
 </tr>
 <tr>
 <td><a href="commands/git-stash.html"><code>vcs git stash</code></a></td>
-<td>0 done; 1 a check or git failed, or no stash has that name; 64 usage error, or a refused verb or flag; 65 the message has an AI credit line; 69 this build can't run git</td>
+<td>0 done; 1 a check or git failed, or no stash has that name; 64 usage error, or a refused verb or flag; 65 the message has an AI credit line; 69 this build cannot run git</td>
 </tr>
 <tr>
 <td><a href="commands/attach.html"><code>vcs attach</code></a></td>
-<td>0 uploaded; 1 an upload or the comment failed; 64 usage error, or a file isn't a plain file; 65 the comment text fails the prose lint, and the command sends nothing; 69 no usable driver, or no token (set VCS_TOKEN or FORGEJO_TOKEN_FILE, or sign in with tea)</td>
+<td>0 uploaded; 1 an upload or the comment failed; 64 usage error, or a file is not a plain file; 65 the comment text fails the prose lint, and the command sends nothing; 69 no usable driver, or no token (set VCS_TOKEN or FORGEJO_TOKEN_FILE, or sign in with tea)</td>
 </tr>
 <tr>
 <td><a href="commands/doctor.html"><code>vcs doctor</code></a></td>
 <td>0 every check is ok; 1 at least one check needs a fix; 64 usage error</td>
+</tr>
+<tr>
+<td><a href="commands/hooks-detect.html"><code>vcs hooks detect</code></a></td>
+<td>0 listed, or the project has no mise file; 1 the mise file has an error; 64 usage error; 69 a pinned tool is missing</td>
 </tr>
 <tr>
 <td><a href="commands/session-login.html"><code>vcs session login</code></a></td>
@@ -341,7 +345,7 @@
 </tr>
 <tr>
 <td><a href="commands/session-import.html"><code>vcs session import</code></a></td>
-<td>0 saved; 1 the server didn't accept the cookie; 64 usage error</td>
+<td>0 saved; 1 the server did not accept the cookie; 64 usage error</td>
 </tr>
 <tr>
 <td><a href="commands/session-status.html"><code>vcs session status</code></a></td>
@@ -373,7 +377,7 @@
 </tr>
 <tr>
 <td><a href="commands/pr-feedback-list.html"><code>vcs pr feedback list</code></a></td>
-<td>0 done. An empty list isn't an error; 1 a call to the forge failed; 64 usage error, or not in a git checkout; 69 this host has no feedback support</td>
+<td>0 done. An empty list is not an error; 1 a call to the forge failed; 64 usage error, or not in a git checkout; 69 this host has no feedback support</td>
 </tr>
 <tr>
 <td><a href="commands/pr-feedback-seen.html"><code>vcs pr feedback seen</code></a></td>
@@ -385,7 +389,7 @@
 </tr>
 <tr>
 <td><a href="commands/docs-report.html"><code>vcs docs report</code></a></td>
-<td>0 printed the report, or wrote the baseline; 1 the scenario failed, a file failed, or --check found a change; 64 usage error; 69 this build can't find its own file</td>
+<td>0 printed the report, or wrote the baseline; 1 the scenario failed, a file failed, or --check found a change; 64 usage error; 69 this build cannot find its own file</td>
 </tr>
 <tr>
 <td><a href="commands/site-gen.html"><code>vcs site gen</code></a></td>
@@ -470,6 +474,10 @@
 <h2>vcs help</h2>
 <ul>
 <li><a href="commands/help.html">help</a></li>
+</ul>
+<h2>vcs hooks</h2>
+<ul>
+<li><a href="commands/hooks-detect.html">hooks detect</a></li>
 </ul>
 <h2>vcs issue</h2>
 <ul>

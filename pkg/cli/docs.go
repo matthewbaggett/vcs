@@ -15,7 +15,7 @@ func Pages() map[string]string {
 		var b strings.Builder
 		fmt.Fprintf(&b, "# The `vcs %s` command\n\n", v.Key())
 		fmt.Fprintf(&b, "%s\n\n", v.Summary)
-		b.WriteString("The command tree generates this page. Don't edit it by hand.\n\n")
+		b.WriteString("The command tree generates this page, so change the tree and not the page.\n\n")
 		fmt.Fprintf(&b, "## Usage\n\n```text\n%s\n```\n\n", v.Usage)
 		fmt.Fprintf(&b, "## Output\n\n%s\n\n", v.Output)
 		if ex := Examples[v.Key()]; ex != "" {

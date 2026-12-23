@@ -2,7 +2,7 @@
 
 Print the state of one pull request on one line.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 
@@ -29,12 +29,12 @@ open	false	true	0	success	5888000a1bc3	https://forge.example/acme/app/pulls/12
 |---|---|
 | `--pushed` | Add the commit time of the head commit as the last column. It costs one more request. |
 | `--header` | Print a row of column names before the row of values. |
-| `--json` | Print one line of JSON, not a tab-separated row. It can't go with --header. |
+| `--json` | Print one line of JSON, not a tab-separated row. It cannot go with --header. |
 
 ## Exit codes
 
 - 0 printed the row
-- 1 the call failed or the pull request isn't found
+- 1 the call failed or the pull request is not found
 - 64 usage error, or both --header and --json
 - 69 no usable driver
 

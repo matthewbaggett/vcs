@@ -12,12 +12,12 @@
 <main>
 <h1 id="the-vcs-pr-statuses-command">The <code>vcs pr statuses</code> command</h1>
 <p>Print the status rows of one commit, one line for each row.</p>
-<p>The command tree generates this page. Don't edit it by hand.</p>
+<p>The command tree generates this page, so change the tree and not the page.</p>
 <h2 id="usage">Usage</h2>
 <pre><code class="language-text">vcs pr statuses &lt;sha&gt; [--latest] [--description]
 </code></pre>
 <h2 id="output">Output</h2>
-<p>Rows, tab-separated, no header: context, state, address. The server lists every row it ever got, newest first. A state is success, pending, failure, error, or warning. With --description, a fourth column holds the description of the check. An empty list isn't an error.</p>
+<p>Rows, tab-separated, no header: context, state, address. The server lists every row it ever got, newest first. A state is success, pending, failure, error, or warning. With --description, a fourth column holds the description of the check. An empty list is not an error.</p>
 <h2 id="example">Example</h2>
 <p>The output below is an example with made-up data, not a real run.</p>
 <pre><code class="language-text">$ vcs pr statuses 5888000a1bc3 --latest
@@ -46,7 +46,7 @@ ci / test	pending	https://forge.example/acme/app/actions/runs/9/jobs/0
 <h2 id="exit-codes">Exit codes</h2>
 <ul>
 <li>0 printed the rows</li>
-<li>1 the call failed or the commit isn't found</li>
+<li>1 the call failed or the commit is not found</li>
 <li>64 usage error</li>
 <li>69 no usable driver</li>
 </ul>
@@ -155,6 +155,10 @@ ci / test	pending	https://forge.example/acme/app/actions/runs/9/jobs/0
 <h2>vcs help</h2>
 <ul>
 <li><a href="../commands/help.html">help</a></li>
+</ul>
+<h2>vcs hooks</h2>
+<ul>
+<li><a href="../commands/hooks-detect.html">hooks detect</a></li>
 </ul>
 <h2>vcs issue</h2>
 <ul>
