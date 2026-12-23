@@ -152,7 +152,7 @@ func (g gitRunner) refuse(code int, format string, a ...any) int {
 // bypass refuses a flag that skips the git hooks.
 func (g gitRunner) bypass(args []string, shortN bool) int {
 	for _, a := range args {
-		if a == "--no-verify" {
+		if guard.Is(a, "--no-verify") {
 			return g.refuse(ExitUsage, "--no-verify skips the git hooks, which run the same steps as CI. Drop the flag and run the command again. If a hook fails, read what it reports and fix that. To run one hook alone: git hook run pre-commit")
 		}
 		if shortN && strings.HasPrefix(a, "-") && !strings.HasPrefix(a, "--") {
@@ -229,18 +229,23 @@ func message(args []string) (string, bool) {
 				use(args[i])
 			}
 		}
+		long := func(full string, use func(string)) bool {
+			v, has, ok := guard.Long(a, full)
+			switch {
+			case !ok:
+				return false
+			case has:
+				use(v)
+			default:
+				next(use)
+			}
+			return true
+		}
 		switch {
 		case a == "--":
 			// Each argument after this one is a path.
 			return strings.Join(parts, "\n\n"), found
-		case a == "--message":
-			next(text)
-		case a == "--file":
-			next(file)
-		case strings.HasPrefix(a, "--message="):
-			text(strings.TrimPrefix(a, "--message="))
-		case strings.HasPrefix(a, "--file="):
-			file(strings.TrimPrefix(a, "--file="))
+		case long("--message", text), long("--file", file):
 		case len(a) > 1 && a[0] == '-' && a[1] != '-':
 			// Git joins short flags, as in -am. The value of m or F is the rest, else the next argument.
 		letters:
@@ -273,11 +278,11 @@ func message(args []string) (string, bool) {
 func trailers(args []string) string {
 	var out []string
 	for i := 0; i < len(args); i++ {
-		v, ok := strings.CutPrefix(args[i], "--trailer=")
-		if !ok {
-			if args[i] != "--trailer" || i+1 >= len(args) {
-				continue
-			}
+		v, has, ok := guard.Long(args[i], "--trailer")
+		if !ok || (!has && i+1 >= len(args)) {
+			continue
+		}
+		if !has {
 			i++
 			v = args[i]
 		}
@@ -510,7 +515,7 @@ func (g gitRunner) stagedMarkdown() int {
 func (g gitRunner) push(args []string) int {
 	for _, a := range args {
 		short := strings.HasPrefix(a, "-") && !strings.HasPrefix(a, "--") && strings.Contains(a[1:], "f")
-		if short || a == "--force-if-includes" {
+		if short || guard.Is(a, "--force-if-includes") {
 			return g.refuse(ExitUsage, "force-push is off the table. Update the pull request with new commits on top. To fix a conflict, merge origin/main and push")
 		}
 	}
@@ -617,7 +622,8 @@ func (g gitRunner) rebase(v Verb, args []string) int {
 		switch a {
 		case "--abort", "--continue", "--skip", "--quit":
 			control = true
-		case "-i", "--interactive":
+		}
+		if a == "-i" || guard.Is(a, "--interactive") {
 			return g.refuse(ExitUsage, "nobody answers an editor, so a rebase cannot be interactive")
 		}
 	}
