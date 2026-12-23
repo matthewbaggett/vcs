@@ -173,26 +173,19 @@ func Run(ctx context.Context, args []string, env Env) int {
 	return code
 }
 
+var outcomes = map[int]string{ExitOK: OutOK, ExitFail: OutFail, ExitUsage: OutUsage, ExitLint: OutLint, ExitUnavailable: OutUnavailable, ExitNoSession: OutNoSession}
+
+// watchOutcomes holds the codes that only pr watch gives.
+var watchOutcomes = map[int]string{ExitConflict: OutConflict, ExitClosed: OutClosed, ExitTimeout: OutTimeout, ExitBusy: OutBusy}
+
 func hint(v Verb, code int, o opts, env Env) {
 	if !env.IsAgent(o.caller) {
 		return
 	}
-	out := OutOK
-	switch code {
-	case ExitFail:
-		out = OutFail
-	case ExitUsage:
-		out = OutUsage
-	case ExitLint:
-		out = OutLint
-	case ExitUnavailable:
-		out = OutUnavailable
-	case ExitNoSession:
-		out = OutNoSession
-	case ExitClosed:
-		if v.Hints[OutClosed] != "" {
-			out = OutClosed
-		}
+	// A code with no outcome gets no text. The success text is for exit 0 only.
+	out := outcomes[code]
+	if v.Key() == "pr watch" && watchOutcomes[code] != "" {
+		out = watchOutcomes[code]
 	}
 	if h := v.Hints[out]; h != "" {
 		fprintf(env.Stderr, "vcs: next: %s\n", h)
