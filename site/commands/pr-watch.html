@@ -75,8 +75,16 @@ RESULT: every check passed and the pull request merges cleanly
 </thead>
 <tbody>
 <tr>
+<td>busy</td>
+<td>another watcher has this pull request. Wait for it to end. It gives no result here</td>
+</tr>
+<tr>
 <td>closed</td>
 <td>the pull request has landed or someone closed it. You cannot watch it or mark it ready. Run vcs pr status <n> to see which. If it landed, pull the base branch</td>
+</tr>
+<tr>
+<td>conflict</td>
+<td>merge the base branch in, push, then run vcs pr watch <n> again</td>
 </tr>
 <tr>
 <td>fail</td>
@@ -85,6 +93,10 @@ RESULT: every check passed and the pull request merges cleanly
 <tr>
 <td>ok</td>
 <td>the pull request is good. Hand it off, or mark it ready with vcs pr ready <n></td>
+</tr>
+<tr>
+<td>timeout</td>
+<td>CI has not ended. Run vcs pr watch <n> again, with a longer --timeout when you need it</td>
 </tr>
 <tr>
 <td>unavailable</td>
