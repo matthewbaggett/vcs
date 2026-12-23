@@ -128,7 +128,7 @@ var Tree = []Verb{
 	{
 		Noun: "pr", Name: "create", Sends: true,
 		Usage:   "vcs pr create <title> --head <branch> [--base <branch>] (--body <text> | --body-file <path>) [--draft]",
-		Summary: "Open a pull request. The command checks the branch name and the AI credit line, and the prose lint runs on the title and body.",
+		Summary: "Open a pull request. The command checks the branch name and the AI credit line, and the prose lint runs on the title and body. When the current branch is the head and holds a commit that origin lacks, a declared pre-push stage of hk.pkl runs first.",
 		Output:  "One row: the number and the web address.",
 		Flags: []Flag{
 			{"--head", "The branch that holds the work. It must match type/short-description."},
@@ -138,7 +138,7 @@ var Tree = []Verb{
 			{"--trace", traceHelp},
 			{"--draft", "Open the pull request as a draft."},
 		},
-		Exits: []string{"0 opened", "1 the call failed", "64 usage error", "65 a guard rule or the prose lint refuses the text, and the command sends nothing", "69 no usable driver"},
+		Exits: []string{"0 opened", "1 the call failed", "64 usage error", "65 a guard rule or the prose lint refuses the text, or a declared step did not pass, and the command sends nothing", "69 no usable driver, or a declared step cannot run"},
 		Hints: map[string]string{
 			OutOK:          "run vcs pr watch <n> until CI ends",
 			OutFail:        "check the token, and that you pushed the branch",
@@ -1015,14 +1015,15 @@ var Tree = []Verb{
 	{
 		Noun: "git", Name: "push",
 		Usage:   "vcs git [-C <dir>] push [<git push arguments>...]",
-		Summary: "Push with the guard checks: never a force-push, never a hook bypass. With no arguments it pushes the current branch, and sets the upstream when the branch has none that carries its name.",
+		Summary: "Push with the guard checks: never a force-push, never a hook bypass. With no arguments it pushes the current branch, and sets the upstream when the branch has none that carries its name. When hk.pkl declares a pre-push stage, vcs runs it first, and a bad step stops the push. vcs then tells git to skip its own pre-push hook, so that the check runs once. Git keeps a hook that does not call hk. It also keeps the hk hook when the push sends more than the current branch.",
 		Output:  "The whole output of git push, after one line for each check.",
-		Exits:   []string{"0 pushed", "1 a check or git failed", "64 usage error, or a refused flag", "69 this build cannot run git"},
+		Exits:   []string{"0 pushed", "1 a check or git failed", "64 usage error, or a refused flag", "65 a declared step did not pass", "69 this build cannot run git, or a declared step cannot run"},
 		Hints: map[string]string{
 			OutOK:          "open or update the pull request",
 			OutFail:        "read the check or the git error that vcs printed. To fix a conflict, run vcs git merge origin/main, then push",
 			OutUsage:       "never force-push. Add new commits on top instead",
-			OutUnavailable: "stop and ask the user. This build cannot run git",
+			OutLint:        "fix each finding that vcs printed, then run the command again",
+			OutUnavailable: "read what vcs printed. For a missing tool, run mise install. For a stopped container, run make up",
 		},
 	},
 	{

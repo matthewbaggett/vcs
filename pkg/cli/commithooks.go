@@ -22,28 +22,13 @@ const (
 // commit-msg must run on the message of the new commit, because no run can read it before. It
 // gives a negative code to continue.
 func (g gitRunner) commitHooks(top string, args []string, msg string, hasMsg bool) (skip, later bool, code int) {
-	h, err := hooks.LoadHK(g.ctx, top, preCommit, commitMsg)
-	if err != nil {
-		code = ExitFail
-		if errors.Is(err, hooks.ErrNotRun) {
-			code = ExitUnavailable
-		}
-		return false, false, g.refuse(code, "%v", err)
+	declared, code := g.declared(top, preCommit, commitMsg)
+	if code >= 0 || len(declared) == 0 {
+		return false, false, code
 	}
-	if h == nil {
-		return false, false, -1
-	}
-	var declared []string
-	for _, k := range h.Hooks {
-		declared = append(declared, k.Name)
-	}
-	if len(declared) == 0 {
-		return false, false, -1
-	}
-
 	staged, final := commitShape(args)
 	final = final && hasMsg
-	mine, other := g.installedHooks()
+	mine, other := g.installedHooks(preCommit, commitMsg)
 	// The skip flag drops every commit hook of git. Pass it only when the run here covers each one.
 	skip = staged && final
 	for _, stage := range []string{preCommit, commitMsg} {
@@ -97,6 +82,25 @@ func (g gitRunner) checkNewMessage(top, before string) int {
 		return code
 	}
 	return ExitOK
+}
+
+// declared lists which of the stages hk.pkl declares. It gives a negative code to continue.
+func (g gitRunner) declared(top string, stages ...string) ([]string, int) {
+	h, err := hooks.LoadHK(g.ctx, top, stages...)
+	if err != nil {
+		code := ExitFail
+		if errors.Is(err, hooks.ErrNotRun) {
+			code = ExitUnavailable
+		}
+		return nil, g.refuse(code, "%v", err)
+	}
+	var names []string
+	if h != nil {
+		for _, k := range h.Hooks {
+			names = append(names, k.Name)
+		}
+	}
+	return names, -1
 }
 
 // skipInHK tells hk to skip the stages that vcs ran. A script of git can reach hk by a path that
@@ -184,7 +188,7 @@ func commitShape(args []string) (staged, final bool) {
 
 // installedHooks finds the commit hooks that git would run. The first result holds the stages whose hook calls
 // hk. The second holds the stages with any other hook.
-func (g gitRunner) installedHooks() (mine, other map[string]bool) {
+func (g gitRunner) installedHooks(stages ...string) (mine, other map[string]bool) {
 	mine, other = map[string]bool{}, map[string]bool{}
 	add := func(stage, command string) {
 		if strings.Contains(command, "hk run "+stage) {
@@ -194,7 +198,7 @@ func (g gitRunner) installedHooks() (mine, other map[string]bool) {
 		}
 	}
 	if dir, code := g.query("rev-parse", "--path-format=absolute", "--git-path", "hooks"); code == 0 && dir != "" {
-		for _, stage := range []string{preCommit, commitMsg} {
+		for _, stage := range stages {
 			path := filepath.Join(dir, stage)
 			if b, err := os.ReadFile(path); err == nil && isExec(path) {
 				add(stage, string(b))
@@ -215,9 +219,9 @@ func (g gitRunner) installedHooks() (mine, other map[string]bool) {
 			events[name] = append(events[name], value)
 		}
 	}
-	for name, stages := range events {
-		for _, stage := range stages {
-			if stage == preCommit || stage == commitMsg {
+	for name, list := range events {
+		for _, stage := range list {
+			if slices.Contains(stages, stage) {
 				add(stage, commands[name])
 			}
 		}

@@ -556,8 +556,21 @@ func (g gitRunner) push(args []string) int {
 			}
 		}
 	}
+	call := []string{"push"}
+	if top, code := g.query("rev-parse", "--show-toplevel"); code == 0 && top != "" {
+		g.ran = &[]string{}
+		skip, c := g.pushHooks(top, args)
+		if c >= 0 {
+			return c
+		}
+		if skip {
+			call = append(call, noVerify)
+		}
+	}
 	g.note()
-	code := g.run(append([]string{"push"}, args...)...)
+	restore := g.skipInHK()
+	code := g.run(append(call, args...)...)
+	restore()
 	if code == 0 {
 		if b := g.branchName(); b != "" {
 			g.prHint(b)

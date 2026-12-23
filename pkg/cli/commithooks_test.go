@@ -14,20 +14,23 @@ import (
 type commitSim struct {
 	git      *gitSim
 	log      string
+	bin      string // holds the fake hk. A file hk.push there declares pre-push
 	hooksDir string
 	tree     []string // the successive answers of write-tree. The last one repeats
 	heads    []string // the successive answers for HEAD. The last one repeats
-	skipped  string   // HK_SKIP_HOOK as git commit saw it
+	verb     string
+	skipped  string // HK_SKIP_HOOK as git saw it
 }
 
 func newCommitSim(t *testing.T, status string) *commitSim {
 	t.Helper()
-	s := &commitSim{git: &gitSim{branch: "feature/x", top: t.TempDir()}, log: filepath.Join(t.TempDir(), "log"), hooksDir: t.TempDir(), tree: []string{"one"}, heads: []string{"a", "b"}}
+	s := &commitSim{git: &gitSim{branch: "feature/x", top: t.TempDir()}, log: filepath.Join(t.TempDir(), "log"), hooksDir: t.TempDir(), tree: []string{"one"}, heads: []string{"a", "b"}, verb: "commit"}
 	writeFile(t, filepath.Join(s.git.top, "hk.pkl"), "hooks {}\n", 0o644)
 	bin := t.TempDir()
+	s.bin = bin
 	writeFile(t, filepath.Join(bin, "hk"), `#!/bin/sh
 case "$*" in
-*--plan*) [ "$2" = pre-push ] && { echo "commit must not ask about pre-push" >&2; exit 1; }; echo '{"steps":[{"name":"a"}]}'; exit 0 ;;
+*--plan*) [ "$2" = pre-push ] && [ ! -f "$0.push" ] && { echo "commit must not ask about pre-push" >&2; exit 1; }; echo '{"steps":[{"name":"a"}]}'; exit 0 ;;
 esac
 echo "$2" >>"`+s.log+`"
 [ "$2" = commit-msg ] && cat "$3" >>"`+s.log+`"
@@ -64,12 +67,12 @@ func (s *commitSim) run(t *testing.T, args ...string) (int, string) {
 		case strings.Contains(line, "config --get-regexp"):
 			return 1
 		}
-		if slices.Contains(a, "commit") {
+		if slices.Contains(a, "commit") || slices.Contains(a, "push") {
 			s.skipped = os.Getenv("HK_SKIP_HOOK")
 		}
 		return s.git.exec(ctx, name, a, stdout, stderr)
 	}
-	code := Run(context.Background(), append([]string{"git", "commit"}, args...), env)
+	code := Run(context.Background(), append([]string{"git", s.verb}, args...), env)
 	return code, out.String()
 }
 
