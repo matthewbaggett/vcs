@@ -35,7 +35,7 @@ jobs:
       - name: Coverage floor
         run: test ! -f go.mod || { .claude/check-coverage.test.sh && .claude/check-coverage.sh; }
       - name: Lint prose
-        run: .claude/agent-standards/bin/lint-prose-quality.php --base origin/main
+        run: .claude/agent-standards/bin/lint-prose-quality.php --code --base origin/main
       - name: Wiring
         run: .claude/check-wiring.sh --ci
       # The report shows how each offline verb behaves, with each change against the baseline on top.
