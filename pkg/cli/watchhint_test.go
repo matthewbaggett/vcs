@@ -35,10 +35,10 @@ func TestPushWatchReminder(t *testing.T) {
 		args []string
 		want []string
 	}{
-		{"a branch with a pull request", open, []string{"push"}, []string{"run vcs pr watch 12"}},
-		{"a branch with none", pulls{}, []string{"push"}, []string{"run vcs ci runs --branch feature/x --limit 5"}},
-		{"the list fails", pulls{err: errors.New("no")}, []string{"push"}, []string{"run vcs ci runs --branch feature/x"}},
-		{"a driver with no list", fake{}, []string{"push"}, []string{"run vcs ci runs --branch feature/x"}},
+		{"a branch with a pull request", open, []string{"push"}, []string{"watch: vcs pr watch 12"}},
+		{"a branch with none", pulls{}, []string{"push"}, []string{"watch: vcs ci runs --branch feature/x --limit 5"}},
+		{"the list fails", pulls{err: errors.New("no")}, []string{"push"}, []string{"watch: vcs ci runs --branch feature/x"}},
+		{"a driver with no list", fake{}, []string{"push"}, []string{"watch: vcs ci runs --branch feature/x"}},
 		{"named refspecs", open, []string{"push", "origin", "HEAD:refs/heads/fix/y", "v1.2.3"}, []string{"vcs pr watch 3", "--branch v1.2.3 "}},
 		{"a delete", open, []string{"push", "origin", "--delete", "fix/y"}, nil},
 		{"a delete by refspec", open, []string{"push", "origin", ":fix/y"}, nil},
@@ -72,11 +72,20 @@ func TestPushThatFailsGivesNoReminder(t *testing.T) {
 
 func TestPRCreateWatchReminder(t *testing.T) {
 	code, out, errs := run(t, fake{}, nil, false, "pr", "create", "A change", "--head", "fix/a", "--body", "Text.")
-	if code != ExitOK || !strings.Contains(errs, watchReminder+"vcs pr watch ") || strings.Contains(out, watchReminder) {
+	if code != ExitOK || !strings.Contains(errs, "watch: vcs pr watch ") || strings.Contains(out, watchReminder) {
 		t.Errorf("%d %q %q", code, out, errs)
 	}
 	_, _, errs = run(t, fake{}, nil, false, "pr", "create", "A change", "--head", "fix/a", "--body", "Text.", "--repo", "o/other", "--host", "git.other")
 	if !strings.Contains(errs, " --host git.other --repo o/other") {
 		t.Errorf("another repo: %q", errs)
+	}
+}
+
+func TestWatchReminderUnderClaude(t *testing.T) {
+	for set, want := range map[string]bool{"1": true, "": false} {
+		_, _, errs := run(t, fake{}, map[string]string{"CLAUDECODE": set}, false, "pr", "create", "A change", "--head", "fix/a", "--body", "Text.")
+		if got := strings.Contains(errs, "(run this under Monitor)"); got != want || !strings.Contains(errs, "watch: vcs pr watch ") {
+			t.Errorf("CLAUDECODE=%q: %q", set, errs)
+		}
 	}
 }

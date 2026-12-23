@@ -1440,7 +1440,7 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 		if o.repo != "" {
 			where += " --repo " + o.repo
 		}
-		fprintf(env.Stderr, "%svcs pr watch %d%s\n", watchReminder, num, where)
+		sayWatch(env, fmt.Sprintf("vcs pr watch %d%s", num, where))
 	case "comment add":
 		id, addr, err := c.Comment(ctx, n, o.flags["body"])
 		if err != nil {

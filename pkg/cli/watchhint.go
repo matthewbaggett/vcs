@@ -5,13 +5,23 @@ package cli
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"time"
 
 	"git.grey.ooo/packages/vcs/pkg/forge"
 )
 
-const watchReminder = "vcs: to watch the checks, run "
+const watchReminder = "watch: "
+
+// sayWatch prints one reminder. In Claude Code a watch in the foreground would block the
+// session, so the line then says where to run it.
+func sayWatch(env Env, command string) {
+	if env.Getenv("CLAUDECODE") != "" {
+		command += " (run this under Monitor)"
+	}
+	fprintf(env.Stderr, "%s%s\n", watchReminder, command)
+}
 
 // pushedBranches lists the branches that a push sent. A push that only deletes, or that sends
 // nothing, gives none. With no refspec the push sends the current branch.
@@ -87,9 +97,9 @@ func (g gitRunner) watchHint(args []string) {
 	pulls := g.openPulls(g.ctx)
 	for _, b := range branches {
 		if n := pulls[b]; n > 0 {
-			fprintf(g.env.Stderr, "%svcs pr watch %d\n", watchReminder, n)
+			sayWatch(g.env, fmt.Sprintf("vcs pr watch %d", n))
 			continue
 		}
-		fprintf(g.env.Stderr, "%svcs ci runs --branch %s --limit 5\n", watchReminder, b)
+		sayWatch(g.env, "vcs ci runs --branch "+b+" --limit 5")
 	}
 }
