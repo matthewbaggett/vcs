@@ -2,7 +2,7 @@
 
 List the branch protection rules of the repository. With a branch, keep the rules that cover it. A merge that the server refuses with a green run points at this list.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 

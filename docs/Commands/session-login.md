@@ -1,8 +1,8 @@
 # The `vcs session login` command
 
-Sign in to the Forgejo web interface and keep the session. Some verbs, such as ci rerun, need it because the token API can't do them. In a terminal it asks for the user name and the password, and hides the password. A script sets VCS_PASSWORD and passes --user. The password never goes in an argument.
+Sign in to the Forgejo web interface and keep the session. Some verbs, such as ci rerun, need it because the token API cannot do them. In a terminal it asks for the user name and the password, and hides the password. A script sets VCS_PASSWORD and passes --user. The password never goes in an argument.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 

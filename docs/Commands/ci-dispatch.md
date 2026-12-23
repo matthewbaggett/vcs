@@ -1,8 +1,8 @@
 # The `vcs ci dispatch` command
 
-Start one run of a workflow that has a workflow_dispatch trigger. Each --input sets one workflow input. When the workflow file lists inputs, the command refuses a name that the file doesn't list. The caller decides whether a manual run is safe.
+Start one run of a workflow that has a workflow_dispatch trigger. Each --input sets one workflow input. When the workflow file lists inputs, the command refuses a name that the file does not list. The caller decides whether a manual run is safe.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 
@@ -35,7 +35,7 @@ vcs ci runs --branch main --limit 1
 
 - 0 the server accepted the dispatch
 - 1 the call failed, the workflow or the ref is missing, or the server has no dispatch route
-- 64 usage error, or an input name the workflow doesn't list
+- 64 usage error, or an input name the workflow does not list
 - 69 no usable driver
 - 77 the server refused the token
 

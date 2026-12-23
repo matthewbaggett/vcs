@@ -2,7 +2,7 @@
 
 Show the cards of one board.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 
@@ -27,7 +27,7 @@ $ vcs board view 5
 ## Exit codes
 
 - 0 shown
-- 1 the call failed or the board isn't found
+- 1 the call failed or the board is not found
 - 64 usage error
 - 69 no usable driver
 

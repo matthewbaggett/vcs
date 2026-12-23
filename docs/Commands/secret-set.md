@@ -2,7 +2,7 @@
 
 Create or replace one Actions secret. The value never comes from an argument. Read it from a file, from standard input with -, or from an environment variable. The verb cuts the trailing newlines and prints no value.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 

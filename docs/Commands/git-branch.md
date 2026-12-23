@@ -2,7 +2,7 @@
 
 Make, switch, rename, delete, or list branches. create checks the name with the type/short-description rule, and starts from origin/main unless you name a start point. rename --remote also renames the branch on the server, when the driver can. An open pull request keeps its number. delete refuses the default branch and the current one.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 
@@ -28,7 +28,7 @@ Switched to a new branch 'fix/retry'
 - 0 done
 - 1 a check or git failed
 - 64 usage error
-- 69 this build can't run git, or the driver has no branch rename
+- 69 this build cannot run git, or the driver has no branch rename
 
 ## Agent hints
 
@@ -38,5 +38,5 @@ A person never sees these. An agent sees one as a `vcs: next:` line on stderr.
 |---|---|
 | fail | read the check or the git error that vcs printed |
 | ok | none |
-| unavailable | stop and ask the user. This build can't run git |
+| unavailable | stop and ask the user. This build cannot run git |
 | usage | use create <name> [<start>], switch <name>, rename [<old>] <new> [--remote], delete <name> [--remote] [--force], or list |

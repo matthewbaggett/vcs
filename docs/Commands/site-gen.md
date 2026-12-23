@@ -2,7 +2,7 @@
 
 Build the documentation site. It reads the hand pages of <source> and the command tree, and writes plain HTML to <dir>.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 

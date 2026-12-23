@@ -2,7 +2,7 @@
 
 Tick the rebase box in the body of a Renovate pull request. Renovate then rebases the branch. Forgejo only.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 

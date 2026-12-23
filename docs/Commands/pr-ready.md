@@ -1,8 +1,8 @@
 # The `vcs pr ready` command
 
-Take a pull request out of draft. A pull request that isn't a draft stays as it is.
+Take a pull request out of draft. A pull request that is not a draft stays as it is.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 
@@ -26,7 +26,7 @@ ready 13
 ## Exit codes
 
 - 0 ready
-- 1 the call failed, the pull request isn't found, or the pull request has the state closed or merged
+- 1 the call failed, the pull request is not found, or the pull request has the state closed or merged
 - 64 usage error
 - 69 no usable driver
 

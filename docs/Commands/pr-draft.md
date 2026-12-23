@@ -2,7 +2,7 @@
 
 Turn a pull request back into a draft. A draft stays a draft.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 
@@ -26,7 +26,7 @@ draft 13
 ## Exit codes
 
 - 0 draft
-- 1 the call failed, the pull request isn't found, or the pull request has the state closed or merged
+- 1 the call failed, the pull request is not found, or the pull request has the state closed or merged
 - 64 usage error
 - 69 no usable driver, or the driver has no draft support
 

@@ -12,12 +12,12 @@
 <main>
 <h1 id="the-vcs-issue-newer-command">The <code>vcs issue newer</code> command</h1>
 <p>List the issues with an index higher than a mark, newest first.</p>
-<p>The command tree generates this page. Don't edit it by hand.</p>
+<p>The command tree generates this page, so change the tree and not the page.</p>
 <h2 id="usage">Usage</h2>
 <pre><code class="language-text">vcs issue newer &lt;index&gt; [--state open|all] [--kind issue|any]
 </code></pre>
 <h2 id="output">Output</h2>
-<p>One row for each item, tab-separated, no header: index, kind, user, title. The kind is issue or pr. The user is the login that opened the item. Issues and pull requests share one index space, so a mark moves on a pull request. An empty list isn't an error.</p>
+<p>One row for each item, tab-separated, no header: index, kind, user, title. The kind is issue or pr. The user is the login that opened the item. Issues and pull requests share one index space, so a mark moves on a pull request. An empty list is not an error.</p>
 <h2 id="example">Example</h2>
 <p>The output below is an example with made-up data, not a real run.</p>
 <pre><code class="language-text">$ vcs issue newer 180 --kind any

@@ -2,7 +2,7 @@
 
 List the running stopwatches of the caller.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 

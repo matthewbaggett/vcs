@@ -11,8 +11,8 @@
 <div class="layout">
 <main>
 <h1 id="the-vcs-ci-artifact-get-command">The <code>vcs ci artifact get</code> command</h1>
-<p>Download one artifact of a CI run, or every artifact with --all. The server sends each artifact as a zip archive, and the command writes it as it is. It doesn't unpack it.</p>
-<p>The command tree generates this page. Don't edit it by hand.</p>
+<p>Download one artifact of a CI run, or every artifact with --all. The server sends each artifact as a zip archive, and the command writes it as it is. It does not unpack it.</p>
+<p>The command tree generates this page, so change the tree and not the page.</p>
 <h2 id="usage">Usage</h2>
 <pre><code class="language-text">vcs ci artifact get &lt;run-id|run-address&gt; &lt;name&gt; [-o &lt;path&gt;]
        vcs ci artifact get &lt;run-id|run-address&gt; --all [-o &lt;dir&gt;]
@@ -35,7 +35,7 @@ out/coverage.txt	20480
 <tbody>
 <tr>
 <td><code>--all</code></td>
-<td>Download every artifact that hasn't expired. Give no name.</td>
+<td>Download every artifact that has not expired. Give no name.</td>
 </tr>
 <tr>
 <td><code>-o</code></td>
@@ -46,7 +46,7 @@ out/coverage.txt	20480
 <h2 id="exit-codes">Exit codes</h2>
 <ul>
 <li>0 wrote the files</li>
-<li>1 the call failed, the run or the artifact isn't found, the artifact expired, or a default file exists</li>
+<li>1 the call failed, the run or the artifact is not found, the artifact expired, or a default file exists</li>
 <li>64 usage error</li>
 <li>69 no usable driver, or the host has no artifact route</li>
 </ul>

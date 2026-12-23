@@ -2,7 +2,7 @@
 
 Post one comment on an issue or a pull request. The prose lint runs first.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 

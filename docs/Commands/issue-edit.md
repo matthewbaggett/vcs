@@ -2,7 +2,7 @@
 
 Change the title, the body, the state, the milestone, or the labels of an issue. The command refuses the AI credit line, and the prose lint runs on the new text. An unknown label or milestone stops the command before anything changes.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 
@@ -39,7 +39,7 @@ edited 14
 ## Exit codes
 
 - 0 edited
-- 1 the call failed, or the issue, a label or the milestone isn't found
+- 1 the call failed, or the issue, a label or the milestone is not found
 - 64 usage error
 - 65 a guard rule or the prose lint refuses the text, and the command sends nothing
 - 69 no usable driver, or the driver has no issue edit

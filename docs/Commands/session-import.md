@@ -2,7 +2,7 @@
 
 Keep the i_like_gitea cookie of a browser session, read from standard input. Use it for an account with a second factor.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 
@@ -26,7 +26,7 @@ ok
 ## Exit codes
 
 - 0 saved
-- 1 the server didn't accept the cookie
+- 1 the server did not accept the cookie
 - 64 usage error
 
 ## Agent hints

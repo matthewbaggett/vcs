@@ -2,7 +2,7 @@
 
 Upload files to an issue or a pull request, and optionally post one comment that shows them.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 
@@ -35,7 +35,7 @@ comment posted
 
 - 0 uploaded
 - 1 an upload or the comment failed
-- 64 usage error, or a file isn't a plain file
+- 64 usage error, or a file is not a plain file
 - 65 the comment text fails the prose lint, and the command sends nothing
 - 69 no usable driver, or no token (set VCS_TOKEN or FORGEJO_TOKEN_FILE, or sign in with tea)
 
@@ -45,7 +45,7 @@ A person never sees these. An agent sees one as a `vcs: next:` line on stderr.
 
 | Outcome | Hint |
 |---|---|
-| fail | check the token. Run the command again for the files that didn't upload |
+| fail | check the token. Run the command again for the files that did not upload |
 | lint | fix each finding that vcs printed in the comment text or the --title, then run the command again |
 | ok | none |
 | unavailable | stop and ask the user. This host has no upload route |

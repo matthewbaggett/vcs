@@ -2,7 +2,7 @@
 
 List the feedback that people gave on open pull requests: thread comments, reviews, and comments on a line of the diff. Without --pr it reads each open pull request that you wrote, that names you as an assignee, or that asks you to review. It leaves out your own text.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 
@@ -37,7 +37,7 @@ $ vcs pr feedback list --pr 14
 
 ## Exit codes
 
-- 0 done. An empty list isn't an error
+- 0 done. An empty list is not an error
 - 1 a call to the forge failed
 - 64 usage error, or not in a git checkout
 - 69 this host has no feedback support
@@ -50,5 +50,5 @@ A person never sees these. An agent sees one as a `vcs: next:` line on stderr.
 |---|---|
 | fail | check the token, and the host and repo in the remote |
 | ok | none |
-| unavailable | this host can't list feedback yet |
+| unavailable | this host cannot list feedback yet |
 | usage | run vcs help pr feedback list |

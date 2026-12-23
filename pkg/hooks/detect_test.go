@@ -39,7 +39,7 @@ func project(t *testing.T) string {
 }
 
 func TestLoadHKReadsThePlan(t *testing.T) {
-	// The fake waits for input, so the test hangs if stdin stays open. It fails if HK_SKIP_HOOK
+	// The fake waits for input, so the test stops responding if stdin stays open. It fails if HK_SKIP_HOOK
 	// reaches it.
 	fakeHK(t, `read -r line
 [ -z "$HK_SKIP_HOOK" ] || exit 7

@@ -2,7 +2,7 @@
 
 Put issues or pull requests on a board. Forgejo needs a web session for this.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 
@@ -26,7 +26,7 @@ ok
 ## Exit codes
 
 - 0 added
-- 1 the call failed or an issue isn't found
+- 1 the call failed or an issue is not found
 - 64 usage error
 - 69 no usable driver
 - 77 no web session, or the server no longer accepts it

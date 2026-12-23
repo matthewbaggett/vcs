@@ -2,7 +2,7 @@
 
 Post one review on a pull request. A review can hold one comment on a line of the new version of a file. The prose lint runs on each text first.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 
@@ -38,7 +38,7 @@ $ vcs pr review 14 --body "Two notes." --path a.go --line 4 --inline-body "Renam
 ## Exit codes
 
 - 0 posted
-- 1 the call failed, or the line isn't in the diff
+- 1 the call failed, or the line is not in the diff
 - 64 usage error, both or neither of the body flags, or a partial inline comment
 - 65 a text fails the prose lint, and the command sends nothing
 - 69 no usable driver, or the driver has no review support

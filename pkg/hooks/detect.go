@@ -33,12 +33,12 @@ type HK struct {
 	// Source is hk when hk listed the plan, or scan when vcs only read the text.
 	Source string `json:"source"`
 	Hooks  []Hook `json:"hooks"`
-	// Steps holds the step names of a scan. A scan can't tell which hook runs a step.
+	// Steps holds the step names of a scan. A scan cannot tell which hook runs a step.
 	Steps []string `json:"steps,omitempty"`
 }
 
 // run executes a program in dir. Stdin stays closed, because hk waits on an open stdin in a
-// pre-push run. The HK_SKIP variables would hide steps or a whole hook, so they are removed.
+// pre-push run. The HK_SKIP variables would hide steps or a whole hook, so run removes them.
 func run(ctx context.Context, dir, name string, args ...string) (string, string, error) {
 	ctx, cancel := context.WithTimeout(ctx, time.Minute)
 	defer cancel()
@@ -63,7 +63,7 @@ func findHK(ctx context.Context, root string) (string, bool) {
 }
 
 // LoadHK lists the hooks of hk.pkl in root. It returns nil and no error when there is no
-// hk.pkl. It returns a scan with an error that wraps ErrNotRun when hk can't read the file.
+// hk.pkl. It returns a scan with an error that wraps ErrNotRun when hk cannot read the file.
 // It runs no step.
 func LoadHK(ctx context.Context, root string) (*HK, error) {
 	text, err := os.ReadFile(filepath.Join(root, "hk.pkl"))
@@ -143,8 +143,8 @@ func scan(text string) *HK {
 	return res
 }
 
-// Files lists the hook programs of a checkout: each executable file in hooksDir that is not a
-// sample, then scripts/vcs-checks.sh. An empty hooksDir reads no directory.
+// Files lists the hook programs of a checkout: each executable file in hooksDir, then
+// scripts/vcs-checks.sh. It skips the examples that git ships. An empty hooksDir reads nothing.
 func Files(root, hooksDir string) ([]string, error) {
 	out := []string{}
 	if hooksDir != "" {

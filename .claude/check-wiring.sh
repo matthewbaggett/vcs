@@ -174,6 +174,12 @@ if [ "$self" -eq 0 ] && [ ! -f .claude/agent-standards/CLAUDE.md ]; then
     if [ ! -f .claude/agent-standards/CLAUDE.md ]; then
         git submodule update --init --recursive -- .claude/agent-standards >/dev/null 2>&1
     fi
+    # The clone can be present with no files checked out (the index lists every file as deleted).
+    # `submodule update` then does nothing. Check the files out from the clone's own HEAD.
+    if [ ! -f .claude/agent-standards/CLAUDE.md ] && [ -e .claude/agent-standards/.git ] &&
+        git -C .claude/agent-standards rev-parse --verify -q HEAD >/dev/null 2>&1; then
+        git -C .claude/agent-standards reset -q --hard HEAD >/dev/null 2>&1
+    fi
 fi
 
 # --- Opt-in auto-update ---------------------------------------------------------------------

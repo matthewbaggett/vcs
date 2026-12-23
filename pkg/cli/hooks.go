@@ -100,7 +100,7 @@ func hooksDetect(ctx context.Context, v Verb, o opts, env Env) int {
 	return ExitOK
 }
 
-// printHooks prints one row for each step and each hook file. A scan can't tie a step to a
+// printHooks prints one row for each step and each hook file. A scan cannot tie a step to a
 // hook, so its rows have an empty column.
 func printHooks(env Env, res detected) {
 	if h := res.HK; h != nil {

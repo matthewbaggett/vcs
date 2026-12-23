@@ -2,7 +2,7 @@
 
 Run Vale, the prose linter, with the flags and the output of the vale binary. Every argument goes to Vale unchanged, so the flag parser of vcs never sees it. It reads the `.vale.ini` of the project, as the binary does.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 
@@ -34,7 +34,7 @@ $ echo "The thing was done by him." | vcs vale --ext=.md
 | `--output=<format>` | Print the report as CLI, JSON, or line, or from a template file. |
 | `--ext=<ext>` | The extension to assume for a text on stdin, such as .md. |
 | `--glob=<glob>` | Lint only the files that match. |
-| `--no-wrap` | Don't wrap the lines of the CLI report. |
+| `--no-wrap` | Do not wrap the lines of the CLI report. |
 | `--minAlertLevel=<level>` | Show only findings at this level or higher. |
 | `sync` | Download the packages named by the .vale.ini. |
 | `ls-config` | Print the configuration that Vale resolved. |

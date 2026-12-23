@@ -2,7 +2,7 @@
 
 Mark and unmark the pull requests that a worker heals now, with the label `➕healing`. The environment variable VCS_HEAL_LABEL changes the name. The sweep clears the mark of each pull request that closed, has no live worker, or is healthy.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 

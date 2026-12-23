@@ -1,8 +1,8 @@
 # The `vcs hooks detect` command
 
-List the checks that a project declares. It reads the tools and tasks of mise.toml. It asks hk for the plan of pre-commit, commit-msg, and pre-push. It lists the executable hook files and scripts/vcs-checks.sh. It runs no step, installs no tool, and never calls the forge. When hk can't read hk.pkl, it prints the names that it finds in the text.
+List the checks that a project declares. It reads the tools and tasks of mise.toml. It asks hk for the plan of pre-commit, commit-msg, and pre-push. It lists the executable hook files and scripts/vcs-checks.sh. It runs no step, installs no tool, and never calls the forge. When hk cannot read hk.pkl, it prints the names that it finds in the text.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 
@@ -37,7 +37,7 @@ file	.git/hooks/pre-commit
 - 0 listed
 - 1 a project file has an error
 - 64 usage error
-- 69 a pinned tool isn't installed, or hk didn't read hk.pkl
+- 69 a pinned tool is not installed, or hk did not read hk.pkl
 
 ## Agent hints
 
@@ -47,5 +47,5 @@ A person never sees these. An agent sees one as a `vcs: next:` line on stderr.
 |---|---|
 | fail | repair the file that vcs named, then run vcs hooks detect again |
 | ok | none |
-| unavailable | run mise install, then run vcs hooks detect again. A scan row isn't a check that ran |
+| unavailable | run mise install, then run vcs hooks detect again. A scan row is not a check that ran |
 | usage | give at most one directory |

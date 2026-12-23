@@ -1,8 +1,8 @@
 # The `vcs pr tick` command
 
-Read every open pull request once. Merge each one that isn't a draft, merges clean, targets main, and has green checks. Report each one that needs a person. Run it only when the owner has said to merge ready pull requests.
+Read every open pull request once. Merge each one that is not a draft, merges clean, targets main, and has green checks. Report each one that needs a person. Run it only when the owner has said to merge ready pull requests.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 
@@ -28,7 +28,7 @@ DRAFT-RED	13	29a8b0f4c2d1
 
 | Flag | Meaning |
 |---|---|
-| `--dry-run` | Merge nothing. Print `WOULD-MERGE` for each pull request that's ready. |
+| `--dry-run` | Merge nothing. Print `WOULD-MERGE` for each pull request that is ready. |
 
 ## Exit codes
 

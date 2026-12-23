@@ -2,7 +2,7 @@
 
 Print one issue with its body and its comments.
 
-The command tree generates this page. Don't edit it by hand.
+The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 
@@ -31,7 +31,7 @@ I can reproduce this.
 ## Exit codes
 
 - 0 printed the issue
-- 1 the call failed or the issue isn't found
+- 1 the call failed or the issue is not found
 - 64 usage error
 - 69 no usable driver, or the driver has no issue view
 
