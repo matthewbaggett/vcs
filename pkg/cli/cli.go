@@ -260,6 +260,9 @@ func intFlag(o opts, name string, def int) (int, bool) {
 }
 
 func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
+	if v.Noun == "hooks" && v.Name == "run" {
+		return hooksRun(ctx, v, o, env)
+	}
 	if v.Noun == "hooks" {
 		return hooksDetect(ctx, v, o, env)
 	}

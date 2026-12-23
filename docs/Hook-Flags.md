@@ -2,7 +2,7 @@
 
 This note records what `hk run` accepts in each version that the
 [hook detection plan](Plans/hook-detection.md) found. The versions are 1.56.1, 1.58.1, 2.11.1, and 2.12.0.
-It's build step 1 of that plan. All results come from a run of each version on 2026-12-23.
+It is build step 1 of that plan. All results come from a run of each version on 2026-12-23.
 The fixture is `pkg/hooks/testdata/hk.pkl`.
 
 ## Flags
@@ -38,8 +38,8 @@ All four versions accept every flag in this table, unless the row says otherwise
 | `HK_SKIP_STEPS=<step>` | The plan shows `skipped`, reason `env_exclude` |
 | `HK_SKIP_HOOK=<hook>` | A run prints a warning, runs nothing, and exits 0 |
 
-`vcs` must clear both variables before a run, or report that it didn't run the step. An
-exit code of 0 from a skipped hook isn't a pass.
+`vcs` must clear both variables before a run, or report that it did not run the step. An
+exit code of 0 from a skipped hook is not a pass.
 
 ## Plan output
 
@@ -63,19 +63,19 @@ one entry for each step. A step `status` is `passed`, `failed`, or `skipped`. A 
 has a `skip_reason`. `--format jsonl` prints one event on each line.
 
 The stream of 2.12.0 also showed `cancelled` for a step that a failure stopped. Read an
-unknown status as a step that didn't pass.
+unknown status as a step that did not pass.
 
 ## Exit codes and traps
 
 | Case | Exit code |
 |---|---|
-| A step fails | 1 |
-| The hook isn't declared | 1 |
+| A step fails | The code of the failed command |
+| The hook is not declared | 1 |
 | There is no `hk.pkl` | 1 |
 | An unknown flag | 2 |
 | An unknown name in `--skip-step` | 0 |
 
-- Exit 1 covers both a failed check and a run that couldn't start. To map a result to exit
+- Exit 1 covers both a failed check and a run that could not start. To map a result to exit
   65 or 69, `vcs` must read the JSON, and must not use the exit code alone.
 - In a repository with no commit, a `pre-push` run fails with `failed to get head`.
 - A `pre-push` run reads ref lines on stdin. With a stdin that stays open, the run waits.
