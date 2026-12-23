@@ -8,6 +8,7 @@
       "Bash(git show*)",
       "Bash(git fetch*)"
     ],
+    "ask": ["Bash(vcs pr merge *)", "Bash(vcs pr tick *)", "Bash(mise exec -- vcs pr merge *)", "Bash(mise exec -- vcs pr tick *)"],
     "deny": [
       "Bash(gh)",
       "Bash(gh *)",

@@ -21,8 +21,12 @@ const (
 type settingsJSON struct {
 	Permissions struct {
 		Allow []string `json:"allow"`
+		Ask   []string `json:"ask"`
 		Deny  []string `json:"deny"`
 	} `json:"permissions"`
+	AutoMode struct {
+		ClassifyAllShell bool `json:"classifyAllShell"`
+	} `json:"autoMode"`
 	Env             map[string]any `json:"env"`
 	DisableAllHooks bool           `json:"disableAllHooks"`
 	Hooks           map[string][]struct {
@@ -39,11 +43,13 @@ type hookRef struct{ matcher, command, file string }
 
 // settings is the merge of the settings files.
 type settings struct {
-	deny, allow []rule
-	env         map[string]rule // the value goes in text. The file that set it goes in file.
-	hooks       []hookRef
-	disableAll  string // the file that turns every hook off, or ""
-	files       int
+	deny, ask, allow []rule
+	// classifyAllShell is the file that sets it, or "". Auto mode reads it from the user file.
+	classifyAllShell string
+	env              map[string]rule // the value goes in text. The file that set it goes in file.
+	hooks            []hookRef
+	disableAll       string // the file that turns every hook off, or ""
+	files            int
 }
 
 // loadSettings reads the user, project, and local files. A file that does not exist is not an
@@ -75,6 +81,12 @@ func loadSettings(o Options) (*settings, []Result) {
 		s.files++
 		for _, d := range j.Permissions.Deny {
 			s.deny = append(s.deny, rule{d, f.name})
+		}
+		for _, a := range j.Permissions.Ask {
+			s.ask = append(s.ask, rule{a, f.name})
+		}
+		if j.AutoMode.ClassifyAllShell && f.name == userFile {
+			s.classifyAllShell = f.name
 		}
 		for _, a := range j.Permissions.Allow {
 			s.allow = append(s.allow, rule{a, f.name})

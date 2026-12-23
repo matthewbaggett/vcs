@@ -201,6 +201,7 @@ network. A `[FIX]` line says which edit to make.
 | `guard-hook-registered`, `guard-hook-file` | A `PreToolUse` hook with the matcher `Bash` runs `vcs-guard.sh`. The file exists and is executable |
 | `no-bypass` | No `env` value turns a guard off, such as `AGENT_STANDARDS_BARE_GIT=allow`, and `disableAllHooks` is not set |
 | `no-allow-conflict` | No `permissions.allow` rule matches a command that the deny list blocks |
+| `merge-permission` | Which `permissions.deny`, `ask`, or `allow` rule covers `vcs pr merge` and `vcs pr tick`, each also after `mise exec --`. With no rule it is a warning |
 | `mise-pin` | `mise.toml` pins `"github:matthewbaggett/vcs"` with `rename_exe = "vcs"`. A pin below the version of this binary is a warning |
 | `hk-pre-commit`, `hk-pre-push` | `hk.pkl` has a `pre-commit` hook with a lint step, and a `pre-push` hook with a test step. A step in a comment does not count |
 | `git-hooks-path`, `git-hooks-installed` | `core.hooksPath` is unset, or its hooks run `hk`. `pre-commit` and `pre-push` exist in the hooks directory of the checkout, or as git config hooks that `git hook list` shows. `hk install` writes such entries |

@@ -74,7 +74,7 @@ func TestDoctorVerb(t *testing.T) {
 	home := t.TempDir()
 
 	code, out, errs := runDoctor(t, root, home, "doctor", root)
-	if code != ExitOK || !strings.HasPrefix(out, "VCS DOCTOR: 14 ok, 0 to fix.\n") || errs != "" {
+	if code != ExitOK || !strings.HasPrefix(out, "VCS DOCTOR: 15 ok, 0 to fix.\n") || errs != "" {
 		t.Fatalf("good project: %d\n%s\n%s", code, out, errs)
 	}
 
@@ -87,7 +87,7 @@ func TestDoctorVerb(t *testing.T) {
 
 	// --ci prints to stderr, reads no user settings, and keeps the exit code.
 	code, out, errs = runDoctor(t, root, home, "doctor", root, "--ci")
-	if code != ExitOK || out != "" || !strings.Contains(errs, "VCS DOCTOR: 13 ok, 0 to fix.") {
+	if code != ExitOK || out != "" || !strings.Contains(errs, "VCS DOCTOR: 14 ok, 0 to fix.") {
 		t.Fatalf("--ci on a good project: %d\nout=%q\nerr=%q", code, out, errs)
 	}
 	if err := os.Remove(filepath.Join(root, "hk.pkl")); err != nil {
@@ -107,7 +107,7 @@ func TestDoctorVerb(t *testing.T) {
 	if err := json.Unmarshal([]byte(out), &rep); err != nil {
 		t.Fatalf("json: %v\n%s", err, out)
 	}
-	if code != ExitFail || rep.OK || len(rep.Checks) != 14 || rep.Checks[0].Name != "deny-gh" || rep.Checks[0].Status != "ok" {
+	if code != ExitFail || rep.OK || len(rep.Checks) != 15 || rep.Checks[0].Name != "deny-gh" || rep.Checks[0].Status != "ok" {
 		t.Errorf("json report: code=%d %+v", code, rep)
 	}
 
