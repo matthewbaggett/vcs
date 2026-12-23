@@ -39,6 +39,7 @@ type jobTracker struct {
 	jobs map[string]string
 	done map[int64]bool // runs whose jobs can change no more
 	red  []int64        // runs that a line showed as red
+	draw *opts          // draw the graph of a run when a job changes, if the flags ask
 }
 
 // jobState is what one poll of a commit found.
@@ -74,7 +75,7 @@ func (t *jobTracker) poll(ctx context.Context, c forge.Client, env Env, sha, sta
 		if err != nil {
 			return st, err
 		}
-		all := finished(r.Status)
+		all, moved := finished(r.Status), false
 		for _, j := range jobs {
 			if !finished(j.Status) {
 				st.done, all = false, false
@@ -83,7 +84,7 @@ func (t *jobTracker) poll(ctx context.Context, c forge.Client, env Env, sha, sta
 			if t.jobs[key] == j.Status {
 				continue
 			}
-			t.jobs[key], st.changed = j.Status, true
+			t.jobs[key], st.changed, moved = j.Status, true, true
 			line := fmt.Sprintf("%s run %d %s: %s", stamp, r.ID, j.Name, j.Status)
 			if red(j.Status) {
 				st.bad = true
@@ -93,6 +94,9 @@ func (t *jobTracker) poll(ctx context.Context, c forge.Client, env Env, sha, sta
 				}
 			}
 			fprintln(env.Stdout, line)
+		}
+		if moved && t.draw != nil && wantGraph(env, *t.draw) {
+			printGraph(ctx, c, env, r.ID, jobs)
 		}
 		t.done[r.ID] = all
 	}
@@ -134,7 +138,7 @@ func ciWatch(ctx context.Context, c forge.Client, env Env, o opts) int {
 		fprintf(env.Stdout, "RESULT: %s\n", text)
 		return code
 	}
-	var t jobTracker
+	t := jobTracker{draw: &o}
 	for waited := 0; ; waited += interval {
 		st, err := t.poll(ctx, c, env, sha, now().UTC().Format(time.RFC3339))
 		if errors.Is(err, forge.ErrUnsupported) {

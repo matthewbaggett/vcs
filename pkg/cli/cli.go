@@ -34,6 +34,8 @@ type Env struct {
 	Getenv  func(string) string
 	// IsTerminal tells whether stdin and stdout are both terminals.
 	IsTerminal bool
+	// Width gives the columns of the terminal. A nil value or 0 means unknown.
+	Width func() int
 	// ReadPassword reads a password from the terminal without an echo. A nil value turns the
 	// login prompt off.
 	ReadPassword func() (string, error)
@@ -208,7 +210,7 @@ func hint(v Verb, code int, o opts, env Env) {
 var valued = map[string]bool{"vale-config": true, "event": true, "path": true, "line": true, "inline-body": true, "user": true, "title": true, "repo": true, "host": true, "caller": true, "branch": true, "sha": true, "status": true, "limit": true, "tail": true, "o": true, "interval": true, "timeout": true, "body": true, "body-file": true, "head": true, "base": true, "file": true, "state": true, "label": true, "milestone": true, "method": true, "due": true, "desc": true, "add-label": true, "rm-label": true, "live": true, "query": true, "trace": true, "remote": true, "kind": true, "value-file": true, "from-env": true, "ref": true, "input": true, "stale-days": true, "max-mib": true, "sha256": true, "pr": true, "author": true, "auto": true, "daily": true, "result": true, "summary-file": true, "key": true}
 
 // boolean flags take no value.
-var boolean = map[string]bool{"failed": true, "comment": true, "all": true, "draft": true, "ci": true, "delete-branch": true, "mine": true, "check": true, "dry-run": true, "merge": true, "write": true, "pushed": true, "latest": true, "description": true, "allow-newest": true, "all-authors": true, "new": true, "include-self": true, "json": true, "inline": true, "header": true, "yes": true, "host-wide": true, "follow": true}
+var boolean = map[string]bool{"failed": true, "comment": true, "all": true, "draft": true, "ci": true, "delete-branch": true, "mine": true, "check": true, "dry-run": true, "merge": true, "write": true, "pushed": true, "latest": true, "description": true, "allow-newest": true, "all-authors": true, "new": true, "include-self": true, "json": true, "inline": true, "header": true, "yes": true, "host-wide": true, "follow": true, "graph": true, "no-graph": true}
 
 func parse(args []string) (opts, error) {
 	o := opts{flags: map[string]string{}}
@@ -702,7 +704,7 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 			return usage(env, v)
 		}
 	case "ci jobs", "ci rerun", "ci artifacts":
-		if len(o.pos) != 1 {
+		if len(o.pos) != 1 || (o.flags["graph"] == "true" && o.flags["no-graph"] == "true") {
 			return usage(env, v)
 		}
 		runArg = o.pos[0]
@@ -971,12 +973,16 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 		if err != nil {
 			return fail(env, err)
 		}
-		for _, j := range jobs {
-			note := ""
-			if j.NoLog {
-				note = "no-log"
+		if wantGraph(env, o) {
+			printGraph(ctx, c, env, id, jobs)
+		} else {
+			for _, j := range jobs {
+				note := ""
+				if j.NoLog {
+					note = "no-log"
+				}
+				row(env, strconv.FormatInt(j.ID, 10), j.Name, j.Status, strconv.Itoa(j.Attempt), note)
 			}
-			row(env, strconv.FormatInt(j.ID, 10), j.Name, j.Status, strconv.Itoa(j.Attempt), note)
 		}
 		// The server ties an artifact to the run. A host without artifacts adds no row.
 		arts, err := c.CIArtifacts(ctx, id)

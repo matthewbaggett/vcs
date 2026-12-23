@@ -7,12 +7,12 @@ The command tree generates this page, so change the tree and not the page.
 ## Usage
 
 ```text
-vcs ci watch [<branch|tag|commit>] [--interval <seconds>] [--timeout <seconds>]
+vcs ci watch [<branch|tag|commit>] [--interval <seconds>] [--timeout <seconds>] [--graph|--no-graph]
 ```
 
 ## Output
 
-A line for each job that changes state: time, run, job name, and state. A red job adds the vcs ci log command. Then a RESULT line.
+A person at a terminal also gets the job graph of a run. It shows the state and time of each job. A line runs to each job that waits on it. Pipes and agents get no graph. A line for each job that changes state: time, run, job name, and state. A red job adds the vcs ci log command. Then a RESULT line.
 
 ## Example
 
@@ -29,6 +29,8 @@ RESULT: a run did not pass
 
 | Flag | Meaning |
 |---|---|
+| `--graph` | Draw the job graph, even when the output is not a terminal. |
+| `--no-graph` | Keep the plain rows, with no graph. |
 | `--interval` | Seconds between two polls. The default is 30. |
 | `--timeout` | Seconds to wait before the command gives up. The default is 3600. |
 
