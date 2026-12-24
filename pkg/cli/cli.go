@@ -219,7 +219,7 @@ func hint(v Verb, code int, o opts, env Env) {
 var valued = map[string]bool{"vale-config": true, "event": true, "path": true, "line": true, "inline-body": true, "user": true, "title": true, "repo": true, "host": true, "caller": true, "branch": true, "sha": true, "status": true, "limit": true, "tail": true, "o": true, "interval": true, "timeout": true, "body": true, "body-file": true, "head": true, "base": true, "file": true, "state": true, "label": true, "milestone": true, "method": true, "due": true, "desc": true, "add-label": true, "rm-label": true, "live": true, "query": true, "trace": true, "remote": true, "kind": true, "value-file": true, "from-env": true, "ref": true, "input": true, "stale-days": true, "max-mib": true, "sha256": true, "pr": true, "author": true, "auto": true, "daily": true, "result": true, "summary-file": true, "key": true, "target": true}
 
 // boolean flags take no value.
-var boolean = map[string]bool{"failed": true, "comment": true, "all": true, "draft": true, "ci": true, "delete-branch": true, "mine": true, "check": true, "dry-run": true, "merge": true, "write": true, "pushed": true, "latest": true, "description": true, "allow-newest": true, "all-authors": true, "new": true, "include-self": true, "json": true, "inline": true, "header": true, "yes": true, "draw": true, "host-wide": true, "follow": true, "graph": true, "no-graph": true, "prerelease": true, "publish": true, "stable": true, "replace": true, "with-tag": true}
+var boolean = map[string]bool{"failed": true, "comment": true, "all": true, "draft": true, "ci": true, "delete-branch": true, "mine": true, "check": true, "dry-run": true, "merge": true, "write": true, "pushed": true, "latest": true, "description": true, "allow-newest": true, "all-authors": true, "new": true, "include-self": true, "json": true, "inline": true, "header": true, "yes": true, "draw": true, "host-wide": true, "follow": true, "graph": true, "no-graph": true, "prerelease": true, "publish": true, "stable": true, "replace": true, "with-tag": true, "unzip": true}
 
 func parse(args []string) (opts, error) {
 	o := opts{flags: map[string]string{}}
@@ -1840,6 +1840,9 @@ func artifactGet(ctx context.Context, c forge.Client, env Env, o opts, runIndex 
 			return ExitFail
 		}
 	}
+	if o.flags["unzip"] == "true" {
+		return artifactUnzip(ctx, c, env, o, want, all)
+	}
 	for _, a := range want {
 		path, overwrite := a.Name+".zip", false
 		switch out := o.flags["o"]; {
@@ -1866,6 +1869,43 @@ func artifactGet(ctx context.Context, c forge.Client, env Env, o opts, runIndex 
 			return fail(env, err)
 		}
 		row(env, path, strconv.FormatInt(n, 10))
+	}
+	return ExitOK
+}
+
+// artifactUnzip downloads each artifact to a temporary zip and unpacks it into a new folder.
+// The folder is <name> in the current directory. With -o it is <dir>/<name> for --all, and the
+// path itself for one artifact. A folder that exists stops the command.
+func artifactUnzip(ctx context.Context, c forge.Client, env Env, o opts, want []forge.Artifact, all bool) int {
+	for _, a := range want {
+		dir := a.Name
+		switch out := o.flags["o"]; {
+		case all && out != "":
+			dir = filepath.Join(out, a.Name)
+		case !all && out != "":
+			dir = out
+		}
+		if _, err := os.Lstat(dir); err == nil {
+			fprintf(env.Stderr, "vcs: %s exists. Give a new folder with -o\n", dir)
+			return ExitFail
+		}
+		tmp, err := os.CreateTemp(filepath.Dir(filepath.Clean(dir)), ".vcs-artifact-*.zip")
+		if err != nil {
+			fprintf(env.Stderr, "vcs: %v\n", err)
+			return ExitFail
+		}
+		n, err := c.CIArtifactGet(ctx, a, tmp)
+		if cerr := tmp.Close(); err == nil {
+			err = cerr
+		}
+		if err == nil {
+			err = unzipNew(tmp.Name(), dir)
+		}
+		_ = os.Remove(tmp.Name())
+		if err != nil {
+			return fail(env, err)
+		}
+		row(env, dir, strconv.FormatInt(n, 10))
 	}
 	return ExitOK
 }

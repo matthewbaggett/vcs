@@ -9,9 +9,16 @@ a pull request.
 vcs ci artifacts <run-id>
 vcs ci artifact get <run-id> <name> -o out.zip
 vcs ci artifact get <run-id> --all -o out-dir
+vcs ci artifact get <run-id> --all --unzip
 ```
 
 A run-id is the number of a run, or the web address of a run.
+
+The server sends each artifact as a zip archive. `--unzip` unpacks each one into a new folder
+named after the artifact, and keeps no zip file. The command refuses a folder that exists.
+
+The commands work on Forgejo and on GitHub. Gitea has no artifact route. On GitHub, the server
+sends the zip from a storage host. `vcs` sends the token to the API only, never to that host.
 
 ## Attach a file
 
