@@ -64,3 +64,10 @@ type ReleaseManager interface {
 	ReleaseAssetUpload(ctx context.Context, rel Release, name string, r io.Reader, size int64) (ReleaseAsset, error)
 	ReleaseAssetDelete(ctx context.Context, releaseID, assetID int64) error
 }
+
+// ReleaseDownloader is the optional interface of a driver that reads the content of a release
+// file. The command asserts it, so a driver without it needs no stub.
+type ReleaseDownloader interface {
+	// ReleaseAssetGet writes the content of one file to w and returns the bytes written.
+	ReleaseAssetGet(ctx context.Context, a ReleaseAsset, w io.Writer) (int64, error)
+}

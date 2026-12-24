@@ -15,7 +15,16 @@ import (
 	"git.grey.ooo/packages/vcs/pkg/forge"
 )
 
-var _ forge.ReleaseManager = (*Client)(nil)
+var (
+	_ forge.ReleaseManager    = (*Client)(nil)
+	_ forge.ReleaseDownloader = (*Client)(nil)
+)
+
+// ReleaseAssetGet writes the content of one file to w. The address is the download link that the
+// server names. The token goes to that link only when it is on the origin of the server.
+func (c *Client) ReleaseAssetGet(ctx context.Context, a forge.ReleaseAsset, w io.Writer) (int64, error) {
+	return forge.Download(ctx, c.cfg.HTTP, c.cfg.BaseURL, a.URL, c.authorize, w)
+}
 
 // uploadTimeout is the longest time for one file upload. The default of the client is too short
 // for a large file.

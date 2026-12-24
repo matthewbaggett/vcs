@@ -3,11 +3,14 @@ package cli
 import (
 	"context"
 	"errors"
+	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"git.grey.ooo/packages/vcs/pkg/forge"
 	"git.grey.ooo/packages/vcs/pkg/guard"
@@ -20,7 +23,7 @@ var releaseTagRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._+/@-]{0,127}$`)
 var releaseFlags = map[string]string{
 	"limit": "list", "title": "create edit", "body": "create edit", "body-file": "create edit",
 	"target": "create edit", "draft": "create edit", "prerelease": "create edit",
-	"publish": "edit", "stable": "edit", "replace": "upload", "with-tag": "delete",
+	"publish": "edit", "stable": "edit", "replace": "upload download", "with-tag": "delete", "dir": "download",
 }
 
 // releaseTag says whether a tag has the form that the verbs send in an address.
@@ -59,6 +62,15 @@ func releaseCheck(env Env, v Verb, o *opts) int {
 			return usage(env, v)
 		}
 		return releaseFiles(env, o.pos[1:])
+	case "download":
+		if len(o.pos) < 1 || len(o.pos) > 2 || !oneLine(o.pos[0]) || o.flags["dir"] == "" {
+			return usage(env, v)
+		}
+		if fi, err := os.Stat(o.flags["dir"]); err != nil || !fi.IsDir() {
+			fprintf(env.Stderr, "vcs: not a folder: %s\n", o.flags["dir"])
+			return ExitUsage
+		}
+		return -1
 	case "create":
 		if len(o.pos) < 1 || !releaseTag(o.pos[0]) {
 			return usage(env, v)
@@ -228,6 +240,11 @@ func releaseRun(ctx context.Context, c forge.Client, env Env, v Verb, o opts) in
 		fprintln(env.Stderr, "vcs: this host has no release verbs yet")
 		return ExitUnavailable
 	}
+	dl, canDownload := c.(forge.ReleaseDownloader)
+	if v.Name == "download" && !canDownload {
+		fprintln(env.Stderr, "vcs: this host has no release download yet")
+		return ExitUnavailable
+	}
 	if v.Name == "list" {
 		limit, _ := intFlag(o, "limit", 30)
 		all, err := rm.ReleaseList(ctx, limit)
@@ -305,8 +322,112 @@ func releaseRun(ctx context.Context, c forge.Client, env Env, v Verb, o opts) in
 		row(env, "deleted", tag)
 	case "upload":
 		return releaseUpload(ctx, rm, env, rel, o.pos[1:], o.flags["replace"] != "")
+	case "download":
+		name := ""
+		if len(o.pos) == 2 {
+			name = o.pos[1]
+		}
+		return releaseDownload(ctx, dl, env, rel, name, o.flags["dir"], o.flags["replace"] != "")
 	}
 	return ExitOK
+}
+
+// safeAssetName says whether the name of a release file is a plain base name. The host gives the
+// name, so a name that can point out of the folder is not used.
+func safeAssetName(name string) bool {
+	return name != "." && filepath.IsLocal(name) && filepath.Base(name) == name &&
+		!strings.ContainsAny(name, `/\:`) && !strings.ContainsFunc(name, unicode.IsControl)
+}
+
+// releaseDownload writes each wanted file of a release into dir. It checks every name and every
+// target before the first call, so a bad one leaves the folder as it was.
+func releaseDownload(ctx context.Context, dl forge.ReleaseDownloader, env Env, rel forge.Release, name, dir string, replace bool) int {
+	var want []forge.ReleaseAsset
+	for _, a := range rel.Assets {
+		if name == "" || a.Name == name {
+			want = append(want, a)
+		}
+	}
+	if len(want) == 0 {
+		if name == "" {
+			fprintf(env.Stderr, "vcs: the release %s has no file\n", rel.Tag)
+		} else {
+			fprintf(env.Stderr, "vcs: the release %s has no file %q\n", rel.Tag, name)
+		}
+		return ExitFail
+	}
+	seen := map[string]bool{}
+	for _, a := range want {
+		if !safeAssetName(a.Name) {
+			fprintf(env.Stderr, "vcs: the file name %q is not safe. Nothing was downloaded\n", a.Name)
+			return ExitFail
+		}
+		if seen[a.Name] {
+			fprintf(env.Stderr, "vcs: two files of the release have the name %q. Nothing was downloaded\n", a.Name)
+			return ExitFail
+		}
+		seen[a.Name] = true
+		path := filepath.Join(dir, a.Name)
+		switch fi, err := os.Lstat(path); {
+		case errors.Is(err, fs.ErrNotExist):
+		case err != nil:
+			fprintf(env.Stderr, "vcs: %v\n", err)
+			return ExitFail
+		case fi.IsDir():
+			fprintf(env.Stderr, "vcs: %s is a folder. Nothing was downloaded\n", path)
+			return ExitFail
+		case !replace:
+			fprintf(env.Stderr, "vcs: %s exists. Nothing was downloaded. Pass --replace to replace it\n", path)
+			return ExitFail
+		}
+	}
+	for _, a := range want {
+		path := filepath.Join(dir, a.Name)
+		n, err := downloadFile(ctx, dl, a, path, replace)
+		if err != nil {
+			fprintf(env.Stderr, "vcs: the download of %s failed\n", a.Name)
+			return fail(env, err)
+		}
+		row(env, path, strconv.FormatInt(n, 10))
+	}
+	return ExitOK
+}
+
+// downloadFile writes one file to a temporary file next to path, and gives it the name path only
+// when it is complete. So path never holds a part of a file.
+func downloadFile(ctx context.Context, dl forge.ReleaseDownloader, a forge.ReleaseAsset, path string, replace bool) (int64, error) {
+	tmp, err := os.CreateTemp(filepath.Dir(path), ".vcs-download-*")
+	if err != nil {
+		return 0, err
+	}
+	defer func() { _ = os.Remove(tmp.Name()) }()
+	n, err := dl.ReleaseAssetGet(ctx, a, tmp)
+	if err == nil {
+		err = tmp.Chmod(0o644)
+	}
+	if cerr := tmp.Close(); err == nil {
+		err = cerr
+	}
+	// A size of 0 is a host that does not know the size, such as for a link to another site.
+	if err == nil && a.Size > 0 && n != a.Size {
+		err = fmt.Errorf("the file has %d bytes, and the release says %d", n, a.Size)
+	}
+	if err != nil {
+		return 0, err
+	}
+	if replace {
+		return n, os.Rename(tmp.Name(), path)
+	}
+	// A hard link fails when path exists, so a file that appeared meanwhile stays. A file system
+	// with no hard links gets a check and a rename.
+	err = os.Link(tmp.Name(), path)
+	if err == nil || errors.Is(err, fs.ErrExist) {
+		return n, err
+	}
+	if _, serr := os.Lstat(path); !errors.Is(serr, fs.ErrNotExist) {
+		return 0, fmt.Errorf("%s exists", path)
+	}
+	return n, os.Rename(tmp.Name(), path)
 }
 
 // releaseRemove removes each release of a tag, and then the tag. It passes when there is

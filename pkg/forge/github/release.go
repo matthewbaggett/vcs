@@ -14,7 +14,22 @@ import (
 	"git.grey.ooo/packages/vcs/pkg/forge"
 )
 
-var _ forge.ReleaseManager = (*Client)(nil)
+var (
+	_ forge.ReleaseManager    = (*Client)(nil)
+	_ forge.ReleaseDownloader = (*Client)(nil)
+)
+
+// ReleaseAssetGet writes the content of one file to w. GitHub answers with the file, or with 302
+// to a signed link. The token never goes to the storage host.
+func (c *Client) ReleaseAssetGet(ctx context.Context, a forge.ReleaseAsset, w io.Writer) (int64, error) {
+	address := fmt.Sprintf("%s/repos/%s/releases/assets/%d", c.cfg.BaseURL, c.cfg.Repo, a.ID)
+	return forge.Download(ctx, c.cfg.HTTP, c.cfg.BaseURL, address, func(req *http.Request) {
+		req.Header.Set("X-GitHub-Api-Version", "2022-11-28")
+		if c.cfg.Token != "" {
+			req.Header.Set("Authorization", "Bearer "+c.cfg.Token)
+		}
+	}, w)
+}
 
 // uploadTimeout is the longest time for one file upload. The default of the client is too short
 // for a large file.
