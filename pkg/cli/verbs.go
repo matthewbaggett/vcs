@@ -1461,7 +1461,7 @@ var Tree = []Verb{
 	{
 		Noun: "session", Name: "login",
 		Usage:   "vcs session login [--user <name>]",
-		Summary: "Sign in to the Forgejo web interface and keep the session. Some verbs, such as ci rerun, need it because the token API cannot do them. In a terminal it asks for the user name and the password, and hides the password. A script sets VCS_PASSWORD and passes --user. The password never goes in an argument. The session cookie goes into the encrypted file of vcs, secrets.vault, in the config directory. No password opens it. The command says where its key is.",
+		Summary: "Sign in to the Forgejo web interface and keep the session. Some verbs, such as ci rerun, need it because the token API cannot do them. With a good session, it says so and asks nothing. In a terminal it asks for the user name and the password, and hides the password. It offers the user name of a tea or fj login, or of the token that vcs stored. With a second factor, it asks for the session cookie of your browser at a hidden prompt. A script sets VCS_PASSWORD and passes --user. The password never goes in an argument. The session cookie goes into the encrypted file of vcs, so you have no key to keep.",
 		Output:  "`ok`.",
 		Flags:   []Flag{{"--user", "The user name. VCS_USER, then FORGEJO_USER, is the fallback. The password comes from VCS_PASSWORD, then FORGEJO_PASSWORD. Only login takes --user."}},
 		Exits:   []string{"0 signed in", "1 the server refused the login, or the account needs a second factor", "64 usage error"},
@@ -1474,8 +1474,8 @@ var Tree = []Verb{
 	},
 	{
 		Noun: "session", Name: "import",
-		Usage:   "vcs session import < cookie-value",
-		Summary: "Keep the " + session.CookieName + " cookie of a browser session, read from standard input. Use it for an account with a second factor. The cookie goes into the encrypted file of vcs, secrets.vault, in the config directory. The command says where its key is.",
+		Usage:   "vcs session import [< cookie-value]",
+		Summary: "Keep the " + session.CookieName + " cookie of a browser session. In a terminal it asks for the value at a hidden prompt. Else it reads standard input. Use it for an account with a second factor. The cookie goes into the encrypted file of vcs.",
 		Output:  "`ok`.",
 		Exits:   []string{"0 saved", "1 the server did not accept the cookie", "64 usage error"},
 		Hints: map[string]string{

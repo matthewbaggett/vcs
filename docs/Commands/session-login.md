@@ -1,6 +1,6 @@
 # The `vcs session login` command
 
-Sign in to the Forgejo web interface and keep the session. Some verbs, such as ci rerun, need it because the token API cannot do them. In a terminal it asks for the user name and the password, and hides the password. A script sets VCS_PASSWORD and passes --user. The password never goes in an argument. The session cookie goes into the encrypted file of vcs, secrets.vault, in the config directory. No password opens it. The command says where its key is.
+Sign in to the Forgejo web interface and keep the session. Some verbs, such as ci rerun, need it because the token API cannot do them. With a good session, it says so and asks nothing. In a terminal it asks for the user name and the password, and hides the password. It offers the user name of a tea or fj login, or of the token that vcs stored. With a second factor, it asks for the session cookie of your browser at a hidden prompt. A script sets VCS_PASSWORD and passes --user. The password never goes in an argument. The session cookie goes into the encrypted file of vcs, so you have no key to keep.
 
 The command tree generates this page, so change the tree and not the page.
 
