@@ -447,9 +447,7 @@ func (g gitRunner) commit(args []string) int {
 	if c := g.branchOK(); c >= 0 {
 		return c
 	}
-	if c := g.doctor(); c >= 0 {
-		return c
-	}
+	g.doctor()
 	if r := guard.Credit(trailers(args)); len(r) > 0 {
 		return g.refuse(ExitLint, "guard: %s. Delete that --trailer, then run the command again", r[0])
 	}

@@ -90,25 +90,25 @@ func doctorVerb(ctx context.Context, v Verb, o opts, env Env) int {
 	return ExitOK
 }
 
-// doctor runs the settings checks of `vcs doctor` for `vcs git commit`. It returns -1 when the
-// commit may go on. A project with no .claude/settings.json has not adopted the agent rules, so
-// the check skips it.
-func (g gitRunner) doctor() int {
+// doctor runs the settings checks of `vcs doctor` for `vcs git commit`. An unmet rule is a
+// warning, and the commit goes on. A project with no .claude/settings.json has not adopted the
+// agent rules, so the check skips it.
+func (g gitRunner) doctor() {
 	top, code := g.query("rev-parse", "--show-toplevel")
 	if code != 0 {
-		return -1
+		return
 	}
 	if !isFile(top + "/.claude/settings.json") {
 		fprintln(g.env.Stdout, "vcs: check doctor: skipped (no .claude/settings.json)")
-		return -1
+		return
 	}
 	rep := doctor.SettingsReport(doctorOptions(g.ctx, g.env, top, false))
 	if !rep.Failed() {
 		g.ok("doctor")
-		return -1
+		return
 	}
 	for _, f := range rep.Fixes() {
-		fprintf(g.env.Stderr, "vcs: doctor: %s: %s\n", f.Name, f.Message)
+		fprintf(g.env.Stderr, "vcs: warning: doctor: %s: %s\n", f.Name, f.Message)
 	}
-	return g.refuse(ExitFail, "check doctor failed. The Claude Code settings let an agent skip vcs. Make each change above, or run vcs doctor to see every check, then run the command again")
+	fprintln(g.env.Stderr, "vcs: warning: check doctor: the Claude Code settings let an agent skip vcs. The commit goes on. Make each change above, or run vcs doctor to see every check")
 }
