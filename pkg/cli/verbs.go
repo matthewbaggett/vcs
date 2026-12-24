@@ -492,6 +492,23 @@ var Tree = []Verb{
 		},
 	},
 	{
+		Noun: "release", Name: "download",
+		Usage:   "vcs release download <tag> [name] --dir <folder> [--replace]",
+		Summary: "Download one file of a release into a folder that exists, or every file when you give no name. It uses your token, so it reads a private repository. The token goes only to the server itself, never to a storage host or another site. A file that exists stops the command, unless you pass --replace.",
+		Output:  "One row for each file: path, size in bytes.",
+		Flags: []Flag{
+			{"--dir <folder>", "The folder that gets the files. It must exist."},
+			{"--replace", "Replace a file that exists."},
+		},
+		Exits: []string{"0 downloaded", "1 a call failed, no release has the tag, the release has no file of the name, a file name is not safe, or a file exists. Files that were complete before a failure stay", "64 usage error, or the folder does not exist", "69 no usable driver, or the driver cannot download a release file"},
+		Hints: map[string]string{
+			OutOK:          "",
+			OutFail:        "read the message. See the files of a release with vcs release view <tag>",
+			OutUsage:       "give a tag and --dir with a folder that exists",
+			OutUnavailable: "stop and ask the user. This host has no release download yet",
+		},
+	},
+	{
 		Noun: "pr", Name: "bind",
 		Usage:   "vcs pr bind [<number>] [--branch <name>]",
 		Summary: "Find the pull request of a branch and print what a session needs to start work on it: the state, the CI word, and each red job. It only reads. It starts no watcher. With two open pull requests on one branch, it takes the newest.",

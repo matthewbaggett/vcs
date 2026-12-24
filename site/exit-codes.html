@@ -164,6 +164,10 @@
 <td>0 uploaded; 1 a call failed, no release has the tag, or the release has a file of the name; 64 usage error, or a bad file; 69 no usable driver, or the driver has no release verbs</td>
 </tr>
 <tr>
+<td><a href="commands/release-download.html"><code>vcs release download</code></a></td>
+<td>0 downloaded; 1 a call failed, no release has the tag, the release has no file of the name, a file name is not safe, or a file exists. Files that were complete before a failure stay; 64 usage error, or the folder does not exist; 69 no usable driver, or the driver cannot download a release file</td>
+</tr>
+<tr>
 <td><a href="commands/pr-bind.html"><code>vcs pr bind</code></a></td>
 <td>0 printed the rows; 1 no open pull request has the branch, or a call failed; 64 usage error; 69 no usable driver, or the driver has no pr list</td>
 </tr>
@@ -661,6 +665,7 @@
 <ul>
 <li><a href="commands/release-create.html">release create</a></li>
 <li><a href="commands/release-delete.html">release delete</a></li>
+<li><a href="commands/release-download.html">release download</a></li>
 <li><a href="commands/release-edit.html">release edit</a></li>
 <li><a href="commands/release-list.html">release list</a></li>
 <li><a href="commands/release-upload.html">release upload</a></li>

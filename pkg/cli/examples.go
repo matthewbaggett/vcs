@@ -67,6 +67,7 @@ var Examples = map[string]string{
 	"release edit":      "$ vcs release edit v1.2.0 --publish\nedited\tv1.2.0\thttps://git.example/o/r/releases/tag/v1.2.0",
 	"release delete":    "$ vcs release delete v1.2.0\ndeleted\tv1.2.0",
 	"release upload":    "$ vcs release upload v1.2.0 tool.tgz --replace\nreplaced\ttool.tgz\thttps://git.example/o/r/releases/download/v1.2.0/tool.tgz",
+	"release download":  "$ vcs release download v1.2.0 tool.tgz --dir out\nout/tool.tgz\t5120",
 	"pr bind":           "$ vcs pr bind\npr\t12\topen\tfalse\ttrue\t\tfailure\tabc1234def\thttps://git.example/o/r/pulls/12\nred\t301\t902\ttest\tFAIL TestX",
 	"ci notify":         "$ vcs ci notify --result failure --summary-file sweep.log\nopened #42",
 	"ci dispatch":       "$ vcs ci dispatch deploy.yml --ref main --input env=staging\nok\nvcs ci runs --branch main --limit 1",
