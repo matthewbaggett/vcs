@@ -10,7 +10,38 @@ import (
 	"git.grey.ooo/packages/vcs/pkg/forge"
 )
 
-var _ forge.TimeTracker = (*Client)(nil)
+var (
+	_ forge.TimeTracker = (*Client)(nil)
+	_ forge.Stopwatcher = (*Client)(nil)
+)
+
+// StopwatchStart starts a stopwatch on an issue.
+func (c *Client) StopwatchStart(ctx context.Context, n int) error {
+	return c.stopwatch(ctx, http.MethodPost, n, "start")
+}
+
+// StopwatchStop stops the stopwatch of an issue, and the server logs the time.
+func (c *Client) StopwatchStop(ctx context.Context, n int) error {
+	return c.stopwatch(ctx, http.MethodPost, n, "stop")
+}
+
+// StopwatchCancel drops the stopwatch of an issue.
+func (c *Client) StopwatchCancel(ctx context.Context, n int) error {
+	return c.stopwatch(ctx, http.MethodDelete, n, "delete")
+}
+
+// stopwatch calls one stopwatch route. It makes one attempt, because a second stop could act on
+// a newer stopwatch.
+func (c *Client) stopwatch(ctx context.Context, method string, n int, action string) error {
+	path := fmt.Sprintf("repos/%s/issues/%d/stopwatch/%s", c.cfg.Repo, n, action)
+	req, err := http.NewRequestWithContext(ctx, method, c.cfg.BaseURL+"/api/v1/"+path, nil)
+	if err != nil {
+		return err
+	}
+	c.authorize(req)
+	_, err = c.send(req, path)
+	return err
+}
 
 // TimeAdd logs seconds on an issue. It makes one attempt, because a retry could log the time twice.
 func (c *Client) TimeAdd(ctx context.Context, n int, seconds int64) (int64, error) {

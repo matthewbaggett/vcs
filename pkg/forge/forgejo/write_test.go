@@ -532,3 +532,35 @@ func TestCookieNameFollowsTheConfig(t *testing.T) {
 		t.Errorf("set: %q", n)
 	}
 }
+
+func TestStopwatchRoutes(t *testing.T) {
+	var got []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got = append(got, r.Method+" "+r.URL.Path+" "+r.Header.Get("Authorization"))
+		if r.URL.Path == "/api/v1/repos/o/r/issues/9/stopwatch/stop" {
+			http.Error(w, "no stopwatch", http.StatusConflict)
+			return
+		}
+		w.WriteHeader(http.StatusCreated)
+	}))
+	defer srv.Close()
+	c := New(Config{BaseURL: srv.URL, Repo: "o/r", Token: "tok"})
+	ctx := context.Background()
+	for _, call := range []func(context.Context, int) error{c.StopwatchStart, c.StopwatchStop, c.StopwatchCancel} {
+		if err := call(ctx, 4); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want := []string{
+		"POST /api/v1/repos/o/r/issues/4/stopwatch/start token tok",
+		"POST /api/v1/repos/o/r/issues/4/stopwatch/stop token tok",
+		"DELETE /api/v1/repos/o/r/issues/4/stopwatch/delete token tok",
+	}
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Errorf("calls: %v", got)
+	}
+	var fe *forge.Error
+	if err := c.StopwatchStop(ctx, 9); !errors.As(err, &fe) || fe.Status != http.StatusConflict {
+		t.Errorf("conflict: %v", err)
+	}
+}

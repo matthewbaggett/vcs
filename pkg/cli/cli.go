@@ -467,7 +467,7 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 		if code := milestoneCheck(env, v, o); code >= 0 {
 			return code
 		}
-	case "time add", "time list", "time total", "stopwatch list":
+	case "time add", "time list", "time total", "stopwatch list", "stopwatch start", "stopwatch stop", "stopwatch cancel":
 		if code := timeCheck(env, v, o); code >= 0 {
 			return code
 		}
@@ -811,6 +811,10 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 	}
 	if v.Key() == "pr feedback list" {
 		return feedbackList(ctx, c, env, o, repo)
+	}
+	switch v.Key() {
+	case "stopwatch start", "stopwatch stop", "stopwatch cancel":
+		return stopwatchChange(ctx, v, c, env, o, host, repo)
 	}
 	code := call(ctx, v, c, env, o, n, limit, tail, runIndex)
 	noToken(ctx, env, host, repo, code)
@@ -1305,7 +1309,7 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 			return fail(env, err)
 		}
 		row(env, "edited", strconv.Itoa(n))
-	case "time add", "time list", "time total", "stopwatch list":
+	case "time add", "time list", "time total":
 		tt, ok := c.(forge.TimeTracker)
 		if !ok {
 			fprintln(env.Stderr, "vcs: this host has no time tracking yet")
@@ -1349,18 +1353,9 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 				}
 				row(env, strconv.FormatInt(e.ID, 10), e.User, strconv.FormatInt(e.Seconds, 10), e.Created, issue)
 			}
-		case "stopwatch list":
-			ws, err := tt.StopwatchList(ctx)
-			if err != nil {
-				return fail(env, err)
-			}
-			for _, w := range ws {
-				row(env, w.Repo, strconv.Itoa(w.Issue), strconv.FormatInt(w.Seconds, 10), w.Created)
-			}
-			if o.flags["check"] == "true" && len(ws) > 0 {
-				return ExitFound
-			}
 		}
+	case "stopwatch list":
+		return stopwatchList(ctx, c, env, o)
 	case "ci dispatch":
 		return ciDispatch(ctx, c, o, env)
 	case "workflow dispatch":
