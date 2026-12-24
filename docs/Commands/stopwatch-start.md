@@ -1,6 +1,6 @@
 # The `vcs stopwatch start` command
 
-Start a timer on an issue or a pull request. Forgejo and Gitea run the timer on the server. GitHub has no timer, so vcs keeps it on this machine only, in timers.json in the vcs config directory. Others cannot see that timer.
+Start a timer on an issue or a pull request. Forgejo and Gitea run the timer on the server. GitHub has no timer, so vcs keeps it on this machine only, in timers.json in the vcs config directory. Others cannot see that timer. A second start on the same issue fails. On Forgejo and Gitea, one user has one timer on the server. A start on another issue stops the timer that runs, and the server logs its time on that issue. vcs does not report that stop. A timer on this machine does not stop when you start a timer on another issue.
 
 The command tree generates this page, so change the tree and not the page.
 

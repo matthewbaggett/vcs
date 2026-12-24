@@ -467,7 +467,7 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 		if code := milestoneCheck(env, v, o); code >= 0 {
 			return code
 		}
-	case "time add", "time list", "time total", "stopwatch list", "stopwatch start", "stopwatch stop", "stopwatch cancel":
+	case "time add", "time list", "time total", "stopwatch list", "stopwatch records", "stopwatch start", "stopwatch stop", "stopwatch cancel":
 		if code := timeCheck(env, v, o); code >= 0 {
 			return code
 		}
@@ -760,6 +760,11 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 		if tail, good = intFlag(o, "tail", 0); !good {
 			return usage(env, v)
 		}
+	}
+
+	// The records are on this machine, so the verb needs no remote and no driver.
+	if v.Key() == "stopwatch records" {
+		return stopwatchRecords(env)
 	}
 
 	host, repo := o.host, o.repo

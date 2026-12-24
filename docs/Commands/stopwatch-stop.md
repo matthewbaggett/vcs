@@ -1,6 +1,6 @@
 # The `vcs stopwatch stop` command
 
-Stop a timer and keep the time. Forgejo and Gitea log it as a time entry on the issue. GitHub holds no time entries, so vcs keeps a record on this machine only, in timers.json in the vcs config directory. It posts nothing to the issue, so others cannot see that time.
+Stop a timer and keep the time. Forgejo and Gitea log it as a time entry on the issue. GitHub holds no time entries, so vcs keeps a record on this machine only, in timers.json in the vcs config directory. It posts nothing to the issue, so others cannot see that time. Read the records with vcs stopwatch records.
 
 The command tree generates this page, so change the tree and not the page.
 

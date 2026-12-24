@@ -33,7 +33,7 @@ var NounPurpose = map[string]string{
 	"secret":     "Set and list CI secrets.",
 	"session":    "Sign in to the web side of the forge, for the verbs that need it.",
 	"site":       "Build the command site.",
-	"stopwatch":  "Start, stop, and list issue stopwatches.",
+	"stopwatch":  "Start, stop, and list issue stopwatches and their records.",
 	"thread":     "Resolve and reopen review threads.",
 	"time":       "Log time on an issue.",
 	"help":       "Show this help.",

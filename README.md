@@ -102,7 +102,7 @@ Every command has the form `vcs <noun> <verb> [arguments]`.
 | `milestone` | `list`, `view`, `create` |
 | `board` | `list`, `view`, `add`, `move` |
 | `time` | `add`, `list`, `total` |
-| `stopwatch` | `start`, `stop`, `cancel`, `list`. On GitHub the timer and its record stay on this machine only, so others cannot see them |
+| `stopwatch` | `start`, `stop`, `cancel`, `list`, `records`. On GitHub the timer and its record stay on this machine only, so others cannot see them |
 | `git` | `branch`, `commit`, `push`, `merge`, `rebase`, `stash` |
 | `attach` | upload files to an issue or a pull request |
 | `session` | `login`, `import`, `status`, `logout` |
