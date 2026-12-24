@@ -25,11 +25,6 @@ var releaseFlags = map[string]string{
 // releaseCheck checks the arguments of the release verbs before any call. It reads the body, and
 // it checks the text that the verb sends. A negative answer means go on. Any other answer is an exit code.
 func releaseCheck(env Env, v Verb, o *opts) int {
-	// --draft=false would read as --draft, and hide a published release. So refuse a value.
-	if name := o.flags["_value"]; name != "" {
-		fprintf(env.Stderr, "vcs: --%s takes no value\n", name)
-		return ExitUsage
-	}
 	for flag, verbs := range releaseFlags {
 		if o.flags[flag] != "" && !strings.Contains(" "+verbs+" ", " "+v.Name+" ") {
 			return usage(env, v)
