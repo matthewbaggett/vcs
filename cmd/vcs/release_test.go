@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -13,6 +14,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 )
 
@@ -225,6 +228,87 @@ func TestReleaseSurvivesAFault(t *testing.T) {
 		rel := fake.releases[1]
 		if files := rel.files(); rel.Draft || len(files) != 3 || files["vcs_v1.0.1_linux_amd64"] != "two" {
 			t.Errorf("%s: %+v", forge, rel)
+		}
+	}
+}
+
+// reset drops the connection with a TCP reset, as GitHub did to the list read.
+func reset(t *testing.T, w http.ResponseWriter) {
+	t.Helper()
+	conn, _, err := w.(http.Hijacker).Hijack()
+	if err != nil {
+		t.Error(err)
+		return
+	}
+	if err := conn.(*net.TCPConn).SetLinger(0); err != nil {
+		t.Error(err)
+	}
+	_ = conn.Close()
+}
+
+func TestReleaseTriesARepeatableCallAgain(t *testing.T) {
+	releaseTools(t)
+	for _, forge := range []string{"forgejo", "github"} {
+		t.Run(forge, func(t *testing.T) {
+			t.Parallel()
+			fake := &fakeForge{tags: map[string]bool{}, head: "aaa"}
+			var faults atomic.Bool
+			var seen sync.Map
+			// The first try of each call that is not a POST gets a reset.
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if _, again := seen.LoadOrStore(r.Method+" "+r.URL.Path, true); faults.Load() && !again && r.Method != http.MethodPost {
+					reset(t, w)
+					return
+				}
+				fake.ServeHTTP(w, r)
+			}))
+			defer srv.Close()
+			if !publish(t, srv.URL, forge, "dev", "aaa", "first") {
+				t.Fatal("the first run did not pass")
+			}
+			// The second run replaces a release, so it makes each kind of call.
+			seen.Clear()
+			faults.Store(true)
+			fake.head = "bbb"
+			if !publish(t, srv.URL, forge, "dev", "bbb", "second") || len(fake.releases) != 1 {
+				t.Fatalf("the run with resets left %d releases", len(fake.releases))
+			}
+			if rel := fake.releases[0]; rel.Draft || rel.files()["vcs_linux_amd64"] != "second" {
+				t.Errorf("%+v", rel)
+			}
+		})
+	}
+}
+
+func TestReleaseSendsACreateOnce(t *testing.T) {
+	releaseTools(t)
+	// The forge makes the release, and then loses the answer.
+	lost := map[string]func(*testing.T, http.ResponseWriter){
+		"reset": reset,
+		"502":   func(_ *testing.T, w http.ResponseWriter) { w.WriteHeader(http.StatusBadGateway) },
+	}
+	for _, forge := range []string{"forgejo", "github"} {
+		for name, lose := range lost {
+			t.Run(forge+" "+name, func(t *testing.T) {
+				t.Parallel()
+				fake := &fakeForge{tags: map[string]bool{}}
+				var creates atomic.Int32
+				srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					if r.Method == http.MethodPost && r.URL.Path == "/releases" && creates.Add(1) == 1 {
+						fake.ServeHTTP(httptest.NewRecorder(), r)
+						lose(t, w)
+						return
+					}
+					fake.ServeHTTP(w, r)
+				}))
+				defer srv.Close()
+				if !publish(t, srv.URL, forge, "v1.0.0", "aaa", "one") {
+					t.Fatal("the run did not pass")
+				}
+				if creates.Load() != 1 || len(fake.releases) != 1 || fake.releases[0].Draft {
+					t.Errorf("%d creates, %d releases", creates.Load(), len(fake.releases))
+				}
+			})
 		}
 	}
 }

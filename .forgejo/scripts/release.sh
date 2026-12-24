@@ -38,9 +38,15 @@ trap 'rm -rf "$work"' EXIT
 files=$work/files
 mkdir "$files"
 
+# A call that is safe to repeat tries again after any network error, a reset included. Never give
+# these to a POST: a create whose answer is lost must not go out twice.
+again=(--retry 5 --retry-all-errors)
+
 if [ "${ROLLING:-}" = 1 ]; then
   # A run for an older commit can end after a run for a newer one. It must not win.
-  head=$(curl -fsS --retry 5 -H "Authorization: token $HEAD_TOKEN" "$HEAD_API/branches/main" | jq -r .commit.id)
+  # The body goes to a file, so that a second try does not add to half an answer.
+  curl -fsS "${again[@]}" -o "$work/head" -H "Authorization: token $HEAD_TOKEN" "$HEAD_API/branches/main"
+  head=$(jq -r .commit.id "$work/head")
   if [ "$head" != "$GITHUB_SHA" ]; then
     echo "main is at $head. This build is of $GITHUB_SHA. The newer build makes the release."
     exit 0
@@ -58,15 +64,19 @@ else
   cp "$dist"/* "$files/"
 fi
 
-# Call the API, and print the status, or 000 with no answer. The body goes to $work/out.
-call() { curl -sS --retry 3 -o "$work/out" -w '%{http_code}' -H "$auth" "$@" || true; }
+# Call the API once, and print the status, or 000 with no whole answer. The body goes to $work/out.
+call() {
+  local code
+  code=$(curl -sS -o "$work/out" -w '%{http_code}' -H "$auth" "$@") || code=000
+  echo "$code"
+}
 
 # expect <statuses> <curl arguments>: call, and stop the job on any other status. The statuses
-# are a regular expression.
+# are a regular expression. It tries again, so use it for no POST.
 expect() {
   local want=$1 code
   shift
-  code=$(call "$@")
+  code=$(call "${again[@]}" "$@")
   if ! [[ $code =~ ^($want)$ ]]; then
     echo "release: $* gave $code" >&2
     exit 1
@@ -98,14 +108,20 @@ else
   # GitHub refuses the release until the mirror holds the commit.
   for try in 1 2 3 4 5 6 7 8 9 10; do
     code=$(call -X POST -H "Content-Type: application/json" -d @"$work/release" "$API/releases")
-    [ "$code" = 201 ] && break
+    if [ "$code" = 201 ]; then
+      id=$(jq -r .id "$work/out")
+      break
+    fi
+    # The forge can make the release and then lose the answer. Look before a second create.
+    expect 200 "$API/releases?$page"
+    id=$(jq -r --arg tag "$TAG" 'first(.[]? | select(.tag_name == $tag) | .id) // empty' "$work/out")
+    [ -n "$id" ] && break
     if [ "$try" = 10 ]; then
       echo "release: the new release gave $code" >&2
       exit 1
     fi
     sleep "${WAIT:-30}"
   done
-  id=$(jq -r .id "$work/out")
 fi
 
 # Remove the file of this name, if the release holds one. A broken upload can leave one.

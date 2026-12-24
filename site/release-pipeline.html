@@ -40,6 +40,9 @@ the image when the repository holds the secret <code>GHCR_TOKEN</code>.</p>
 all its files, so it never counts as <code>latest</code> with a file missing. The script tries each upload five
 times. To repair a release, run the job again. The script uses the same release, and replaces each
 file of the same name.</p>
+<p>After a network error, the script tries a read, a delete, or the publish call again. It does not
+send a create again at once. It reads the release list first, because the forge can make a release
+and lose the answer.</p>
 <h2 id="the-names-latest-and-dev">The names latest and dev</h2>
 <table>
 <thead>

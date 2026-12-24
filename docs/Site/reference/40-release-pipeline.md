@@ -22,6 +22,10 @@ all its files, so it never counts as `latest` with a file missing. The script tr
 times. To repair a release, run the job again. The script uses the same release, and replaces each
 file of the same name.
 
+After a network error, the script tries a read, a delete, or the publish call again. It does not
+send a create again at once. It reads the release list first, because the forge can make a release
+and lose the answer.
+
 ## The names latest and dev
 
 | Name | Holds |
