@@ -233,11 +233,11 @@ func parse(args []string) (opts, error) {
 		}
 		name, val, hasVal := strings.Cut(strings.TrimPrefix(a, "--"), "=")
 		if boolean[name] {
-			o.flags[name] = "true"
+			// --draft=false must not read as --draft. So refuse a value, even =true.
 			if hasVal {
-				// A boolean flag ignores a value. A verb that must not guess reads this note.
-				o.flags["_value"] = name
+				return o, fmt.Errorf("--%s takes no value", name)
 			}
+			o.flags[name] = "true"
 			continue
 		}
 		if !valued[name] {
