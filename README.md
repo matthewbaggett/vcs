@@ -214,7 +214,7 @@ vcs doctor ../other-repo  # check another project
 ```
 
 `vcs git commit` runs the settings checks as one more named check, `doctor`. A `[FIX]` in
-those checks stops the commit. A project with no `.claude/settings.json` skips the check. See
+those checks prints as a warning, and the commit goes on. A project with no `.claude/settings.json` skips the check. See
 the [`vcs doctor` page](docs/Commands/doctor.md).
 
 ## Contributing

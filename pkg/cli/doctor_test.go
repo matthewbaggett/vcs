@@ -117,7 +117,7 @@ func TestDoctorVerb(t *testing.T) {
 	}
 }
 
-// vcs git commit runs the settings checks of the doctor, and it refuses on a fix.
+// vcs git commit runs the settings checks of the doctor. A fix is a warning.
 func TestCommitRunsDoctorSettingsChecks(t *testing.T) {
 	r := newRig(t)
 	t.Setenv("HOME", t.TempDir())
@@ -133,18 +133,18 @@ func TestCommitRunsDoctorSettingsChecks(t *testing.T) {
 	r.wantRC("no settings file", 0)
 	r.wantOut("no settings file", "vcs: check doctor: skipped (no .claude/settings.json)")
 
-	// A settings file that lacks the deny list is refused, and the output says what to add.
+	// A settings file that lacks the deny list gets a warning, and the commit goes on.
 	r.write(filepath.Join(d, ".claude", "settings.json"), `{"permissions":{"deny":["Bash(gh *)"]}}`, 0o644)
 	r.appendTo(filepath.Join(d, "file.txt"), "three\n")
 	r.git(d, "add", "-A")
 	before := r.head(d)
 	r.run(d, "commit", "-m", "Change the file again")
-	r.wantRC("bad settings", ExitFail)
-	r.wantOut("bad settings", "vcs: doctor: deny-fj: add to permissions.deny in .claude/settings.json: Bash(fj), Bash(fj *)")
-	r.wantOut("bad settings", "vcs: doctor: guard-hook-registered:")
-	r.wantOut("bad settings", "vcs: check doctor failed.")
-	r.noOut("bad settings", "check prose: ok")
-	r.check("bad settings: no commit", r.head(d) == before, "the commit went through")
+	r.wantRC("bad settings", 0)
+	r.wantOut("bad settings", "vcs: warning: doctor: deny-fj: add to permissions.deny in .claude/settings.json: Bash(fj), Bash(fj *)")
+	r.wantOut("bad settings", "vcs: warning: doctor: guard-hook-registered:")
+	r.wantOut("bad settings", "vcs: warning: check doctor:")
+	r.wantOut("bad settings", "check prose: ok")
+	r.check("bad settings: committed", r.head(d) != before, "no commit")
 
 	// A good settings file passes, and the commit goes through.
 	src, err := os.ReadFile(filepath.Join("..", "doctor", "testdata", "good", "claude-settings.json"))
@@ -154,6 +154,7 @@ func TestCommitRunsDoctorSettingsChecks(t *testing.T) {
 	r.write(filepath.Join(d, ".claude", "settings.json"), string(src), 0o644)
 	r.write(filepath.Join(d, ".claude", "hooks", "vcs-guard.sh"), "#!/bin/sh\n", 0o755)
 	r.git(d, "add", "-A")
+	before = r.head(d)
 	r.run(d, "commit", "-m", "Add the settings")
 	r.wantRC("good settings", 0)
 	r.wantOut("good settings", "vcs: check doctor: ok")
