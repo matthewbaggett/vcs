@@ -94,8 +94,9 @@ func TestSetupYesUsesAKeyFileAndSaysSo(t *testing.T) {
 	}
 }
 
-// Status moves the old files into the vault, says where the token and the key are, and lists
-// each secret by name. A later setup moves the key to the keyring.
+// Status uses an old file and leaves it. Setup moves the old files into the vault. Status then
+// says where the token and the key are, and lists each secret by name. A later setup moves the
+// key to the keyring.
 func TestStatusListsSecrets(t *testing.T) {
 	g := newAuthRig(t, "", false, "env-token")
 	ring := &memRing{down: true}
@@ -104,13 +105,24 @@ func TestStatusListsSecrets(t *testing.T) {
 	token, cookie := filepath.Join(cfg, "tokens", "git.example"), filepath.Join(cfg, "session.other.example.json")
 	writeSecret(t, token, "env-token\n")
 	writeSecret(t, cookie, `{"host":"other.example","name":"session","i_like_gitea":"cookie-value"}`)
+	v := g.env.Auth.System.Vault()
+	g.run(t, "auth", "status")
+	for _, want := range []string{"An earlier vcs wrote these files", token, cookie} {
+		if !strings.Contains(g.err.String(), want) {
+			t.Errorf("no %q in %q", want, g.err.String())
+		}
+	}
+	for _, old := range []string{token, cookie} {
+		if _, err := os.Stat(old); err != nil {
+			t.Errorf("status moved an old file: %v", err)
+		}
+	}
 	g.vars["VCS_TOKEN"] = "env-token"
 	g.run(t, "auth", "setup", "--yes")
 	delete(g.vars, "VCS_TOKEN")
 	if code := g.run(t, "auth", "status"); code != ExitOK || !strings.Contains(g.out.String(), "\tstore\t") {
 		t.Fatalf("%d %q %q", code, g.out.String(), g.err.String())
 	}
-	v := g.env.Auth.System.Vault()
 	for _, want := range []string{"the token is in the vault " + v.Path(), "its key is in the file " + v.KeyPlace(), "  token of git.example\n", "  session of other.example\n"} {
 		if !strings.Contains(g.err.String(), want) {
 			t.Errorf("no %q in %q", want, g.err.String())

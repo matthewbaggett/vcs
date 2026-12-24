@@ -528,14 +528,21 @@ func TestOwnerKey(t *testing.T) {
 	}
 }
 
-// A token that an earlier vcs kept in the keyring moves into the vault, when the keyring can
-// hold the key of the vault. It never moves to a vault whose key is in a file.
+// A read leaves a token that an earlier vcs kept in the keyring. A save moves it into the
+// vault, when the keyring can hold the key of the vault. It never moves to a vault whose key is
+// in a file.
 func TestAKeyringTokenMovesIntoTheVault(t *testing.T) {
 	ctx := context.Background()
 	m := newMachine(t)
 	m.ring.entries["vcs/"+host] = "old-entry"
-	if tok, where := m.fromStore(ctx, host); tok != "old-entry" || where != InVault {
+	if tok, where := m.fromStore(ctx, host); tok != "old-entry" || where != InKeyring {
 		t.Fatalf("%q %q", tok, where)
+	}
+	if m.ring.entries["vcs/"+host] != "old-entry" || m.Vault().KeyPlace() != "" {
+		t.Fatal("a read moved the keyring entry")
+	}
+	if err := m.SaveKeyring(ctx, host, "old-entry"); err != nil {
+		t.Fatal(err)
 	}
 	if _, ok := m.ring.entries["vcs/"+host]; ok || m.Vault().KeyPlace() != InKeyring {
 		t.Errorf("entry %v, key %q", ok, m.Vault().KeyPlace())

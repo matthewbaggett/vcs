@@ -158,10 +158,12 @@ what is wrong. Restore the key, or delete <code>secrets.vault</code> and sign in
 logins, cannot open such a vault. Export the token there instead.</p>
 <h3 id="old-secret-files">Old secret files</h3>
 <p>An earlier <code>vcs</code> kept each token in <code>tokens/&lt;name&gt;</code> and each session in <code>session.&lt;host&gt;.json</code>,
-as readable text. The first verb that uses the vault moves them into it. <code>vcs</code> deletes an old file
-only after the vault reads back. A token that an earlier <code>vcs</code> kept in the keyring moves too, when
-the keyring can hold the key.</p>
-<p>An earlier <code>vcs</code> cannot read the vault. Update each copy of <code>vcs</code> on the machine together.</p>
+as readable text. A read uses such a file and leaves it in place. The next sign-in or sign-out
+moves each file into the vault, and deletes it only after the vault reads back. A token that an
+earlier <code>vcs</code> kept in the keyring moves at the next <code>vcs auth setup</code>, when the keyring can hold
+the key.</p>
+<p>An earlier <code>vcs</code> cannot read the vault. After a sign-in or a sign-out, update each copy of <code>vcs</code>
+on the machine.</p>
 <h3 id="rotation">Rotation</h3>
 <ol>
 <li>Make a new token on the forge.</li>

@@ -166,6 +166,13 @@ func TestLoadOldFileHasLegacyName(t *testing.T) {
 	if n, v, err := Load(dir, "h"); err != nil || n != CookieName || v != "old" {
 		t.Errorf("n=%q v=%q err=%v", n, v, err)
 	}
+	// A read leaves the file for an earlier vcs. A sign-in moves it.
+	if _, err := os.Stat(old); err != nil {
+		t.Errorf("a read moved the old session file: %v", err)
+	}
+	if err := Save(dir, "h", CookieName, "new"); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := os.Stat(old); !errors.Is(err, os.ErrNotExist) {
 		t.Errorf("the old session file is still there: %v", err)
 	}

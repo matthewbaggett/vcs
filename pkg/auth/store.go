@@ -18,6 +18,8 @@ const (
 	InKeyring = "the system keyring"
 	// InVault is the encrypted file of vcs, whose key can be in a file.
 	InVault = "the vault"
+	// InOldFile is a readable file that an earlier vcs wrote.
+	InOldFile = "an old file"
 )
 
 // service is the name of each entry of vcs in the keyring. The user of an entry is its key.
@@ -164,23 +166,23 @@ func (s *System) Delete(_ context.Context, key string) error {
 	return s.Vault().Delete(vault.TokenEntry(key))
 }
 
-// fromStore reads a token that vcs holds. A keyring entry of an earlier vcs moves into the
-// vault when the keyring can hold the key of the vault, and stays in the keyring otherwise.
+// fromStore reads a token that vcs holds. It moves nothing: an earlier vcs on the same machine
+// reads only its own keyring entry and its old file. SaveKeyring moves the token.
 func (s *System) fromStore(_ context.Context, key string) (string, string) {
-	v := s.Vault()
 	if s.Keyring != nil {
 		if tok, err := s.Keyring.Get(service, key); err == nil && tok != "" {
-			name := vault.TokenEntry(key)
-			if !validKey(key) || v.Put(name, strings.TrimSpace(tok), false) != nil {
-				return tok, InKeyring
-			}
-			s.dropKeyringToken(key)
-			return tok, InVault
+			return tok, InKeyring
 		}
 	}
+	v := s.Vault()
+	name := vault.TokenEntry(key)
 	// A vault that does not open gives nothing here. vcs auth status says why.
-	if tok, ok, _ := v.Get(vault.TokenEntry(key)); ok {
-		return tok, InVault
+	tok, ok, _ := v.Get(name)
+	switch {
+	case !ok:
+		return "", ""
+	case v.OldFile(name) != "":
+		return tok, InOldFile
 	}
-	return "", ""
+	return tok, InVault
 }

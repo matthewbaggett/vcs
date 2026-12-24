@@ -104,11 +104,13 @@ logins, cannot open such a vault. Export the token there instead.
 ### Old secret files
 
 An earlier `vcs` kept each token in `tokens/<name>` and each session in `session.<host>.json`,
-as readable text. The first verb that uses the vault moves them into it. `vcs` deletes an old file
-only after the vault reads back. A token that an earlier `vcs` kept in the keyring moves too, when
-the keyring can hold the key.
+as readable text. A read uses such a file and leaves it in place. The next sign-in or sign-out
+moves each file into the vault, and deletes it only after the vault reads back. A token that an
+earlier `vcs` kept in the keyring moves at the next `vcs auth setup`, when the keyring can hold
+the key.
 
-An earlier `vcs` cannot read the vault. Update each copy of `vcs` on the machine together.
+An earlier `vcs` cannot read the vault. After a sign-in or a sign-out, update each copy of `vcs`
+on the machine.
 
 ### Rotation
 

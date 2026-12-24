@@ -59,7 +59,7 @@ func init() {
 		Verb{
 			Noun: "auth", Name: "status",
 			Usage:   "vcs auth status [--host <host>] [--repo <owner/name>]",
-			Summary: "Show which source gives the token of this repository on each forge, and test it with read calls. It says whether the vault or the keyring holds a stored token, where the key of the vault is, and which tokens and web sessions vcs holds. An old secret file moves into the vault on this first use. It never prints a token.",
+			Summary: "Show which source gives the token of this repository on each forge, and test it with read calls. It says whether the vault or the keyring holds a stored token, where the key of the vault is, and which tokens and web sessions vcs holds. It moves nothing: an old secret file moves into the vault at the next sign-in or sign-out. It never prints a token.",
 			Output:  "One row for each forge: the host, the kind, the source, and the result. The places of stored tokens and the names of the stored secrets go to standard error.",
 			Exits:   []string{"0 each forge has a token that works", "1 a forge has no token that works, or a call failed", "64 usage error", "69 no forge here has a driver"},
 			Hints:   hints("", "stop and ask the user to run vcs auth setup", "run vcs auth status"),

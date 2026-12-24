@@ -166,10 +166,37 @@ func TestAKeyringThatForgets(t *testing.T) {
 }
 
 // Each old file moves into the vault on the first use, and goes away.
+// An earlier vcs on the same machine reads only the old files, and the keyring. A read must
+// leave them, or that vcs loses its token.
+func TestAReadMovesNothing(t *testing.T) {
+	v := newVault(t, nil)
+	path := filepath.Join(v.Dir, "tokens", "h")
+	write(t, path, "host-token\n")
+	want(t, v, "token/h", "host-token")
+	if _, err := v.Names(); err != nil {
+		t.Fatal(err)
+	}
+	if data, err := os.ReadFile(path); err != nil || string(data) != "host-token\n" {
+		t.Errorf("the old file changed: %v", err)
+	}
+	if _, err := os.Stat(v.Path()); !errors.Is(err, os.ErrNotExist) {
+		t.Error("a read made a vault")
+	}
+	if got := v.OldFile("token/h"); got != path {
+		t.Errorf("old file %q", got)
+	}
+
+	// The old file is newer than an entry of the vault, so it wins, and it stays.
+	put(t, v, "token/h", "in-vault")
+	write(t, path, "newer\n")
+	want(t, v, "token/h", "newer")
+	if _, err := os.Stat(path); err != nil {
+		t.Error(err)
+	}
+}
+
 func TestMigration(t *testing.T) {
 	for _, use := range []func(v *Vault) error{
-		func(v *Vault) error { _, _, err := v.Get("token/h"); return err },
-		func(v *Vault) error { _, err := v.Names(); return err },
 		func(v *Vault) error { return v.Put("token/new", "n", true) },
 		func(v *Vault) error { return v.Delete("token/absent") },
 	} {
@@ -221,7 +248,7 @@ func TestMigrationThatFailsKeepsTheFiles(t *testing.T) {
 	path := filepath.Join(v.Dir, "tokens", "h")
 	write(t, path, "host-token\n")
 	got, ok, err := v.Get("token/h")
-	if got != "host-token" || !ok || err == nil {
+	if got != "host-token" || !ok || err != nil {
 		t.Errorf("%q %v %v", got, ok, err)
 	}
 	if err := v.Put("token/h", "other", true); err == nil {
@@ -279,7 +306,7 @@ func TestAWrongOrMissingKeyChangesNothing(t *testing.T) {
 		// An old file does not move into a vault that does not open, and it stays.
 		old := filepath.Join(v.Dir, "tokens", "h")
 		write(t, old, "old-token\n")
-		if got, _, err := v.Get("token/h"); got != "old-token" || !errors.Is(err, ErrLocked) {
+		if got, _, err := v.Get("token/h"); got != "old-token" || err != nil {
 			t.Errorf("%s: old file %q %v", name, got, err)
 		}
 		if after, _ := os.ReadFile(v.Path()); !bytes.Equal(before, after) {
