@@ -123,3 +123,42 @@ func TestStopwatchArguments(t *testing.T) {
 		}
 	}
 }
+
+func TestStopwatchRecords(t *testing.T) {
+	dir := t.TempDir()
+	t0 := time.Date(2026, 1, 2, 3, 0, 0, 0, time.UTC)
+	// The verb must work with no remote and no driver.
+	records := func(args ...string) (int, string, string) {
+		var out, errb bytes.Buffer
+		e := Env{
+			Stdout: &out, Stderr: &errb, IsTerminal: true, ConfigDir: dir,
+			Getenv:    func(string) string { return "" },
+			RemoteURL: func() (string, error) { return "", fmt.Errorf("no remote") },
+			NewClient: func(string, string) (forge.Client, error) {
+				t.Error("records made a client")
+				return fake{}, nil
+			},
+		}
+		code := Run(context.Background(), append([]string{"stopwatch", "records"}, args...), e)
+		return code, out.String(), errb.String()
+	}
+	if code, out, _ := records(); code != ExitOK || out != "" {
+		t.Errorf("no record: %d %q", code, out)
+	}
+	stopwatchRun(fake{}, dir, t0, "stopwatch", "start", "4")
+	stopwatchRun(fake{}, dir, t0.Add(21*time.Minute), "stopwatch", "stop", "4")
+	stopwatchRun(fake{}, dir, t0, "stopwatch", "start", "5")
+	want := "o/r\t4\t1260\t0h21m0s\t2026-01-02T03:00:00Z\t2026-01-02T03:21:00Z\tlocal:github.com\n"
+	if code, out, errb := records(); code != ExitOK || out != want {
+		t.Errorf("records: %d %q %q", code, out, errb)
+	}
+	if code, _, _ := records("4"); code != ExitUsage {
+		t.Errorf("with a number: %d", code)
+	}
+	if err := os.WriteFile(timer.Store{Dir: dir}.Path(), []byte("{"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if code, out, errb := records(); code != ExitFail || out != "" || !strings.Contains(errb, "damaged") {
+		t.Errorf("damaged: %d %q %q", code, out, errb)
+	}
+}

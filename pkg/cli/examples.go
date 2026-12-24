@@ -77,6 +77,7 @@ var Examples = map[string]string{
 	"stopwatch stop":    "$ vcs stopwatch stop 14\nstopped\t14\tforge",
 	"stopwatch cancel":  "$ vcs stopwatch cancel 14\ncancelled\t14\tforge",
 	"stopwatch list":    "$ vcs stopwatch list\nacme/app\t14\t1260\t2026-11-23T09:12:00Z",
+	"stopwatch records": "$ vcs stopwatch records\nacme/app\t14\t1260\t0h21m0s\t2026-11-23T09:12:00Z\t2026-11-23T09:33:00Z\tlocal:github.com",
 	"git commit":        "$ vcs git commit -m \"Add the retry\"\nvcs: check not-default-branch: ok\nvcs: check attribution: ok\n[fix/retry 29a8b0f] Add the retry\n 2 files changed, 18 insertions(+)",
 	"git push":          "$ vcs git push\nvcs: check not-default-branch: ok\nTo forge.example:acme/app.git\n * [new branch]      fix/retry -> fix/retry",
 	"git merge":         "$ vcs git merge origin/main\nvcs: check not-default-branch: ok\nAlready up to date.",

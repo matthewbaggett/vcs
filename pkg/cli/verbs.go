@@ -1179,7 +1179,7 @@ var Tree = []Verb{
 	{
 		Noun: "stopwatch", Name: "start",
 		Usage:   "vcs stopwatch start <n>",
-		Summary: "Start a timer on an issue or a pull request. Forgejo and Gitea run the timer on the server. GitHub has no timer, so vcs keeps it on this machine only, in timers.json in the vcs config directory. Others cannot see that timer.",
+		Summary: "Start a timer on an issue or a pull request. Forgejo and Gitea run the timer on the server. GitHub has no timer, so vcs keeps it on this machine only, in timers.json in the vcs config directory. Others cannot see that timer. A second start on the same issue fails. On Forgejo and Gitea, one user has one timer on the server. A start on another issue stops the timer that runs, and the server logs its time on that issue. vcs does not report that stop. A timer on this machine does not stop when you start a timer on another issue.",
 		Output:  "One row: `started`, the number, and `forge` or `local`, which says where the timer runs.",
 		Exits:   []string{"0 started", "1 the call failed, or a timer already runs on the issue", "64 usage error", "69 no usable driver"},
 		Hints: map[string]string{
@@ -1192,7 +1192,7 @@ var Tree = []Verb{
 	{
 		Noun: "stopwatch", Name: "stop",
 		Usage:   "vcs stopwatch stop <n>",
-		Summary: "Stop a timer and keep the time. Forgejo and Gitea log it as a time entry on the issue. GitHub holds no time entries, so vcs keeps a record on this machine only, in timers.json in the vcs config directory. It posts nothing to the issue, so others cannot see that time.",
+		Summary: "Stop a timer and keep the time. Forgejo and Gitea log it as a time entry on the issue. GitHub holds no time entries, so vcs keeps a record on this machine only, in timers.json in the vcs config directory. It posts nothing to the issue, so others cannot see that time. Read the records with vcs stopwatch records.",
 		Output:  "One row: `stopped`, the number, and `forge` or `local`, which says where the time went. For a timer of this machine, two more columns hold the duration in seconds and as 1h25m0s. A local duration is one second or more.",
 		Exits:   []string{"0 stopped", "1 the call failed, or no timer runs on the issue", "64 usage error", "69 no usable driver"},
 		Hints: map[string]string{
@@ -1227,6 +1227,19 @@ var Tree = []Verb{
 			OutFail:        "check the token and the host",
 			OutUsage:       "this verb takes no number",
 			OutUnavailable: "stop and ask the user. This host has no driver yet",
+		},
+	},
+	{
+		Noun: "stopwatch", Name: "records",
+		Usage:   "vcs stopwatch records",
+		Summary: "List the stopped timers that vcs keeps on this machine, with their times, for every host. It calls no forge and needs no remote. A time that a forge holds is not in this list. Read it with vcs time list.",
+		Output:  "One row for each record, oldest stop first: repository, issue, seconds, the duration as 1h25m0s, started, stopped, and `local:` and its host.",
+		Exits:   []string{"0 listed, or no record", "1 vcs cannot read the file", "64 usage error"},
+		Hints: map[string]string{
+			OutOK:          "",
+			OutFail:        "read the error, which names the file",
+			OutUsage:       "this verb takes no number",
+			OutUnavailable: "stop and ask the user",
 		},
 	},
 	{

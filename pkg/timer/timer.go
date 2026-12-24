@@ -141,6 +141,12 @@ func (s Store) Running() ([]Timer, error) {
 	return st.Running, err
 }
 
+// Records lists the stopped timers that this machine keeps, of every host, oldest stop first.
+func (s Store) Records() ([]Record, error) {
+	st, err := s.read()
+	return st.Records, err
+}
+
 // Start starts a timer. It returns ErrRunning when one runs on the issue.
 func (s Store) Start(k Key, now time.Time) error {
 	return s.change(func(st *state) error {

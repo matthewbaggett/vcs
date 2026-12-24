@@ -53,7 +53,7 @@ func timeCheck(env Env, v Verb, o opts) int {
 		if len(o.pos) > 1 || (len(o.pos) == 1 && !isNum(o.pos[0])) {
 			return usage(env, v)
 		}
-	case "stopwatch list":
+	case "stopwatch list", "stopwatch records":
 		if len(o.pos) != 0 {
 			return usage(env, v)
 		}
@@ -150,6 +150,19 @@ func stopwatchList(ctx context.Context, c forge.Client, env Env, o opts) int {
 	}
 	if o.flags["check"] == "true" && len(ws)+len(local) > 0 {
 		return ExitFound
+	}
+	return ExitOK
+}
+
+// stopwatchRecords prints the stopped timers that this machine keeps. It calls no forge.
+func stopwatchRecords(env Env) int {
+	recs, err := timer.Store{Dir: env.ConfigDir}.Records()
+	if err != nil {
+		return fail(env, err)
+	}
+	for _, r := range recs {
+		row(env, r.Repo, strconv.Itoa(r.Issue), strconv.FormatInt(r.Seconds, 10), hms(r.Seconds),
+			r.Started.UTC().Format(time.RFC3339), r.Stopped.UTC().Format(time.RFC3339), "local:"+r.Host)
 	}
 	return ExitOK
 }
