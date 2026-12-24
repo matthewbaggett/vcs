@@ -1,0 +1,331 @@
+package cli
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strconv"
+	"strings"
+
+	"git.grey.ooo/packages/vcs/pkg/forge"
+	"git.grey.ooo/packages/vcs/pkg/guard"
+)
+
+// releaseTagRe is the form of a tag that release create takes.
+var releaseTagRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._+/@-]{0,127}$`)
+
+// releaseFlags holds the flags of the release verbs, and the verbs that take each one.
+var releaseFlags = map[string]string{
+	"limit": "list", "title": "create edit", "body": "create edit", "body-file": "create edit",
+	"target": "create edit", "draft": "create edit", "prerelease": "create edit",
+	"publish": "edit", "stable": "edit", "replace": "upload",
+}
+
+// releaseCheck checks the arguments of the release verbs before any call. It reads the body, and
+// it checks the text that the verb sends. A negative answer means go on. Any other answer is an exit code.
+func releaseCheck(env Env, v Verb, o *opts) int {
+	// --draft=false would read as --draft, and hide a published release. So refuse a value.
+	if name := o.flags["_value"]; name != "" {
+		fprintf(env.Stderr, "vcs: --%s takes no value\n", name)
+		return ExitUsage
+	}
+	for flag, verbs := range releaseFlags {
+		if o.flags[flag] != "" && !strings.Contains(" "+verbs+" ", " "+v.Name+" ") {
+			return usage(env, v)
+		}
+	}
+	switch v.Name {
+	case "list":
+		if len(o.pos) != 0 {
+			return usage(env, v)
+		}
+		if _, ok := intFlag(*o, "limit", 30); !ok {
+			return usage(env, v)
+		}
+		return -1
+	case "view", "delete":
+		if len(o.pos) != 1 || !oneLine(o.pos[0]) {
+			return usage(env, v)
+		}
+		return -1
+	case "upload":
+		if len(o.pos) < 2 || !oneLine(o.pos[0]) {
+			return usage(env, v)
+		}
+		return releaseFiles(env, o.pos[1:])
+	case "create":
+		if len(o.pos) < 1 || !releaseTagRe.MatchString(o.pos[0]) || strings.Contains(o.pos[0], "..") {
+			return usage(env, v)
+		}
+	case "edit":
+		change := o.flags["title"] + o.flags["body"] + o.flags["body-file"] + o.flags["target"] +
+			o.flags["draft"] + o.flags["publish"] + o.flags["prerelease"] + o.flags["stable"]
+		if len(o.pos) != 1 || !oneLine(o.pos[0]) || change == "" ||
+			(o.flags["draft"] != "" && o.flags["publish"] != "") || (o.flags["prerelease"] != "" && o.flags["stable"] != "") {
+			return usage(env, v)
+		}
+	}
+	if o.flags["body"] != "" && o.flags["body-file"] != "" {
+		return usage(env, v)
+	}
+	if f := o.flags["body-file"]; f != "" {
+		raw, err := readText(env, f)
+		if err != nil {
+			fprintf(env.Stderr, "vcs: cannot read a body from %s\n", f)
+			return ExitUsage
+		}
+		o.flags["body"] = raw
+	}
+	if code := releaseFiles(env, o.pos[1:]); code >= 0 {
+		return code
+	}
+	if r := guard.Credit(o.flags["title"] + "\n" + o.flags["body"]); len(r) > 0 {
+		fprintf(env.Stderr, "vcs: guard: %s\n", r[0])
+		return ExitLint
+	}
+	for _, text := range []string{o.flags["title"], o.flags["body"]} {
+		if text == "" {
+			continue
+		}
+		if code := lintText(env, text); code != ExitOK {
+			return code
+		}
+	}
+	o.flags["body"] = stampTrace(env, o.flags, o.flags["body"])
+	return -1
+}
+
+// releaseFiles checks each file of an upload, so that a bad one stops the verb before any call.
+// A negative answer means go on.
+func releaseFiles(env Env, files []string) int {
+	seen := map[string]bool{}
+	for _, file := range files {
+		fi, err := os.Lstat(file)
+		base := filepath.Base(file)
+		why := ""
+		switch {
+		case err != nil:
+			why = "no such file"
+		case fi.Mode()&os.ModeSymlink != 0:
+			why = "the file is a link. Give the file itself"
+		case !fi.Mode().IsRegular():
+			why = "not a plain file"
+		case !pkgFileRe.MatchString(base) || strings.Contains(base, ".."):
+			why = "the file name is not allowed. Use letters, digits, '.', '_', '+' and '-', and no '..'. Rename a copy"
+		case fi.Size() == 0:
+			why = "the file is empty"
+		case seen[base]:
+			why = "two files have this name"
+		}
+		if why != "" {
+			fprintf(env.Stderr, "vcs: %s: %s\n", why, file)
+			return ExitUsage
+		}
+		seen[base] = true
+	}
+	return -1
+}
+
+// releaseState is one word for a release: draft, prerelease, or published.
+func releaseState(r forge.Release) string {
+	switch {
+	case r.Draft:
+		return "draft"
+	case r.Prerelease:
+		return "prerelease"
+	}
+	return "published"
+}
+
+func releaseRow(env Env, r forge.Release) {
+	when := r.Published
+	if r.Draft || when == "" {
+		when = r.Created
+	}
+	row(env, r.Tag, releaseState(r), r.Title, when, strconv.Itoa(len(r.Assets)), r.URL)
+}
+
+// releaseFind returns the one release of a tag. It reads the list, because the address of a tag
+// does not show a draft. Two releases with one tag stop the verb.
+func releaseFind(ctx context.Context, rm forge.ReleaseManager, tag string) (forge.Release, int, error) {
+	all, err := rm.ReleaseList(ctx, 0)
+	if err != nil {
+		return forge.Release{}, 0, err
+	}
+	var found forge.Release
+	n := 0
+	for _, r := range all {
+		if r.Tag == tag {
+			found = r
+			n++
+		}
+	}
+	return found, n, nil
+}
+
+// releaseUpload sends each file to a release. With replace it removes the old file of the same
+// name first, because no host takes a new file over an old one.
+func releaseUpload(ctx context.Context, rm forge.ReleaseManager, env Env, rel forge.Release, files []string, replace bool) int {
+	old := map[string][]int64{}
+	for _, a := range rel.Assets {
+		old[a.Name] = append(old[a.Name], a.ID)
+	}
+	if !replace {
+		for _, file := range files {
+			if name := filepath.Base(file); len(old[name]) > 0 {
+				fprintf(env.Stderr, "vcs: the release %s has a file %s already. Nothing was sent. Pass --replace to replace it\n", rel.Tag, name)
+				return ExitFail
+			}
+		}
+	}
+	for _, file := range files {
+		name := filepath.Base(file)
+		f, err := os.Open(file)
+		if err != nil {
+			fprintf(env.Stderr, "vcs: cannot read %s\n", file)
+			return ExitFail
+		}
+		fi, err := f.Stat()
+		if err != nil {
+			_ = f.Close()
+			return fail(env, err)
+		}
+		word := "uploaded"
+		for _, id := range old[name] {
+			if err := rm.ReleaseAssetDelete(ctx, rel.ID, id); err != nil {
+				_ = f.Close()
+				fprintf(env.Stderr, "vcs: the removal of the old file %s failed\n", name)
+				return fail(env, err)
+			}
+			word = "replaced"
+		}
+		a, err := rm.ReleaseAssetUpload(ctx, rel, name, f, fi.Size())
+		_ = f.Close()
+		if err != nil {
+			fprintf(env.Stderr, "vcs: the upload of %s failed\n", name)
+			if word == "replaced" {
+				fprintf(env.Stderr, "vcs: the old file %s is gone. Run the upload again\n", name)
+			}
+			return fail(env, err)
+		}
+		if a.Name != name {
+			fprintf(env.Stderr, "vcs: the host named the file %s, not %s\n", a.Name, name)
+		}
+		row(env, word, a.Name, a.URL)
+	}
+	return ExitOK
+}
+
+func releaseRun(ctx context.Context, c forge.Client, env Env, v Verb, o opts) int {
+	rm, ok := c.(forge.ReleaseManager)
+	if !ok {
+		fprintln(env.Stderr, "vcs: this host has no release verbs yet")
+		return ExitUnavailable
+	}
+	if v.Name == "list" {
+		limit, _ := intFlag(o, "limit", 30)
+		all, err := rm.ReleaseList(ctx, limit)
+		if err != nil {
+			return fail(env, err)
+		}
+		for _, r := range all {
+			releaseRow(env, r)
+		}
+		return ExitOK
+	}
+	tag := o.pos[0]
+	rel, n, err := releaseFind(ctx, rm, tag)
+	if err != nil {
+		return fail(env, err)
+	}
+	if v.Name == "create" {
+		if n > 0 {
+			fprintf(env.Stderr, "vcs: a release of the tag %s exists. Change it with vcs release edit, or add files with vcs release upload\n", tag)
+			return ExitFail
+		}
+		return releaseCreate(ctx, rm, env, o)
+	}
+	switch {
+	case n == 0:
+		fprintf(env.Stderr, "vcs: no release has the tag %s\n", tag)
+		return ExitFail
+	case n > 1:
+		fprintf(env.Stderr, "vcs: %d releases have the tag %s. vcs cannot tell which one you mean. Remove the extra one on the web page\n", n, tag)
+		return ExitFail
+	}
+	switch v.Name {
+	case "view":
+		releaseRow(env, rel)
+		for _, a := range rel.Assets {
+			row(env, "asset", a.Name, strconv.FormatInt(a.Size, 10), a.URL)
+		}
+		fprintf(env.Stdout, "\n%s\n", strings.TrimRight(strings.ReplaceAll(rel.Body, "\r", ""), "\n"))
+	case "edit":
+		var in forge.ReleaseEdit
+		if t := o.flags["title"]; t != "" {
+			in.Title = &t
+		}
+		if b := o.flags["body"]; b != "" {
+			in.Body = &b
+		}
+		if t := o.flags["target"]; t != "" {
+			in.Target = &t
+		}
+		yes, no := true, false
+		if o.flags["draft"] != "" {
+			in.Draft = &yes
+		}
+		if o.flags["publish"] != "" {
+			in.Draft = &no
+		}
+		if o.flags["prerelease"] != "" {
+			in.Prerelease = &yes
+		}
+		if o.flags["stable"] != "" {
+			in.Prerelease = &no
+		}
+		r, err := rm.ReleaseEdit(ctx, rel.ID, in)
+		if err != nil {
+			return fail(env, err)
+		}
+		row(env, "edited", tag, r.URL)
+	case "delete":
+		if err := rm.ReleaseDelete(ctx, rel.ID); err != nil {
+			return fail(env, err)
+		}
+		row(env, "deleted", tag)
+	case "upload":
+		return releaseUpload(ctx, rm, env, rel, o.pos[1:], o.flags["replace"] != "")
+	}
+	return ExitOK
+}
+
+// releaseCreate makes a release. With files, it makes a draft first and publishes it after the
+// last upload, so that a release with missing files is never public.
+func releaseCreate(ctx context.Context, rm forge.ReleaseManager, env Env, o opts) int {
+	tag, files := o.pos[0], o.pos[1:]
+	draft := o.flags["draft"] != ""
+	title := o.flags["title"]
+	if title == "" {
+		title = tag
+	}
+	rel, err := rm.ReleaseCreate(ctx, forge.NewRelease{Tag: tag, Title: title, Body: o.flags["body"], Target: o.flags["target"],
+		Draft: draft || len(files) > 0, Prerelease: o.flags["prerelease"] != ""})
+	if err != nil {
+		return fail(env, err)
+	}
+	if code := releaseUpload(ctx, rm, env, rel, files, false); code != ExitOK {
+		fprintf(env.Stderr, "vcs: the release %s stays a draft. Add the files with vcs release upload %s <file> --replace, then run vcs release edit %s --publish\n", tag, tag, tag)
+		return code
+	}
+	if !draft && len(files) > 0 {
+		no := false
+		if rel, err = rm.ReleaseEdit(ctx, rel.ID, forge.ReleaseEdit{Draft: &no}); err != nil {
+			fprintf(env.Stderr, "vcs: the files are uploaded, but the release %s stays a draft. Run vcs release edit %s --publish\n", tag, tag)
+			return fail(env, err)
+		}
+	}
+	row(env, "created", tag, rel.URL)
+	return ExitOK
+}

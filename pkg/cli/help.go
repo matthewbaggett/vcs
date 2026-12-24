@@ -28,6 +28,7 @@ var NounPurpose = map[string]string{
 	"package":    "Manage packages.",
 	"pr":         "Create, read, and change pull requests. Watch one until it settles.",
 	"protection": "Read and set branch protection.",
+	"release":    "Read, create, and change releases and their files.",
 	"runners":    "Read the CI runners.",
 	"secret":     "Set and list CI secrets.",
 	"session":    "Sign in to the web side of the forge, for the verbs that need it.",
