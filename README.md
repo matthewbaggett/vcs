@@ -122,7 +122,7 @@ its usage line.
 | GitHub | GitHub | `GITHUB_TOKEN`, then `GH_TOKEN` |
 
 A token variable wins. Next come the key of the repository and the key of the host that
-`vcs auth setup` stored, and then the tea login.
+`vcs auth setup` stored, and then the tea login. On GitHub, the token of `gh` comes last.
 
 Forgejo and Gitea share one driver, because their web interfaces match. `vcs` asks the host once
 what forge it runs, and it saves the answer. A driver that lacks a call makes the verb exit 69.

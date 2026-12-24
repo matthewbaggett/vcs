@@ -252,6 +252,35 @@ func TestCurrentOrder(t *testing.T) {
 	}
 }
 
+// A release up to v0.0.16 cannot read the vault, and a newer one deletes the old token files
+// after it moves them. So a GitHub verb can find no token of its own while gh holds one.
+func TestCurrentFallsBackToGH(t *testing.T) {
+	ctx := context.Background()
+	m := newMachine(t)
+	m.file(t, ".config/gh/hosts.yml", "github.com:\n  oauth_token: from-gh\n")
+	f, ok := m.Current(ctx, forge.KindGitHub, "github.com", "owner/name")
+	if !ok || f.Source != SourceGH || f.Token.Reveal() != "from-gh" {
+		t.Fatalf("lost token: %v %q %q", ok, f.Source, f.Token.Reveal())
+	}
+	for _, c := range m.calls {
+		if c.Name != "git" || c.Args[0] == "credential" {
+			t.Errorf("ran %s %v", c.Name, c.Args)
+		}
+	}
+	if _, ok := m.Current(ctx, forge.KindForgejo, "github.com", ""); ok {
+		t.Error("the gh token went to a Forgejo driver")
+	}
+	if _, err := m.Save(ctx, "github.com", "from-store"); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.Remember("github.com", SourceGH); err != nil {
+		t.Fatal(err)
+	}
+	if f, _ := m.Current(ctx, forge.KindGitHub, "github.com", ""); f.Token.Reveal() != "from-store" {
+		t.Errorf("the stored token lost to gh: %q", f.Source)
+	}
+}
+
 // checkout makes a real git repository and points the machine at it, with no config of a person.
 func checkout(t *testing.T, m *machine) string {
 	t.Helper()

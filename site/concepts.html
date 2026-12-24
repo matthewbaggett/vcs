@@ -87,12 +87,18 @@ enforcement</a>.</p>
 <td>5</td>
 <td>The tea login for the host. Forgejo and Gitea only</td>
 </tr>
+<tr>
+<td>5</td>
+<td>The token of <code>gh</code> for the host. github.com only</td>
+</tr>
 </tbody>
 </table>
+<p>The token of <code>gh</code> can reach every repository of your account. <code>vcs</code> reads it from the files of
+<code>gh</code>, or from its keyring entry. It never runs <code>gh</code>, and <code>vcs auth logout</code> leaves it in place.</p>
 <p>With no token, the Forgejo driver reads the user name and password of the host from <code>~/.netrc</code>, or
 from the file that <code>NETRC</code> names. <code>vcs</code> warns when other users can read that file.</p>
 <p><code>vcs auth setup</code> also looks in fj, gh, and the git credential helpers. It copies a token from there
-only when you say yes.</p>
+only when you say yes, or with <code>--yes</code>.</p>
 <h3 id="stored-files">Stored files</h3>
 <p>The config directory is <code>VCS_CONFIG_DIR</code>, or else the <code>vcs</code> folder of your user config directory.
 On Linux that is <code>~/.config/vcs</code>.</p>
@@ -162,8 +168,9 @@ as readable text. A read uses such a file and leaves it in place. The next sign-
 moves each file into the vault, and deletes it only after the vault reads back. A token that an
 earlier <code>vcs</code> kept in the keyring moves at the next <code>vcs auth setup</code>, when the keyring can hold
 the key.</p>
-<p>An earlier <code>vcs</code> cannot read the vault. After a sign-in or a sign-out, update each copy of <code>vcs</code>
-on the machine.</p>
+<p>A <code>vcs</code> up to v0.0.16 cannot read the vault. A sign-in or a sign-out with a newer one deletes the
+old files, so the older copy loses its tokens and web sessions. Update each copy of <code>vcs</code> on the
+machine, and each version that a project pins, at the same time.</p>
 <h3 id="rotation">Rotation</h3>
 <ol>
 <li>Make a new token on the forge.</li>

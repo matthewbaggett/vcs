@@ -41,6 +41,9 @@ For each host, `setup` looks in this order. It never prints a value.
 | `gh` | `hosts.yml`, then the keyring entry `gh:<host>` of the active account. `vcs` never runs `gh` |
 | Git credential helper | `git credential fill`, with each prompt turned off |
 
+Every other command looks in the environment, the three stored keys, and then the `tea` config, or
+on `github.com` in `gh`. It asks nothing.
+
 A token for one host never goes to another host. The GitHub variables apply to `github.com`
 only, and the Forgejo variables never apply there. `VCS_TOKEN` names no host, so `setup` and
 `status` send it to the home remote only.
