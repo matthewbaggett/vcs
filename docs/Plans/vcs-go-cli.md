@@ -135,8 +135,9 @@ that only `vcs` adds. Each verb runs on all three hosts unless a note says other
 | `lint` | none | none | none | `check <text>`, `config show` |
 
 Notes:
-- GitHub has no `time` and no `stopwatch`. It has no `wiki` write route. Those verbs exit 69
-  there.
+- GitHub has no `time`. It has no `wiki` write route. Those verbs exit 69 there.
+- GitHub has no timer. There `vcs stopwatch` keeps the timer and its record on this machine
+  only. It posts nothing to the issue, so others cannot see them.
 - `board` and `ci rerun` use web routes on Forgejo and Gitea.
 - Build the nouns in the order of the pain, not the order of this table. See the build order.
 
@@ -278,7 +279,7 @@ A project that has no setting runs the linters with the defaults of this repo, a
 - Rerun and boards on Forgejo depend on web routes. A Forgejo upgrade can break them. Pin
   the tested server version in a test, and fail with a clear error on a mismatch.
 - A login that needs a two-factor code needs the `import` path.
-- GitHub has no time tracking and no stopwatch.
+- GitHub has no time tracking and no stopwatch. `vcs` keeps a timer on the machine there.
 
 ## Build or reuse
 

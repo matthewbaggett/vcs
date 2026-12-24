@@ -275,6 +275,10 @@ func (v *Vault) dropKey(s *state) {
 	}
 }
 
+// Lock waits for the sole lock on the file. Closing the file releases it. Other stores of the
+// config directory use it too.
+func Lock(f *os.File) error { return lock(f) }
+
 // commit writes the state and reads it back. It returns nil only when the file on the disk
 // holds each entry.
 func (v *Vault) commit(s *state) error {

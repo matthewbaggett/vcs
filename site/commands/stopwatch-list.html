@@ -11,13 +11,13 @@
 <div class="layout">
 <main>
 <h1 id="the-vcs-stopwatch-list-command">The <code>vcs stopwatch list</code> command</h1>
-<p>List the running stopwatches of the caller.</p>
+<p>List the running stopwatches of the caller, and the timers that vcs keeps on this machine.</p>
 <p>The command tree generates this page, so change the tree and not the page.</p>
 <h2 id="usage">Usage</h2>
 <pre><code class="language-text">vcs stopwatch list [--check]
 </code></pre>
 <h2 id="output">Output</h2>
-<p>One row for each stopwatch: repository, issue, seconds, created.</p>
+<p>One row for each stopwatch: repository, issue, seconds, created. A timer of this machine has a fifth column, <code>local:</code> and its host. Only this machine shows it.</p>
 <h2 id="example">Example</h2>
 <p>The output below is an example with made-up data, not a real run.</p>
 <pre><code class="language-text">$ vcs stopwatch list
@@ -66,7 +66,7 @@ acme/app	14	1260	2026-11-23T09:12:00Z
 </tr>
 <tr>
 <td>unavailable</td>
-<td>stop and ask the user. This host has no time tracking yet</td>
+<td>stop and ask the user. This host has no driver yet</td>
 </tr>
 <tr>
 <td>usage</td>
@@ -270,7 +270,10 @@ acme/app	14	1260	2026-11-23T09:12:00Z
 </ul>
 <h2>vcs stopwatch</h2>
 <ul>
+<li><a href="../commands/stopwatch-cancel.html">stopwatch cancel</a></li>
 <li><a href="../commands/stopwatch-list.html" aria-current="page">stopwatch list</a></li>
+<li><a href="../commands/stopwatch-start.html">stopwatch start</a></li>
+<li><a href="../commands/stopwatch-stop.html">stopwatch stop</a></li>
 </ul>
 <h2>vcs thread</h2>
 <ul>

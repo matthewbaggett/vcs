@@ -1,6 +1,6 @@
 # The `vcs stopwatch list` command
 
-List the running stopwatches of the caller.
+List the running stopwatches of the caller, and the timers that vcs keeps on this machine.
 
 The command tree generates this page, so change the tree and not the page.
 
@@ -12,7 +12,7 @@ vcs stopwatch list [--check]
 
 ## Output
 
-One row for each stopwatch: repository, issue, seconds, created.
+One row for each stopwatch: repository, issue, seconds, created. A timer of this machine has a fifth column, `local:` and its host. Only this machine shows it.
 
 ## Example
 
@@ -45,5 +45,5 @@ A person never sees these. An agent sees one as a `vcs: next:` line on stderr.
 |---|---|
 | fail | check the token and the host |
 | ok | none |
-| unavailable | stop and ask the user. This host has no time tracking yet |
+| unavailable | stop and ask the user. This host has no driver yet |
 | usage | this verb takes no number |
