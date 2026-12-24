@@ -140,6 +140,30 @@
 <td>0 deleted; 1 a call failed, the version is missing, or it is the newest; 64 usage error; 69 no usable driver; 77 the server refused the token</td>
 </tr>
 <tr>
+<td><a href="commands/release-list.html"><code>vcs release list</code></a></td>
+<td>0 listed; 1 the call failed; 64 usage error; 69 no usable driver, or the driver has no release verbs</td>
+</tr>
+<tr>
+<td><a href="commands/release-view.html"><code>vcs release view</code></a></td>
+<td>0 printed; 1 the call failed, no release has the tag, or two have it; 64 usage error; 69 no usable driver, or the driver has no release verbs</td>
+</tr>
+<tr>
+<td><a href="commands/release-create.html"><code>vcs release create</code></a></td>
+<td>0 created; 1 a call failed, or a release of the tag exists. After a failed upload the release stays a draft; 64 usage error, a bad tag, or a bad file; 65 a guard rule or the prose lint refuses the text, and the command sends nothing; 69 no usable driver, or the driver has no release verbs</td>
+</tr>
+<tr>
+<td><a href="commands/release-edit.html"><code>vcs release edit</code></a></td>
+<td>0 changed; 1 a call failed, no release has the tag, or two have it; 64 usage error, no change, or two flags that disagree; 65 a guard rule or the prose lint refuses the text, and the command sends nothing; 69 no usable driver, or the driver has no release verbs</td>
+</tr>
+<tr>
+<td><a href="commands/release-delete.html"><code>vcs release delete</code></a></td>
+<td>0 deleted; 1 a call failed, no release has the tag, or two have it; 64 usage error; 69 no usable driver, or the driver has no release verbs</td>
+</tr>
+<tr>
+<td><a href="commands/release-upload.html"><code>vcs release upload</code></a></td>
+<td>0 uploaded; 1 a call failed, no release has the tag, or the release has a file of the name; 64 usage error, or a bad file; 69 no usable driver, or the driver has no release verbs</td>
+</tr>
+<tr>
 <td><a href="commands/pr-bind.html"><code>vcs pr bind</code></a></td>
 <td>0 printed the rows; 1 no open pull request has the branch, or a call failed; 64 usage error; 69 no usable driver, or the driver has no pr list</td>
 </tr>
@@ -616,6 +640,15 @@
 <h2>vcs protection</h2>
 <ul>
 <li><a href="commands/protection-list.html">protection list</a></li>
+</ul>
+<h2>vcs release</h2>
+<ul>
+<li><a href="commands/release-create.html">release create</a></li>
+<li><a href="commands/release-delete.html">release delete</a></li>
+<li><a href="commands/release-edit.html">release edit</a></li>
+<li><a href="commands/release-list.html">release list</a></li>
+<li><a href="commands/release-upload.html">release upload</a></li>
+<li><a href="commands/release-view.html">release view</a></li>
 </ul>
 <h2>vcs runners</h2>
 <ul>
