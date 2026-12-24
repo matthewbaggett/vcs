@@ -1,13 +1,13 @@
 # The `vcs session import` command
 
-Keep the i_like_gitea cookie of a browser session, read from standard input. Use it for an account with a second factor. The cookie goes into the encrypted file of vcs, secrets.vault, in the config directory. The command says where its key is.
+Keep the i_like_gitea cookie of a browser session. In a terminal it asks for the value at a hidden prompt. Else it reads standard input. Use it for an account with a second factor. The cookie goes into the encrypted file of vcs.
 
 The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 
 ```text
-vcs session import < cookie-value
+vcs session import [< cookie-value]
 ```
 
 ## Output

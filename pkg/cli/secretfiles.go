@@ -132,7 +132,14 @@ func listSecrets(env Env) {
 	}
 }
 
-// saidSession says where a new web session went.
-func saidSession(env Env) {
-	fprintf(env.Stderr, "Kept the session cookie in %s.\n", inVault(env.vault()))
+// saidSession says that the sign-in worked. It names no file and no key. It still warns when
+// the key is in a file, because any program of the user can then read the session.
+func saidSession(env Env, host, user string) {
+	if user != "" {
+		user = " as " + user
+	}
+	fprintf(env.Stderr, "Signed in to %s%s.\n", host, user)
+	if key := env.vault().KeyPlace(); key != "" && key != auth.InKeyring {
+		fprintln(env.Stderr, "This machine has no keyring, so any program of your user can read the session. See vcs auth status.")
+	}
 }

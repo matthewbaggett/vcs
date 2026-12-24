@@ -26,6 +26,10 @@ var Candidates = []string{"session", "i_like_forgejo", CookieName}
 // ErrNoSession means the host has no session, or the server no longer accepts it.
 var ErrNoSession = errors.New("no session")
 
+// ErrSecondFactor means that the account needs a second factor, which a password login cannot
+// give. The cookie of a browser does.
+var ErrSecondFactor = errors.New("this account needs a second factor")
+
 type file struct {
 	Host string `json:"host"`
 	// Name is the cookie name. Older files have none, and then it is CookieName.
@@ -148,7 +152,7 @@ func Login(ctx context.Context, baseURL, user, password string) (string, string,
 		return "", "", fmt.Errorf("the login was refused (%s). Check the user name and password", report)
 	}
 	if strings.Contains(loc, "/user/two_factor") || strings.Contains(loc, "/user/webauthn") {
-		return "", "", errors.New("this account needs a second factor. Copy the session cookie from a browser, then run: vcs session import")
+		return "", "", fmt.Errorf("%w. Copy the session cookie from a browser, then run: vcs session import", ErrSecondFactor)
 	}
 	if strings.HasSuffix(strings.SplitN(loc, "?", 2)[0], "/user/login") {
 		return "", "", fmt.Errorf("the login failed (%s). Check the user name and password", report)

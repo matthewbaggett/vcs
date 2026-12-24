@@ -16,6 +16,7 @@ import (
 	"strings"
 	"time"
 
+	"git.grey.ooo/packages/vcs/pkg/auth"
 	"git.grey.ooo/packages/vcs/pkg/forge"
 	"git.grey.ooo/packages/vcs/pkg/guard"
 	"git.grey.ooo/packages/vcs/pkg/lint"
@@ -1635,13 +1636,25 @@ func sessionVerb(ctx context.Context, v Verb, o opts, env Env) int {
 	base := baseURL(env, host)
 	switch v.Name {
 	case "login":
+		if len(o.pos) != 0 {
+			return usage(env, v)
+		}
 		user := o.flags["user"]
 		if user == "" {
 			user = firstEnv(env, "VCS_USER", "FORGEJO_USER")
 		}
 		pass := firstEnv(env, "VCS_PASSWORD", "FORGEJO_PASSWORD")
-		if len(o.pos) != 0 {
-			return usage(env, v)
+		// A vault that does not open cannot keep the session. Say so before the password.
+		if _, err := env.vault().Names(); errors.Is(err, vault.ErrLocked) {
+			fprintf(env.Stderr, "vcs: %v\n", err)
+			return ExitFail
+		}
+		// With no new account and no new password, a good session is enough.
+		if o.flags["user"] == "" && pass == "" {
+			if name, val, err := session.Load(env.vault(), host); err == nil && session.Check(ctx, base, name, val) == nil {
+				fprintf(env.Stderr, "Already signed in to %s. For another account, pass --user.\n", host)
+				break
+			}
 		}
 		if user == "" || pass == "" {
 			if !env.IsTerminal || env.ReadPassword == nil {
@@ -1649,11 +1662,16 @@ func sessionVerb(ctx context.Context, v Verb, o opts, env Env) int {
 				return usage(env, v)
 			}
 			var ok bool
-			if user, pass, ok = promptLogin(env, host, user, pass); !ok {
+			if user, pass, ok = promptLogin(ctx, env, host, user, pass); !ok {
 				return ExitFail
 			}
 		}
 		name, val, err := session.Login(ctx, base, user, pass)
+		if errors.Is(err, session.ErrSecondFactor) && env.IsTerminal && env.ReadPassword != nil {
+			fprintf(env.Stderr, "%s needs a second factor, so take the session from your browser.\n", host)
+			fprintf(env.Stderr, "Sign in there, open the developer tools, and copy the value of the cookie `%s`.\n", session.Candidates[0])
+			return keepCookie(ctx, env, v, base, host, pasteCookie(env))
+		}
 		if err != nil {
 			fprintf(env.Stderr, "vcs: %v\n", err)
 			return ExitFail
@@ -1662,32 +1680,16 @@ func sessionVerb(ctx context.Context, v Verb, o opts, env Env) int {
 			fprintf(env.Stderr, "vcs: %v\n", err)
 			return ExitFail
 		}
-		saidSession(env)
+		saidSession(env, host, user)
 	case "import":
+		if env.IsTerminal && env.ReadPassword != nil {
+			return keepCookie(ctx, env, v, base, host, pasteCookie(env))
+		}
 		data, err := io.ReadAll(io.LimitReader(env.Stdin, 4096))
-		val := strings.Join(strings.Fields(string(data)), "")
-		if err != nil || val == "" {
+		if err != nil {
 			return usage(env, v)
 		}
-		// The input is the value alone, or name=value. A bare value goes under each known name.
-		name := ""
-		if n, rest, ok := strings.Cut(val, "="); ok && n != "" && !strings.Contains(n, ";") {
-			name, val = n, rest
-		}
-		if name == "" {
-			name, err = session.CheckAny(ctx, base, val)
-		} else {
-			err = session.Check(ctx, base, name, val)
-		}
-		if err != nil {
-			fprintf(env.Stderr, "vcs: %v\n", err)
-			return ExitFail
-		}
-		if err := session.Save(env.vault(), host, name, val); err != nil {
-			fprintf(env.Stderr, "vcs: %v\n", err)
-			return ExitFail
-		}
-		saidSession(env)
+		return keepCookie(ctx, env, v, base, host, string(data))
 	case "status":
 		name, val, err := session.Load(env.vault(), host)
 		if err == nil {
@@ -1705,6 +1707,76 @@ func sessionVerb(ctx context.Context, v Verb, o opts, env Env) int {
 	}
 	fprintln(env.Stdout, "ok")
 	return ExitOK
+}
+
+// pasteCookie reads a cookie value at a hidden prompt.
+func pasteCookie(env Env) string {
+	fprint(env.Stderr, "Paste the cookie value: ")
+	val, err := env.ReadPassword()
+	fprintln(env.Stderr)
+	if err != nil {
+		return ""
+	}
+	return val
+}
+
+// keepCookie tests the cookie of a browser and keeps it. input is the value alone, or
+// name=value. A bare value goes under each known name.
+func keepCookie(ctx context.Context, env Env, v Verb, base, host, input string) int {
+	val := strings.Join(strings.Fields(input), "")
+	if val == "" {
+		return usage(env, v)
+	}
+	name := ""
+	if n, rest, ok := strings.Cut(val, "="); ok && n != "" && !strings.Contains(n, ";") {
+		name, val = n, rest
+	}
+	var err error
+	if name == "" {
+		name, err = session.CheckAny(ctx, base, val)
+	} else {
+		err = session.Check(ctx, base, name, val)
+	}
+	if err != nil {
+		fprintf(env.Stderr, "vcs: %v\n", err)
+		return ExitFail
+	}
+	if err := session.Save(env.vault(), host, name, val); err != nil {
+		fprintf(env.Stderr, "vcs: %v\n", err)
+		return ExitFail
+	}
+	saidSession(env, host, "")
+	fprintln(env.Stdout, "ok")
+	return ExitOK
+}
+
+// tokenUser asks the server who owns the token that vcs stored for this host, so that a login
+// can offer the name. It sends only a token of the vcs store, and only to its own host.
+func tokenUser(ctx context.Context, env Env, host string) string {
+	if env.Auth == nil || env.RemoteURL == nil {
+		return ""
+	}
+	url, err := env.RemoteURL()
+	if err != nil {
+		return ""
+	}
+	home, repo, err := forge.ParseRemote(url)
+	if err != nil || home != host {
+		return ""
+	}
+	kind, err := env.Auth.Kind(host)
+	if err != nil {
+		return ""
+	}
+	found, ok := env.Auth.System.Current(ctx, kind, host, repo)
+	if !ok || (found.Source != auth.SourceStore && found.Source != auth.SourceRepo && found.Source != auth.SourceOwner) {
+		return ""
+	}
+	r, err := authProbe(ctx, authForge{host: host, repo: repo, kind: kind}, found.Token, env)
+	if err != nil {
+		return ""
+	}
+	return r.User
 }
 
 // firstEnv returns the first of the named variables that holds a value. The names of vcs come
@@ -1932,7 +2004,7 @@ func prStatuses(ctx context.Context, c forge.Client, env Env, o opts) int {
 
 // promptLogin asks for what a login still lacks. It says what the login is for, offers a known
 // user name, and reads the password without an echo. It never prints the password.
-func promptLogin(env Env, host, user, pass string) (string, string, bool) {
+func promptLogin(ctx context.Context, env Env, host, user, pass string) (string, string, bool) {
 	fprintf(env.Stderr, "This signs in to the Forgejo web interface of %s.\n"+
 		"The token API cannot do some verbs, such as `vcs ci rerun`. They need a web session.\n"+
 		"vcs keeps the session cookie, never the password.\n", host)
@@ -1940,6 +2012,9 @@ func promptLogin(env Env, host, user, pass string) (string, string, bool) {
 		def := ""
 		if env.KnownUser != nil {
 			def = env.KnownUser(host)
+		}
+		if def == "" {
+			def = tokenUser(ctx, env, host)
 		}
 		if def != "" {
 			fprintf(env.Stderr, "User name [%s]: ", def)
