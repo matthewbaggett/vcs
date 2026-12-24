@@ -1,13 +1,13 @@
 # The `vcs release delete` command
 
-Delete one release and its files. The tag stays. There is no undo.
+Delete one release and its files. The tag stays unless you pass --with-tag. There is no undo.
 
 The command tree generates this page, so change the tree and not the page.
 
 ## Usage
 
 ```text
-vcs release delete <tag>
+vcs release delete <tag> [--with-tag]
 ```
 
 ## Output
@@ -22,6 +22,12 @@ The output below is an example with made-up data, not a real run.
 $ vcs release delete v1.2.0
 deleted	v1.2.0
 ```
+
+## Flags
+
+| Flag | Meaning |
+|---|---|
+| `--with-tag` | Delete each release of the tag, and then the tag. It passes when there is nothing to delete. |
 
 ## Exit codes
 

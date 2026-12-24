@@ -90,3 +90,24 @@ DELETE /api/v1/repos/o/r/releases/7 null`
 		t.Error("upload with no token must fail")
 	}
 }
+
+func TestReleaseTagDelete(t *testing.T) {
+	var got string
+	status := http.StatusNoContent
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		got = req.Method + " " + req.URL.EscapedPath()
+		w.WriteHeader(status)
+	}))
+	t.Cleanup(srv.Close)
+	c := New(Config{BaseURL: srv.URL, Repo: "o/r", Token: "tok", HTTP: srv.Client()})
+	// A tag that is not there is no error. A refusal is one.
+	for code, fails := range map[int]bool{204: false, 404: false, 422: true, 500: true} {
+		status = code
+		if err := c.ReleaseTagDelete(context.Background(), "dev/a"); (err != nil) != fails {
+			t.Errorf("%d: %v", code, err)
+		}
+	}
+	if got != "DELETE /api/v1/repos/o/r/tags/dev%2Fa" {
+		t.Errorf("sent %q", got)
+	}
+}

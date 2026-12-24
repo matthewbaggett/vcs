@@ -23,6 +23,7 @@ type relFake struct {
 	writeErr  error
 	uploadErr error
 	deleteErr error
+	tagErr    error
 	rename    string // the name that the host gives to an uploaded file
 }
 
@@ -74,6 +75,11 @@ func (f *relFake) ReleaseAssetUpload(_ context.Context, rel forge.Release, name 
 func (f *relFake) ReleaseAssetDelete(_ context.Context, rel, asset int64) error {
 	f.log = append(f.log, "drop "+strconv.FormatInt(rel, 10)+" "+strconv.FormatInt(asset, 10))
 	return f.deleteErr
+}
+
+func (f *relFake) ReleaseTagDelete(_ context.Context, tag string) error {
+	f.log = append(f.log, "untag "+tag)
+	return f.tagErr
 }
 
 func relHost() *relFake {
@@ -245,6 +251,40 @@ func TestReleaseUsageAndErrors(t *testing.T) {
 		f.writeErr = errors.New("no")
 		if code, out, _ := run(t, f, nil, true, append([]string{"release"}, args...)...); code != ExitFail || out != "" {
 			t.Errorf("%v: %d %q", args, code, out)
+		}
+	}
+}
+
+func TestReleaseDeleteWithTag(t *testing.T) {
+	// Each release of the tag goes, then the tag. A tag with no release still goes.
+	for tag, want := range map[string][]string{"two": {"delete 3", "delete 4", "untag two"}, "nope": {"untag nope"}} {
+		f := relHost()
+		code, out, errs := run(t, f, nil, true, "release", "delete", tag, "--with-tag")
+		if code != ExitOK || out != "deleted\t"+tag+"\n" || !slices.Equal(f.log, want) {
+			t.Errorf("%s: %d %q %q %v", tag, code, out, errs, f.log)
+		}
+	}
+	// A release that another run removed first is no error.
+	f := relHost()
+	f.writeErr = forge.ErrNotFound
+	if code, _, errs := run(t, f, nil, true, "release", "delete", "v1", "--with-tag"); code != ExitOK {
+		t.Errorf("gone release: %d %q", code, errs)
+	}
+	for name, breakIt := range map[string]func(*relFake){
+		"list":   func(f *relFake) { f.listErr = errors.New("no list") },
+		"delete": func(f *relFake) { f.writeErr = errors.New("no delete") },
+		"tag":    func(f *relFake) { f.tagErr = errors.New("no untag") },
+	} {
+		f := relHost()
+		breakIt(f)
+		if code, out, _ := run(t, f, nil, true, "release", "delete", "v1", "--with-tag"); code != ExitFail || out != "" {
+			t.Errorf("%s: %d %q", name, code, out)
+		}
+	}
+	for _, args := range [][]string{{"release", "delete", "a/../b", "--with-tag"}, {"release", "view", "v1", "--with-tag"}} {
+		f := relHost()
+		if code, _, _ := run(t, f, nil, true, args...); code != ExitUsage || len(f.log) != 0 {
+			t.Errorf("%v: %d %v", args, code, f.log)
 		}
 	}
 }

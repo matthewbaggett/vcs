@@ -11,10 +11,10 @@
 <div class="layout">
 <main>
 <h1 id="the-vcs-release-delete-command">The <code>vcs release delete</code> command</h1>
-<p>Delete one release and its files. The tag stays. There is no undo.</p>
+<p>Delete one release and its files. The tag stays unless you pass --with-tag. There is no undo.</p>
 <p>The command tree generates this page, so change the tree and not the page.</p>
 <h2 id="usage">Usage</h2>
-<pre><code class="language-text">vcs release delete &lt;tag&gt;
+<pre><code class="language-text">vcs release delete &lt;tag&gt; [--with-tag]
 </code></pre>
 <h2 id="output">Output</h2>
 <p>One row: deleted, tag.</p>
@@ -23,6 +23,21 @@
 <pre><code class="language-text">$ vcs release delete v1.2.0
 deleted	v1.2.0
 </code></pre>
+<h2 id="flags">Flags</h2>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--with-tag</code></td>
+<td>Delete each release of the tag, and then the tag. It passes when there is nothing to delete.</td>
+</tr>
+</tbody>
+</table>
 <h2 id="exit-codes">Exit codes</h2>
 <ul>
 <li>0 deleted</li>

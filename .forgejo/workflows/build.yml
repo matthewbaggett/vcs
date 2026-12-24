@@ -89,7 +89,8 @@ jobs:
     container: ghcr.io/matthewbaggett/act-runner:php8.5-tools
     env:
       VERSION: ${{ needs.build.outputs.version }}
-      API: ${{ github.server_url }}/api/v1/repos/${{ github.repository }}
+      HOST: ${{ github.server_url }}
+      REPO: ${{ github.repository }}
       TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
     steps:
       - uses: actions/checkout@v7
@@ -107,7 +108,7 @@ jobs:
           TAG="$VERSION" PRERELEASE=$prerelease .forgejo/scripts/release.sh forgejo dist
       - name: Replace the release dev
         if: github.ref == 'refs/heads/main'
-        run: TAG=dev PRERELEASE=true ROLLING=1 HEAD_API="$API" HEAD_TOKEN="$TOKEN" .forgejo/scripts/release.sh forgejo dist
+        run: TAG=dev PRERELEASE=true ROLLING=1 .forgejo/scripts/release.sh forgejo dist
 
   # A push to main also replaces the release `dev` on GitHub, where the public downloads are.
   dev-github:
@@ -118,11 +119,9 @@ jobs:
     container: ghcr.io/matthewbaggett/act-runner:php8.5-tools
     env:
       VERSION: ${{ needs.build.outputs.version }}
-      API: https://api.github.com/repos/matthewbaggett/vcs
-      UPLOAD: https://uploads.github.com/repos/matthewbaggett/vcs
+      HOST: github.com
+      REPO: matthewbaggett/vcs
       TOKEN: ${{ secrets.GH_RELEASE_TOKEN }}
-      HEAD_API: ${{ github.server_url }}/api/v1/repos/${{ github.repository }}
-      HEAD_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
       - name: Download the artifacts
@@ -147,8 +146,8 @@ jobs:
     container: ghcr.io/matthewbaggett/act-runner:php8.5-tools
     env:
       VERSION: ${{ needs.build.outputs.version }}
-      API: https://api.github.com/repos/matthewbaggett/vcs
-      UPLOAD: https://uploads.github.com/repos/matthewbaggett/vcs
+      HOST: github.com
+      REPO: matthewbaggett/vcs
       TOKEN: ${{ secrets.GH_RELEASE_TOKEN }}
     steps:
       - uses: actions/checkout@v7

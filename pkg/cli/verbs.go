@@ -465,9 +465,10 @@ var Tree = []Verb{
 	},
 	{
 		Noun: "release", Name: "delete",
-		Usage:   "vcs release delete <tag>",
-		Summary: "Delete one release and its files. The tag stays. There is no undo.",
+		Usage:   "vcs release delete <tag> [--with-tag]",
+		Summary: "Delete one release and its files. The tag stays unless you pass --with-tag. There is no undo.",
 		Output:  "One row: deleted, tag.",
+		Flags:   []Flag{{"--with-tag", "Delete each release of the tag, and then the tag. It passes when there is nothing to delete."}},
 		Exits:   []string{"0 deleted", "1 a call failed, no release has the tag, or two have it", "64 usage error", "69 no usable driver, or the driver has no release verbs"},
 		Hints: map[string]string{
 			OutOK:          "",
