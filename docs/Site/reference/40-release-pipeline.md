@@ -17,7 +17,9 @@ the image when the repository holds the secret `GHCR_TOKEN`.
 
 ## A run that stops half way
 
-The script `.forgejo/scripts/release.sh` makes each release. A new release is a draft until it holds
+The script `.forgejo/scripts/release.sh` makes each release with `vcs release`. It uses the Linux
+binary that the same run builds, so a fault in that binary stops the publish jobs. A new release is a
+draft until it holds
 all its files, so it never counts as `latest` with a file missing. The script tries each upload five
 times. To repair a release, run the job again. The script uses the same release, and replaces each
 file of the same name.

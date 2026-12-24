@@ -36,7 +36,9 @@
 <code>dev-&lt;short sha&gt;</code> and <code>dev</code>. A tag <code>v*</code> tags it with the version and <code>latest</code>. The pipeline pushes
 the image when the repository holds the secret <code>GHCR_TOKEN</code>.</p>
 <h2 id="a-run-that-stops-half-way">A run that stops half way</h2>
-<p>The script <code>.forgejo/scripts/release.sh</code> makes each release. A new release is a draft until it holds
+<p>The script <code>.forgejo/scripts/release.sh</code> makes each release with <code>vcs release</code>. It uses the Linux
+binary that the same run builds, so a fault in that binary stops the publish jobs. A new release is a
+draft until it holds
 all its files, so it never counts as <code>latest</code> with a file missing. The script tries each upload five
 times. To repair a release, run the job again. The script uses the same release, and replaces each
 file of the same name.</p>

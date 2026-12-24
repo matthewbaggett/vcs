@@ -58,6 +58,8 @@ type ReleaseManager interface {
 	ReleaseEdit(ctx context.Context, id int64, in ReleaseEdit) (Release, error)
 	// ReleaseDelete removes a release and its files. The tag stays.
 	ReleaseDelete(ctx context.Context, id int64) error
+	// ReleaseTagDelete removes a tag. A tag that is not there is no error.
+	ReleaseTagDelete(ctx context.Context, tag string) error
 	// ReleaseAssetUpload adds one file. It never replaces: the caller deletes the old file first.
 	ReleaseAssetUpload(ctx context.Context, rel Release, name string, r io.Reader, size int64) (ReleaseAsset, error)
 	ReleaseAssetDelete(ctx context.Context, releaseID, assetID int64) error

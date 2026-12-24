@@ -97,3 +97,24 @@ DELETE /repos/o/r/releases/7`
 		t.Error("create with no token must fail")
 	}
 }
+
+func TestReleaseTagDelete(t *testing.T) {
+	var got string
+	status := http.StatusNoContent
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		got = req.Method + " " + req.URL.EscapedPath()
+		w.WriteHeader(status)
+	}))
+	t.Cleanup(srv.Close)
+	c := New(Config{BaseURL: srv.URL, Repo: "o/r", Token: "tok", HTTP: srv.Client()})
+	// GitHub answers 422 for a tag that is not there.
+	for code, fails := range map[int]bool{204: false, 404: false, 422: false, 500: true} {
+		status = code
+		if err := c.ReleaseTagDelete(context.Background(), "dev/a b"); (err != nil) != fails {
+			t.Errorf("%d: %v", code, err)
+		}
+	}
+	if got != "DELETE /repos/o/r/git/refs/tags/dev/a%20b" {
+		t.Errorf("sent %q", got)
+	}
+}

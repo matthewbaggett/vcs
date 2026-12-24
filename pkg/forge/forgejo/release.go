@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"mime/multipart"
@@ -136,6 +137,15 @@ func (c *Client) ReleaseEdit(ctx context.Context, id int64, in forge.ReleaseEdit
 // ReleaseDelete removes one release and its files. The tag stays.
 func (c *Client) ReleaseDelete(ctx context.Context, id int64) error {
 	return c.sendJSON(ctx, http.MethodDelete, fmt.Sprintf("repos/%s/releases/%d", c.cfg.Repo, id), nil)
+}
+
+// ReleaseTagDelete removes a tag. A tag that is not there is no error.
+func (c *Client) ReleaseTagDelete(ctx context.Context, tag string) error {
+	err := c.sendJSON(ctx, http.MethodDelete, fmt.Sprintf("repos/%s/tags/%s", c.cfg.Repo, url.PathEscape(tag)), nil)
+	if errors.Is(err, forge.ErrNotFound) {
+		return nil
+	}
+	return err
 }
 
 // ReleaseAssetUpload sends one file as a multipart form. It streams the file and tries once.

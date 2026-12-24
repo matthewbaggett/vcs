@@ -3,6 +3,7 @@ package github
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -122,6 +123,21 @@ func (c *Client) ReleaseEdit(ctx context.Context, id int64, in forge.ReleaseEdit
 // ReleaseDelete removes one release and its files. The tag stays.
 func (c *Client) ReleaseDelete(ctx context.Context, id int64) error {
 	_, err := c.send(ctx, http.MethodDelete, fmt.Sprintf("%s/repos/%s/releases/%d", c.cfg.BaseURL, c.cfg.Repo, id), nil)
+	return err
+}
+
+// ReleaseTagDelete removes a tag. A tag that is not there is no error.
+func (c *Client) ReleaseTagDelete(ctx context.Context, tag string) error {
+	parts := strings.Split(tag, "/")
+	for i := range parts {
+		parts[i] = url.PathEscape(parts[i])
+	}
+	_, err := c.send(ctx, http.MethodDelete, fmt.Sprintf("%s/repos/%s/git/refs/tags/%s", c.cfg.BaseURL, c.cfg.Repo, strings.Join(parts, "/")), nil)
+	// GitHub answers 422 for a reference that does not exist.
+	var fe *forge.Error
+	if errors.Is(err, forge.ErrNotFound) || (errors.As(err, &fe) && fe.Status == http.StatusUnprocessableEntity) {
+		return nil
+	}
 	return err
 }
 

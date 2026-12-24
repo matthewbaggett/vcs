@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -19,7 +20,12 @@ var releaseTagRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._+/@-]{0,127}$`)
 var releaseFlags = map[string]string{
 	"limit": "list", "title": "create edit", "body": "create edit", "body-file": "create edit",
 	"target": "create edit", "draft": "create edit", "prerelease": "create edit",
-	"publish": "edit", "stable": "edit", "replace": "upload",
+	"publish": "edit", "stable": "edit", "replace": "upload", "with-tag": "delete",
+}
+
+// releaseTag says whether a tag has the form that the verbs send in an address.
+func releaseTag(tag string) bool {
+	return releaseTagRe.MatchString(tag) && !strings.Contains(tag, "..")
 }
 
 // releaseCheck checks the arguments of the release verbs before any call. It reads the body, and
@@ -43,6 +49,10 @@ func releaseCheck(env Env, v Verb, o *opts) int {
 		if len(o.pos) != 1 || !oneLine(o.pos[0]) {
 			return usage(env, v)
 		}
+		// The tag goes into an address, so it must have the form of a tag.
+		if o.flags["with-tag"] != "" && !releaseTag(o.pos[0]) {
+			return usage(env, v)
+		}
 		return -1
 	case "upload":
 		if len(o.pos) < 2 || !oneLine(o.pos[0]) {
@@ -50,7 +60,7 @@ func releaseCheck(env Env, v Verb, o *opts) int {
 		}
 		return releaseFiles(env, o.pos[1:])
 	case "create":
-		if len(o.pos) < 1 || !releaseTagRe.MatchString(o.pos[0]) || strings.Contains(o.pos[0], "..") {
+		if len(o.pos) < 1 || !releaseTag(o.pos[0]) {
 			return usage(env, v)
 		}
 	case "edit":
@@ -230,6 +240,9 @@ func releaseRun(ctx context.Context, c forge.Client, env Env, v Verb, o opts) in
 		return ExitOK
 	}
 	tag := o.pos[0]
+	if v.Name == "delete" && o.flags["with-tag"] != "" {
+		return releaseRemove(ctx, rm, env, tag)
+	}
 	rel, n, err := releaseFind(ctx, rm, tag)
 	if err != nil {
 		return fail(env, err)
@@ -293,6 +306,28 @@ func releaseRun(ctx context.Context, c forge.Client, env Env, v Verb, o opts) in
 	case "upload":
 		return releaseUpload(ctx, rm, env, rel, o.pos[1:], o.flags["replace"] != "")
 	}
+	return ExitOK
+}
+
+// releaseRemove removes each release of a tag, and then the tag. It passes when there is
+// nothing to remove, so a second run after a lost answer passes too.
+func releaseRemove(ctx context.Context, rm forge.ReleaseManager, env Env, tag string) int {
+	all, err := rm.ReleaseList(ctx, 0)
+	if err != nil {
+		return fail(env, err)
+	}
+	for _, r := range all {
+		if r.Tag != tag {
+			continue
+		}
+		if err := rm.ReleaseDelete(ctx, r.ID); err != nil && !errors.Is(err, forge.ErrNotFound) {
+			return fail(env, err)
+		}
+	}
+	if err := rm.ReleaseTagDelete(ctx, tag); err != nil {
+		return fail(env, err)
+	}
+	row(env, "deleted", tag)
 	return ExitOK
 }
 
