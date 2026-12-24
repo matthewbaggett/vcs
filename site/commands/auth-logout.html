@@ -11,7 +11,7 @@
 <div class="layout">
 <main>
 <h1 id="the-vcs-auth-logout-command">The <code>vcs auth logout</code> command</h1>
-<p>Delete the tokens that vcs stored for one host and for this repository. They leave the vault and the keyring. A token in another program stays there. A web session stays too, until vcs session logout ends it.</p>
+<p>Delete the tokens that vcs stored for one host and for this repository. They leave the vault and the keyring. A token in another program stays there, and vcs still uses the tea login, or on GitHub the token of gh. A web session stays too, until vcs session logout ends it.</p>
 <p>The command tree generates this page, so change the tree and not the page.</p>
 <h2 id="usage">Usage</h2>
 <pre><code class="language-text">vcs auth logout [--host &lt;host&gt;]

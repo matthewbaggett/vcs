@@ -46,7 +46,7 @@ func init() {
 		Verb{
 			Noun: "auth", Name: "setup",
 			Usage:   "vcs auth setup [--yes] [--new] [--host-wide] [--host <host>] [--repo <owner/name>]",
-			Summary: "Find a token for each forge of the repository, test it with read calls, and keep it. vcs keeps each token and web session in one encrypted file, secrets.vault, in its config directory. No password opens it. The system keyring holds its key. A Linux session with no Secret Service has no keyring. Then the key goes to a file under ~/.local/share/vcs/keys. Any program of your user can then read the secrets. Setup asks before it stores a token that way, and --yes accepts. When a keyring answers later, run setup again to move the key there. It looks in the environment, the vcs store, tea, fj, gh, and the git credential helpers. With no token that works, it goes through three steps: open the page for the smallest token, set what the token can do, and paste it at a hidden prompt. It keeps that token for this repository only. When a token reaches more than the repository, it says how to narrow it. It never prints a token.",
+			Summary: "Find a token for each forge of the repository, test it with read calls, and keep it. vcs keeps each token and web session in one encrypted file, secrets.vault, in its config directory. No password opens it. The system keyring holds its key. A Linux session with no Secret Service has no keyring. Then the key goes to a file under ~/.local/share/vcs/keys. Any program of your user can then read the secrets. Setup asks before it stores a token that way, and --yes accepts. When a keyring answers later, run setup again to move the key there. It looks in the environment, the vcs store, tea, fj, gh, and the git credential helpers. When vcs holds no token for github.com, each command uses the token of gh. With no token that works, it goes through three steps: open the page for the smallest token, set what the token can do, and paste it at a hidden prompt. It keeps that token for this repository only. When a token reaches more than the repository, it says how to narrow it. It never prints a token.",
 			Output:  "One row for each forge: the host, the source, and the result. The other lines go to standard error.",
 			Flags: []Flag{
 				{"--yes", "Take the first token that works, and ask nothing about it. With no keyring, keep the key of the vault in a file."},
@@ -67,7 +67,7 @@ func init() {
 		Verb{
 			Noun: "auth", Name: "logout",
 			Usage:   "vcs auth logout [--host <host>]",
-			Summary: "Delete the tokens that vcs stored for one host and for this repository. They leave the vault and the keyring. A token in another program stays there. A web session stays too, until vcs session logout ends it.",
+			Summary: "Delete the tokens that vcs stored for one host and for this repository. They leave the vault and the keyring. A token in another program stays there, and vcs still uses the tea login, or on GitHub the token of gh. A web session stays too, until vcs session logout ends it.",
 			Output:  "`ok`.",
 			Exits:   []string{"0 forgotten", "1 there is no host, or a file cannot change", "64 usage error"},
 			Hints:   hints("", "pass --host with the host to forget", "run vcs auth logout --host <host>"),

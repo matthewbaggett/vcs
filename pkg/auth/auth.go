@@ -312,7 +312,7 @@ func (s *System) ownerKey(ctx context.Context, host, repo string) (Found, bool) 
 
 // Current returns the token that a verb uses for a host and a repository: the environment, then
 // the key of the repository, then the key of its owner, then the stored key of the host, then
-// the tea config. It reports false when there is none.
+// the tea config, or on GitHub the token of gh. It reports false when there is none.
 func (s *System) Current(ctx context.Context, kind forge.Kind, host, repo string) (Found, bool) {
 	if f, ok := s.Lookup(ctx, kind, host, SourceEnv); ok {
 		return f, true
@@ -327,6 +327,9 @@ func (s *System) Current(ctx context.Context, kind forge.Kind, host, repo string
 		if f, ok := s.Lookup(ctx, kind, host, SourceStore); ok {
 			return f, true
 		}
+	}
+	if isGitHub(kind) {
+		return s.Lookup(ctx, kind, host, SourceGH)
 	}
 	return s.Lookup(ctx, kind, host, SourceTea)
 }

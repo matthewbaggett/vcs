@@ -58,12 +58,16 @@ A verb takes the first token that it finds, in this order.
 | 3 | The token that `vcs auth setup` kept for its owner |
 | 4 | The token that `vcs auth setup` kept for the whole host |
 | 5 | The tea login for the host. Forgejo and Gitea only |
+| 5 | The token of `gh` for the host. github.com only |
+
+The token of `gh` can reach every repository of your account. `vcs` reads it from the files of
+`gh`, or from its keyring entry. It never runs `gh`, and `vcs auth logout` leaves it in place.
 
 With no token, the Forgejo driver reads the user name and password of the host from `~/.netrc`, or
 from the file that `NETRC` names. `vcs` warns when other users can read that file.
 
 `vcs auth setup` also looks in fj, gh, and the git credential helpers. It copies a token from there
-only when you say yes.
+only when you say yes, or with `--yes`.
 
 ### Stored files
 
@@ -109,8 +113,9 @@ moves each file into the vault, and deletes it only after the vault reads back. 
 earlier `vcs` kept in the keyring moves at the next `vcs auth setup`, when the keyring can hold
 the key.
 
-An earlier `vcs` cannot read the vault. After a sign-in or a sign-out, update each copy of `vcs`
-on the machine.
+A `vcs` up to v0.0.16 cannot read the vault. A sign-in or a sign-out with a newer one deletes the
+old files, so the older copy loses its tokens and web sessions. Update each copy of `vcs` on the
+machine, and each version that a project pins, at the same time.
 
 ### Rotation
 
