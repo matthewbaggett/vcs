@@ -176,3 +176,18 @@ test('the forecast is the first view, and names who, where, and when', async ({ 
   await expect(sure).toContainText('fetch.go');
   await expect(page.locator('#plan b')).toHaveCount(2);
 });
+
+test('a session opens with its news, commands, and files', async ({ page }) => {
+  await open(page, 'sessions');
+  await page.getByRole('link', { name: 'agent C' }).click();
+  await expect(page.locator('#s-name')).toHaveText('agent C');
+  await expect(page.locator('#s-news')).toContainText('forecast');
+  await expect(page.locator('#s-news')).toContainText('Waits for the next command');
+  await expect(page.locator('#s-cmds tbody tr')).toHaveCount(1);
+  await expect(page.locator('#s-files')).toContainText('fetch.go');
+  await expect(page.locator('nav a[aria-current="page"]')).toHaveAttribute('href', '#sessions');
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  }
+});

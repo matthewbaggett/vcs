@@ -301,8 +301,19 @@ The view also draws the next 60 minutes: when checks end, when a pull request ca
 rate limit resets, and when a conflict starts. It takes these times from earlier runs, so each one
 is an estimate.
 
-A session gets a forecast that names its own branch as news, so an agent can act before the
-conflict exists.
+Each forecast is also news. It goes to each session whose branch or pull request the forecast
+names, and to no other session.
+
+| Case | What the session gets |
+|---|---|
+| A new forecast | One `forecast` event: the mark, the other branch and session, the files, and what to do |
+| The mark rises, such as Likely to Will conflict | The event again, with the new mark |
+| The forecast no longer holds | A `forecast` event that says it cleared |
+| A block that comes, such as a rate limit or a needed approval | One event, when it first appears |
+
+An agent in agent mode reads it at the end of its next `vcs` command. An agent that wants it at
+once keeps `vcs news --wait` running. The web page has one view for each session, with its news,
+commands, files, and follows.
 
 | Limit | Effect |
 |---|---|
@@ -311,6 +322,64 @@ conflict exists.
 | Two changes that merge but break a test | Not predicted |
 
 A file name stays on this machine, in the encrypted store.
+
+## The debug log
+
+The live view forgets. The debug log keeps what happened, so a person can study it later.
+
+| Choice | Rule |
+|---|---|
+| Turn on | `--debug` on a command, or a host in `debug_hosts` of the user file |
+| Default hosts | `git.grey.ooo`. So a project there logs with no flag |
+| Turn off | `--debug=false`, or `debug_hosts = []` |
+| File | `debug.vcslog`, next to `vcs.db` |
+| Key | The store key, with its own label, as each bucket has |
+| Format | A header, then frames. Each frame is one batch of JSON lines, compressed with gzip, then encrypted |
+| Frame check | Each frame binds the file name and its own number, so a moved frame fails |
+| Write | Append only. After a crash, the reader skips a cut last frame |
+| Size | 4 GiB by default. Past it, the watcher copies the newer frames to a new file, with no decrypt |
+| Locked store | The watcher holds 16 MiB in memory, then drops and counts the lost records |
+
+Each record has a time, a kind, and the session, project, and branch.
+
+| Kind | Content |
+|---|---|
+| `command` | Arguments, exit code, duration, agent kind |
+| `request` | Method, address, status, duration, headers, and bodies |
+| `event` | A change the watcher saw on the forge |
+| `news` | What a session got, and when it read it |
+| `forecast` | What the watcher predicted, and whether it happened |
+| `fault` | Errors, rate limits, and restarts |
+
+It removes tokens, cookies, `Authorization` headers, and secret values before the write. It never
+holds a password. Bodies hold the text of other people, so the file is as private as the store.
+
+| Verb | Job |
+|---|---|
+| `vcs debug export` | Print records as JSON lines, with filters for time, session, and kind |
+| `vcs debug stats` | Print the size, the age, and the count of each kind |
+| `vcs debug purge` | Remove the file, or the records before a date |
+
+## Files on disk
+
+| Today | Path | Content | Secret |
+|---|---|---|---|
+| Vault | `~/.config/vcs/secrets.vault`, and `.lock` | Tokens and web sessions | Encrypted |
+| Vault key | System keyring, or `~/.local/share/vcs/keys/` | Key of the vault | Yes |
+| Old tokens | `~/.config/vcs/tokens/`, `session.<host>.json` | Files of an earlier `vcs`, until the next sign-in | **Readable** |
+| Choice of token | `~/.config/vcs/auth.json`, and `.vcs-auth.json` in a clone | Which token a project uses | No |
+| Forge kind | `~/.config/vcs/forge-<host>` | Forgejo, Gitea, or GitHub | No |
+| Settings and timers | `~/.config/vcs/update.json`, `timers.json` | Update choice, running timers | No |
+| Cache | `~/.cache/vcs/pushed.json`, `update.json` | Pushed commits, last update check | No |
+| In the clone | `.git/events-<repo>-<n>.json`, `watch-pr-<n>.pid`, `feedback-seen.tsv` | Places and process numbers | No |
+
+`vcs` also reads, and does not write, the token files of `tea`, `fj`, and `gh`.
+
+| This plan adds | Path | Content |
+|---|---|---|
+| Store | `~/.config/vcs/vcs.db` | Replaces the vault |
+| Debug log | `~/.config/vcs/debug.vcslog` | See [the debug log](#the-debug-log) |
+| Socket | `$XDG_RUNTIME_DIR/vcs/` | The watcher |
 
 ## One file for the store
 
@@ -535,6 +604,7 @@ administrator. A later version can use one as a hint that makes a read due now.
 | A stored token for a client of the same user | The watcher gives it. Else each command asks for the password |
 | Forge requests | Through the watcher. The client owns them |
 | The proxy for other programs | Open |
+| Debug log | On for `git.grey.ooo`, off elsewhere, in its own file |
 | MCP transport | Standard input and output |
 | MCP tools | Each verb but sign-in and secrets, with merge |
 | `--json` from an environment signal | No. Only `--json` or `--agent` change the output |

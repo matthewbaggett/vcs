@@ -165,6 +165,8 @@ pre { margin: 0 0 12px; padding: 10px; background: var(--subtle); border: 1px so
 .track .bad { background: var(--err-bg); color: var(--err-fg); border-color: var(--err-line); }
 .track b { position: absolute; top: 4px; width: 10px; height: 10px; margin-left: -5px; background: var(--err-fg); transform: rotate(45deg); }
 .ticks { display: flex; justify-content: space-between; color: var(--text-3); font-size: 11px; }
+#session a, td a { color: var(--brand); }
+#s-news td:nth-child(3), #s-lead { white-space: normal; }
 .events { margin: var(--gap) 0 0; padding-left: 18px; }
 #clashes td:last-child, #agents td:nth-child(5) { white-space: normal; }
 
@@ -201,6 +203,7 @@ pre { margin: 0 0 12px; padding: 10px; background: var(--subtle); border: 1px so
       <span class="grow"></span>
       <span class="badge ok">Running</span>
       <span class="badge warn">Store unlocked</span>
+      <span class="badge run">Debug log on</span>
       <label for="density">Density</label>
       <select id="density"><option value="compact">Compact</option><option value="comfortable">Comfortable</option></select>
       <label for="theme">Theme</label>
@@ -216,9 +219,9 @@ pre { margin: 0 0 12px; padding: 10px; background: var(--subtle); border: 1px so
           <div class="scroll"><table id="agents">
             <thead><tr><th>Agent</th><th>Branch and pull request</th><th>Changing now</th><th>Blocked by</th><th>Next</th><th class="num">Last seen</th></tr></thead>
             <tbody>
-              <tr><td>agent A</td><td><code>fix/retry · app #14</code></td><td><code>fetch.go, fetch_test.go</code></td><td><span class="badge err">Red check</span></td><td>read job 991, then push</td><td class="num">20 s</td></tr>
-              <tr><td>agent B</td><td><code>add/export · app #12</code></td><td><code>export.go, fetch.go</code></td><td><span class="badge warn">1 approval</span></td><td>wait for maria</td><td class="num">3 min</td></tr>
-              <tr><td>agent C</td><td><code>chore/timeouts · no pull request yet</code></td><td><code>fetch.go, config.go</code></td><td><span class="badge">Nothing</span></td><td>open a pull request</td><td class="num">41 min</td></tr>
+              <tr><td><a href="#session-a">agent A</a></td><td><code>fix/retry · app #14</code></td><td><code>fetch.go, fetch_test.go</code></td><td><span class="badge err">Red check</span></td><td>read job 991, then push</td><td class="num">20 s</td></tr>
+              <tr><td><a href="#session-b">agent B</a></td><td><code>add/export · app #12</code></td><td><code>export.go, fetch.go</code></td><td><span class="badge warn">1 approval</span></td><td>wait for maria</td><td class="num">3 min</td></tr>
+              <tr><td><a href="#session-c">agent C</a></td><td><code>chore/timeouts · no pull request yet</code></td><td><code>fetch.go, config.go</code></td><td><span class="badge">Nothing</span></td><td>open a pull request</td><td class="num">41 min</td></tr>
             </tbody>
           </table></div>
         </div>
@@ -249,6 +252,18 @@ pre { margin: 0 0 12px; padding: 10px; background: var(--subtle); border: 1px so
               <li><strong>14:13</strong> app #12 merges, and app #14 gets a conflict in <code>fetch.go</code>.</li>
             </ol>
           </div>
+        </div>
+      </section>
+
+      <section class="view" id="session" data-title="Session" hidden>
+        <h1 id="s-name">Session</h1>
+        <p class="lead" id="s-lead"></p>
+        <dl class="facts" id="s-facts"></dl>
+        <div class="panel"><header><h2>News and forecasts</h2><span class="muted">What the server told this session, and what waits.</span></header>
+          <div class="scroll"><table id="s-news"><thead><tr><th>Time</th><th>Kind</th><th>Message</th><th>State</th></tr></thead><tbody></tbody></table></div></div>
+        <div class="two">
+          <div class="panel"><header><h2>Commands</h2></header><div class="scroll"><table id="s-cmds"><thead><tr><th>Time</th><th>Command</th><th class="num">Exit</th><th class="num">Took</th><th class="num">Requests</th></tr></thead><tbody></tbody></table></div></div>
+          <div class="panel"><header><h2>Files with changes</h2></header><div class="scroll"><table id="s-files"><thead><tr><th>File</th><th>Lines</th><th>Committed</th><th>Also changed by</th></tr></thead><tbody></tbody></table></div></div>
         </div>
       </section>
 
@@ -297,9 +312,9 @@ pre { margin: 0 0 12px; padding: 10px; background: var(--subtle); border: 1px so
           <table>
             <thead><tr><th>Session</th><th>Kind</th><th>Project and worktree</th><th>Follows</th><th>Unread</th><th class="num">Connected</th></tr></thead>
             <tbody>
-              <tr><td>agent A</td><td>Claude Code</td><td><code>app / fix-retry</code></td><td><code>#14, job 991</code></td><td><span class="badge err">1 failed job</span></td><td class="num">2 h</td></tr>
-              <tr><td>agent B</td><td>OpenCode</td><td><code>app / add-export</code></td><td><code>#12, issue 9</code></td><td><span class="badge run">2 comments</span></td><td class="num">35 min</td></tr>
-              <tr><td>agent C</td><td>Claude Code</td><td><code>app / chore-timeouts</code></td><td><code>chore/timeouts</code></td><td><span class="badge warn">1 forecast</span></td><td class="num">41 min</td></tr>
+              <tr><td><a href="#session-a">agent A</a></td><td>Claude Code</td><td><code>app / fix-retry</code></td><td><code>#14, job 991</code></td><td><span class="badge err">1 failed job</span></td><td class="num">2 h</td></tr>
+              <tr><td><a href="#session-b">agent B</a></td><td>OpenCode</td><td><code>app / add-export</code></td><td><code>#12, issue 9</code></td><td><span class="badge run">2 comments</span></td><td class="num">35 min</td></tr>
+              <tr><td><a href="#session-c">agent C</a></td><td>Claude Code</td><td><code>app / chore-timeouts</code></td><td><code>chore/timeouts</code></td><td><span class="badge warn">1 forecast</span></td><td class="num">41 min</td></tr>
               <tr><td>shell</td><td>Person</td><td><code>lib / main</code></td><td><code>#3, #7</code></td><td><span class="badge">None</span></td><td class="num">4 min</td></tr>
             </tbody>
           </table>
@@ -390,6 +405,14 @@ pre { margin: 0 0 12px; padding: 10px; background: var(--subtle); border: 1px so
             <tr><td><code>logs</code></td><td>job logs</td><td class="num">86</td><td class="num">29 MiB</td></tr>
           </tbody>
         </table></div></div>
+        <div class="panel"><header><h2>Files on disk</h2></header><div class="scroll"><table id="files">
+          <thead><tr><th>File</th><th>Content</th><th>Encrypted</th><th class="num">Size</th></tr></thead>
+          <tbody>
+            <tr><td><code>~/.config/vcs/vcs.db</code></td><td>the four buckets above</td><td>yes</td><td class="num">38 MiB</td></tr>
+            <tr><td><code>~/.config/vcs/debug.vcslog</code></td><td>debug log, 41 days</td><td>yes, same key</td><td class="num">1.2 GiB</td></tr>
+            <tr><td><code>~/.config/vcs/auth.json</code></td><td>which token each project uses</td><td>no, holds no token</td><td class="num">1 KiB</td></tr>
+          </tbody>
+        </table></div></div>
       </section>
 
       <section class="view" id="design" data-title="Design system" hidden>
@@ -437,15 +460,59 @@ pre { margin: 0 0 12px; padding: 10px; background: var(--subtle); border: 1px so
   function el(tag, text, cls) { var n = document.createElement(tag); if (text) n.textContent = text; if (cls) n.className = cls; return n; }
 
   // Views. The address holds the view, so a link and the back button work.
+  var sessions = {
+    a: { name: "agent A", lead: "Claude Code in app / fix-retry, on branch fix/retry, pull request app #14.",
+      facts: { "Connected": "2 h", "Last seen": "20 s", "Blocked by": "a red check", "Unread news": "1" },
+      news: [["13:42", "forecast", "Will conflict with app #12 (agent B) in fetch.go, lines 40 to 58. Merge main after app #12 lands.", "Unread"],
+             ["13:40", "forecast", "chore/timeouts (agent C) changes fetch.go too, not committed yet.", "Read"],
+             ["13:39", "check", "quality gate failed on app #14.", "Read"]],
+      cmds: [["13:42:00", "vcs pr status 14", 0, "0.4 s", 1], ["13:41:20", "vcs pr create", 0, "1.9 s", 3], ["13:40:02", "vcs git push", 0, "6.2 s", 2]],
+      files: [["fetch.go", "40-58, 91", "yes", "agent B, agent C"], ["fetch_test.go", "10-44", "no", "nobody"]] },
+    b: { name: "agent B", lead: "OpenCode in app / add-export, on branch add/export, pull request app #12.",
+      facts: { "Connected": "35 min", "Last seen": "3 min", "Blocked by": "1 approval", "Unread news": "1" },
+      news: [["13:42", "forecast", "app #14 (agent A) changes the same lines of fetch.go. Merge first, or tell agent A.", "Unread"],
+             ["13:36", "comment", "maria commented on app #12.", "Read"]],
+      cmds: [["13:37:40", "vcs comment list 12", 0, "0.6 s", 1], ["13:36:50", "vcs comment add 12", 0, "0.9 s", 1]],
+      files: [["export.go", "1-120", "yes", "nobody"], ["fetch.go", "44-52", "yes", "agent A, agent C"]] },
+    c: { name: "agent C", lead: "Claude Code in app / chore-timeouts, on branch chore/timeouts, with no pull request yet.",
+      facts: { "Connected": "41 min", "Last seen": "41 min", "Blocked by": "nothing", "Unread news": "1" },
+      news: [["13:40", "forecast", "Your uncommitted fetch.go meets app #14 (agent A). Talk before you push.", "Waits for the next command"]],
+      cmds: [["13:01:12", "vcs git branch create chore/timeouts", 0, "0.8 s", 0]],
+      files: [["fetch.go", "55-60", "no", "agent A, agent B"], ["config.go", "7-19", "no", "nobody"]] } };
+
+  function fill(id, rows, nums) {
+    var body = $(id).tBodies[0];
+    body.textContent = "";
+    rows.forEach(function (row) {
+      var tr = el("tr");
+      row.forEach(function (v, i) { tr.appendChild(el("td", String(v), nums.indexOf(i) < 0 ? "" : "num")); });
+      body.appendChild(tr);
+    });
+  }
+  function detail(s) {
+    $("s-name").textContent = s.name;
+    $("s-lead").textContent = s.lead;
+    $("s-facts").textContent = "";
+    Object.keys(s.facts).forEach(function (k) {
+      var box = el("div");
+      box.append(el("dt", k), el("dd", s.facts[k]));
+      $("s-facts").appendChild(box);
+    });
+    fill("s-news", s.news, []);
+    fill("s-cmds", s.cmds, [2, 3, 4]);
+    fill("s-files", s.files, []);
+  }
+
   function route() {
-    var id = location.hash.slice(1);
+    var id = location.hash.slice(1), who = null;
+    if (id.indexOf("session-") === 0 && sessions[id.slice(8)]) { who = sessions[id.slice(8)]; detail(who); id = "session"; }
     var views = all(".view");
     if (!views.some(function (v) { return v.id === id; })) id = "forecast";
     views.forEach(function (v) { v.hidden = v.id !== id; });
     all(".nav a").forEach(function (a) {
-      if (a.hash === "#" + id) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+      if (a.hash === "#" + (who ? "sessions" : id)) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
-    $("crumb").textContent = $(id).dataset.title;
+    $("crumb").textContent = who ? "Sessions / " + who.name : $(id).dataset.title;
     scrollTo(0, 0);
   }
   addEventListener("hashchange", route);
