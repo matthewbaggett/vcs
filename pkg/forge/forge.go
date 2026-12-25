@@ -244,6 +244,7 @@ type PRInfo struct {
 	CI        string // set only when the list asked for it
 	Labels    []string
 	Milestone string
+	Author    string // the login that opened it. Only list rows of some drivers have it
 }
 
 // IssueInfo is one issue. List rows leave Body and Comments empty.
@@ -257,6 +258,7 @@ type IssueInfo struct {
 	Comments  []Comment
 	ID        int64  // the global id of the issue, which differs from the number. Zero when the driver has none
 	URL       string // the web address of the issue. Empty when the driver has none
+	Author    string // the login that opened it. Only list rows of some drivers have it
 }
 
 // Comment is one comment on an issue or a pull request.

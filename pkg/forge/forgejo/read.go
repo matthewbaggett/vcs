@@ -16,9 +16,12 @@ type labelJSON struct {
 }
 
 type itemJSON struct {
-	ID        int64       `json:"id"`
-	HTMLURL   string      `json:"html_url"`
-	Number    int         `json:"number"`
+	ID      int64  `json:"id"`
+	HTMLURL string `json:"html_url"`
+	Number  int    `json:"number"`
+	User    struct {
+		Login string `json:"login"`
+	} `json:"user"`
 	Title     string      `json:"title"`
 	State     string      `json:"state"`
 	Body      string      `json:"body"`
@@ -114,7 +117,7 @@ func (c *Client) PRList(ctx context.Context, f forge.ListFilter) ([]forge.PRInfo
 	for _, it := range items {
 		out = append(out, forge.PRInfo{
 			Number: it.Number, Title: it.Title, Head: it.Head.Ref, Base: it.Base.Ref,
-			Mergeable: it.Mergeable, Labels: it.labels(), Milestone: it.milestone(),
+			Mergeable: it.Mergeable, Labels: it.labels(), Milestone: it.milestone(), Author: it.User.Login,
 		})
 	}
 	return out, nil
@@ -131,7 +134,7 @@ func (c *Client) IssueList(ctx context.Context, f forge.ListFilter) ([]forge.Iss
 	for _, it := range items {
 		out = append(out, forge.IssueInfo{
 			Number: it.Number, Title: it.Title, State: it.State,
-			Labels: it.labels(), Milestone: it.milestone(),
+			Labels: it.labels(), Milestone: it.milestone(), Author: it.User.Login, URL: it.HTMLURL,
 		})
 	}
 	return out, nil

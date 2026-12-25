@@ -30,6 +30,7 @@ func need[T any]() reflect.Type { return reflect.TypeOf((*T)(nil)).Elem() }
 var verbNeeds = map[string][]reflect.Type{
 	"ci graph":          {need[forge.RunDescriber]()},
 	"ci dispatch":       {need[forge.WorkflowRunner]()},
+	"subscribe wait":    {need[forge.FeedbackReader](), need[forge.EventReader](), need[forge.Reader]()},
 	"comment list":      {need[forge.CommentManager]()},
 	"comment edit":      {need[forge.CommentManager]()},
 	"comment delete":    {need[forge.CommentManager]()},
@@ -89,7 +90,8 @@ var localNouns = map[string]bool{
 
 // forgeSupport writes the forge table of one verb, or nothing for a verb that needs no forge.
 func forgeSupport(v Verb) string {
-	if localNouns[v.Noun] {
+	// The list of subscriptions is on this machine.
+	if localNouns[v.Noun] || v.Noun == "unsubscribe" || (v.Noun == "subscribe" && v.Name != "wait") {
 		return ""
 	}
 	needs, ok := verbNeeds[v.Key()]

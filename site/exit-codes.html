@@ -128,6 +128,22 @@
 <td>0 an event needs action, or with --follow the pull request closed; 1 a read failed; 3 the pull request closed before, with nothing new; 4 the timeout came first; 64 usage error; 69 no usable driver</td>
 </tr>
 <tr>
+<td><a href="commands/subscribe.html"><code>vcs subscribe</code></a></td>
+<td>0 recorded, or it was there already; 1 vcs cannot write the list; 64 usage error</td>
+</tr>
+<tr>
+<td><a href="commands/subscribe-wait.html"><code>vcs subscribe wait</code></a></td>
+<td>0 an event needs action; 1 a read failed; 3 there is no item to wait on; 4 the timeout came first; 64 usage error; 69 no usable driver</td>
+</tr>
+<tr>
+<td><a href="commands/subscribe-list.html"><code>vcs subscribe list</code></a></td>
+<td>0 listed, or there is no item; 1 vcs cannot read the list; 64 usage error</td>
+</tr>
+<tr>
+<td><a href="commands/unsubscribe.html"><code>vcs unsubscribe</code></a></td>
+<td>0 dropped; 1 there is no such item, or vcs cannot write the list; 64 usage error</td>
+</tr>
+<tr>
 <td><a href="commands/package-list.html"><code>vcs package list</code></a></td>
 <td>0 listed, or no package exists; 1 the call failed; 64 usage error; 69 no usable driver; 77 the server refused the token</td>
 </tr>
@@ -713,6 +729,12 @@
 <li><a href="commands/stopwatch-start.html">stopwatch start</a></li>
 <li><a href="commands/stopwatch-stop.html">stopwatch stop</a></li>
 </ul>
+<h2>vcs subscribe</h2>
+<ul>
+<li><a href="commands/subscribe.html">subscribe</a></li>
+<li><a href="commands/subscribe-list.html">subscribe list</a></li>
+<li><a href="commands/subscribe-wait.html">subscribe wait</a></li>
+</ul>
 <h2>vcs thread</h2>
 <ul>
 <li><a href="commands/thread-resolve.html">thread resolve</a></li>
@@ -723,6 +745,10 @@
 <li><a href="commands/time-add.html">time add</a></li>
 <li><a href="commands/time-list.html">time list</a></li>
 <li><a href="commands/time-total.html">time total</a></li>
+</ul>
+<h2>vcs unsubscribe</h2>
+<ul>
+<li><a href="commands/unsubscribe.html">unsubscribe</a></li>
 </ul>
 <h2>vcs update</h2>
 <ul>

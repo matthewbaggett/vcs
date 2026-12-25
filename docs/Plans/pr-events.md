@@ -33,6 +33,9 @@ Each event is one JSON object on one line.
 
 A linked issue is one that the pull request body names with `close`, `fix`, or `resolve`.
 
+`vcs subscribe wait` prints the same lines for many items. It names an item with `pr`, `issue`,
+`branch`, or `tag`, and it adds the events `opened` and `release`.
+
 ## Trust rule
 
 A person counts when the forge lets you assign an issue of the repository to that person. The
