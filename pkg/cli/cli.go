@@ -289,6 +289,32 @@ func intFlag(o opts, name string, def int) (int, bool) {
 	return n, err == nil && n >= 0
 }
 
+// homeOf names the forge and the repository of a command, as dispatch does.
+func homeOf(env Env, o opts) (host, repo string, ok bool) {
+	host, repo = o.host, o.repo
+	if host != "" && repo != "" {
+		return host, repo, true
+	}
+	if env.RemoteURL == nil {
+		return "", "", false
+	}
+	url, err := env.RemoteURL()
+	if err != nil {
+		return "", "", false
+	}
+	h, r, err := forge.ParseRemote(url)
+	if err != nil {
+		return "", "", false
+	}
+	if host == "" {
+		host = h
+	}
+	if repo == "" {
+		repo = r
+	}
+	return host, repo, true
+}
+
 func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 	if v.Noun == "hooks" && v.Name == "run" {
 		return hooksRun(ctx, v, o, env)
@@ -1534,6 +1560,9 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 			where += " --repo " + o.repo
 		}
 		sayWatch(env, fmt.Sprintf("vcs pr watch %d%s", num, where))
+		if host, repo, ok := homeOf(env, o); ok {
+			autoSubscribe(ctx, env, host, repo, subscription{Kind: "pr", Key: strconv.Itoa(num), Branch: o.flags["head"]})
+		}
 	case "comment add":
 		id, addr, err := c.Comment(ctx, n, o.flags["body"])
 		if err != nil {

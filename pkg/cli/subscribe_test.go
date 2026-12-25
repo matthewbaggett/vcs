@@ -3,8 +3,10 @@ package cli
 import (
 	"bytes"
 	"context"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -192,5 +194,80 @@ func TestSubscribeBranchAndRepo(t *testing.T) {
 	out = must(t, c, "subscribe wait", 0)
 	if !strings.Contains(out, `"event":"check","branch":"main","head":"abc1234","state":"failure"`) {
 		t.Errorf("branch: %q", out)
+	}
+}
+
+func TestSubscriptionExpires(t *testing.T) {
+	watchRepo(t, false)
+	c := (&subHost{}).serve(t)
+	must(t, c, "subscribe issue 3", 0)
+	path, err := subscriptionsPath(context.Background(), Env{Exec: realExec, Getenv: func(string) string { return "s1" }}, "git.example", "o/r")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, age := range []struct {
+		days int
+		want string
+	}{{6, "issue\t3\n"}, {8, ""}} {
+		when := time.Now().Add(-time.Duration(age.days) * 24 * time.Hour)
+		if err := os.Chtimes(path, when, when); err != nil {
+			t.Fatal(err)
+		}
+		if got := must(t, c, "subscribe list", 0); got != age.want {
+			t.Errorf("after %d days: %q", age.days, got)
+		}
+	}
+}
+
+func TestAutoSubscribeKeepsOneItemForABranch(t *testing.T) {
+	watchRepo(t, false)
+	c := (&subHost{}).serve(t)
+	env := Env{Exec: realExec, Getenv: func(string) string { return "s1" }}
+	add := func(s subscription) { autoSubscribe(context.Background(), env, "git.example", "o/r", s) }
+	add(subscription{Kind: "branch", Key: "topic"})
+	add(subscription{Kind: "pr", Key: "7", Branch: "topic"})
+	add(subscription{Kind: "branch", Key: "topic"})
+	if got := must(t, c, "subscribe list", 0); got != "pr\t7\n" {
+		t.Errorf("list: %q", got)
+	}
+}
+
+func TestSubscribeAssignedAndReviewRequested(t *testing.T) {
+	watchRepo(t, false)
+	h := &subHost{issues: `{"number":2,"title":"old","user":{"login":"maria"}}`}
+	c := h.serve(t)
+	must(t, c, "subscribe repo", 0)
+	must(t, c, "subscribe wait --timeout 0", 4)
+	h.issues = `{"number":2,"title":"old","user":{"login":"maria"},"assignees":[{"login":"bot"}]}`
+	out := must(t, c, "subscribe wait", 0)
+	if out != `{"v":1,"event":"assigned","issue":2}`+"\n" {
+		t.Errorf("assigned: %q", out)
+	}
+	must(t, c, "subscribe wait --timeout 0", 4) // It does not repeat.
+	h.pulls = `{"number":1,"title":"p","user":{"login":"stranger"},"requested_reviewers":[{"login":"bot"}]}`
+	out = must(t, c, "subscribe wait --timeout 0", 4)
+	if !strings.Contains(out, `"event":"review_requested","pr":1,"by":"stranger","trusted":false`) {
+		t.Errorf("review of a stranger: %q", out)
+	}
+}
+
+// A real push subscribes its branch.
+func TestPushSubscribesItsBranch(t *testing.T) {
+	watchRepo(t, false)
+	c := (&subHost{}).serve(t)
+	env := Env{Exec: realExec, Getenv: func(string) string { return "s1" }, Stderr: io.Discard}
+	ctx := context.Background()
+	bare := t.TempDir()
+	for _, args := range [][]string{{"init", "--bare", "-q", bare}, {"checkout", "-q", "-b", "feature/y"}, {"remote", "remove", "origin"}, {"remote", "add", "origin", "https://git.example/o/r.git"}, {"remote", "set-url", "--push", "origin", bare}, {"push", "-q", "origin", "feature/y"}} {
+		if _, code := gitOut(ctx, env, args...); code != 0 && args[1] != "remove" {
+			t.Fatalf("git %v: %d", args, code)
+		}
+	}
+	gitRunner{ctx: ctx, env: env}.watchHint([]string{"origin", "feature/y"})
+	// A tag is no branch.
+	gitOut(ctx, env, "tag", "v9")
+	gitRunner{ctx: ctx, env: env}.watchHint([]string{"origin", "v9"})
+	if got := must(t, c, "subscribe list", 0); got != "branch\tfeature/y\n" {
+		t.Errorf("list: %q", got)
 	}
 }

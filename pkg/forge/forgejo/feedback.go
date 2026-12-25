@@ -31,6 +31,11 @@ func (c *Client) PRBody(ctx context.Context, n int) (string, error) {
 	return forge.BodyOf(ctx, c.get, c.cfg.Repo, n)
 }
 
+// People returns the logins of one pull request.
+func (c *Client) People(ctx context.Context, n int) (forge.People, error) {
+	return forge.PeopleOf(ctx, c.get, c.cfg.Repo, n)
+}
+
 // Comments reads the thread comments of one issue or pull request.
 func (c *Client) Comments(ctx context.Context, n int) ([]forge.FeedbackRow, error) {
 	return forge.CommentsOf(ctx, c.get, c.cfg.Repo, n, "limit")

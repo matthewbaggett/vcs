@@ -16,10 +16,12 @@ type labelJSON struct {
 }
 
 type itemJSON struct {
-	ID      int64  `json:"id"`
-	HTMLURL string `json:"html_url"`
-	Number  int    `json:"number"`
-	User    struct {
+	Assignees []forge.Login `json:"assignees"`
+	Reviewers []forge.Login `json:"requested_reviewers"`
+	ID        int64         `json:"id"`
+	HTMLURL   string        `json:"html_url"`
+	Number    int           `json:"number"`
+	User      struct {
 		Login string `json:"login"`
 	} `json:"user"`
 	Title     string      `json:"title"`
@@ -117,7 +119,7 @@ func (c *Client) PRList(ctx context.Context, f forge.ListFilter) ([]forge.PRInfo
 	for _, it := range items {
 		out = append(out, forge.PRInfo{
 			Number: it.Number, Title: it.Title, Head: it.Head.Ref, Base: it.Base.Ref,
-			Mergeable: it.Mergeable, Labels: it.labels(), Milestone: it.milestone(), Author: it.User.Login,
+			Mergeable: it.Mergeable, Labels: it.labels(), Milestone: it.milestone(), Author: it.User.Login, Assignees: forge.Logins(it.Assignees), Reviewers: forge.Logins(it.Reviewers),
 		})
 	}
 	return out, nil
@@ -134,7 +136,7 @@ func (c *Client) IssueList(ctx context.Context, f forge.ListFilter) ([]forge.Iss
 	for _, it := range items {
 		out = append(out, forge.IssueInfo{
 			Number: it.Number, Title: it.Title, State: it.State,
-			Labels: it.labels(), Milestone: it.milestone(), Author: it.User.Login, URL: it.HTMLURL,
+			Labels: it.labels(), Milestone: it.milestone(), Author: it.User.Login, Assignees: forge.Logins(it.Assignees), URL: it.HTMLURL,
 		})
 	}
 	return out, nil
@@ -152,7 +154,7 @@ func (c *Client) IssueView(ctx context.Context, n int) (forge.IssueInfo, error) 
 	}
 	out := forge.IssueInfo{
 		Number: it.Number, Title: it.Title, State: it.State,
-		Labels: it.labels(), Milestone: it.milestone(), Body: it.Body,
+		Labels: it.labels(), Milestone: it.milestone(), Body: it.Body, Assignees: forge.Logins(it.Assignees),
 		ID: it.ID, URL: it.HTMLURL,
 	}
 	for page := 1; page <= 100; page++ {
