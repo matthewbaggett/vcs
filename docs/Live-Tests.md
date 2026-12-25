@@ -1,6 +1,6 @@
 # Live tests
 
-The unit tests fake the forge. They check what `vcs` sends and prints. They can't check how a
+The unit tests fake the forge. They check what `vcs` sends and prints. They cannot check how a
 real server answers. The live suite in `live/` can. It builds the binary and runs it on a
 real repository.
 
@@ -34,6 +34,63 @@ VCS_TOKEN=<token> go test -tags live ./live/ -count=1 -timeout 15m -v
 | `VCS_TOKEN` | none | A token that can write to the test repository |
 | `VCS_LIVE_HOST` | `git.grey.ooo` | The forge host |
 | `VCS_LIVE_REPO` | `geusebio/vcs-scratch` | The throwaway repository |
+| `VCS_LIVE_CI` | none | Set it to `0` to skip `TestCI` on a server with no runner |
+
+## Run it on a throwaway forge
+
+`test/forge/forge.sh` starts a new Forgejo or Gitea in Docker. It makes a user, a token, and
+a scratch repository. It runs the suite, then removes the server and all its data. No real
+forge and no token of yours takes part.
+
+```bash
+test/forge/forge.sh test forgejo
+```
+
+```bash
+test/forge/forge.sh test gitea 1.26 -- -run TestIssues -v
+```
+
+```bash
+test/forge/forge.sh matrix
+```
+
+| Command | What it does |
+|---|---|
+| `test <forge> [version]` | Starts, seeds, runs the suite, and removes. Flags after `--` go to `go test` |
+| `matrix` | Runs `test` for each version in the script, and names each red one |
+| `up <forge> [version]` | Starts and seeds, and leaves the server up |
+| `down [forge]` | Removes one server, or all servers |
+
+It needs Linux, Docker with Compose, `openssl`, `curl`, and Go. The first run of a version
+pulls its official image.
+
+After `up`, the settings of the server are in `test/forge/.state/<forge>/env`. That file holds
+the token of the throwaway server.
+
+### How the stack works
+
+- `test/forge/compose.yml` has one service for each forge. All data is in memory.
+- Forgejo answers on `127.0.0.2:443` and Gitea on `127.0.0.3:443`. `vcs` talks `https` only, and
+  it drops the port when it reads a remote address, so the port must be 443.
+- The script makes a certificate for each run. `SSL_CERT_FILE` and `GIT_SSL_CAINFO` make `vcs`
+  and git trust it.
+- The suite runs with an empty home folder. It reads no login, token, or git setting of yours.
+- Docker mounts the data folder with `exec`. Without it, git skips each server hook, and no pull
+  request shows as merged.
+- The server has no CI runner, so `VCS_LIVE_CI=0` skips `TestCI`.
+
+### Add a version
+
+Add the image tag to the line of the forge in `versions`, in `test/forge/forge.sh`.
+
+### Add a forge
+
+1. Add one service to `test/forge/compose.yml`, on the next loopback address.
+2. Add one line to `address`, `cli`, `version_var`, and `versions` in `test/forge/forge.sh`.
+3. Add its name to `FORGES`.
+
+A forge with another command to make a user also needs its own seed step in `up`. GitHub has no
+image that you can run yourself, so it stays out.
 
 ## Scratch repositories
 
@@ -65,5 +122,5 @@ pushes to `main` of that repository.
 
 ## When a live test fails
 
-A live failure means the real server did something that the fake server didn't. Fix the verb.
-Then update the fake so it matches the real answer. Don't weaken the live test.
+A live failure means the real server did something that the fake server did not. Fix the verb.
+Then update the fake so it matches the real answer. Do not weaken the live test.

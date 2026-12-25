@@ -1,0 +1,44 @@
+# Throwaway forges for the live suite. This file is for tests only. See docs/Live-Tests.md.
+# Run it with test/forge/forge.sh, which makes the certificate and the first user.
+#
+# Each server answers https on port 443 of its own loopback address. vcs talks https only,
+# and it drops the port when it reads a remote address. All data is in memory.
+
+services:
+  forgejo:
+    image: data.forgejo.org/forgejo/forgejo:${FORGEJO_VERSION:-17}
+    ports:
+      - "127.0.0.2:443:443"
+    environment:
+      FORGEJO__security__INSTALL_LOCK: "true"
+      FORGEJO__database__DB_TYPE: sqlite3
+      FORGEJO__server__PROTOCOL: https
+      FORGEJO__server__HTTP_PORT: "443"
+      FORGEJO__server__ROOT_URL: https://127.0.0.2/
+      FORGEJO__server__CERT_FILE: /certs/cert.pem
+      FORGEJO__server__KEY_FILE: /certs/key.pem
+      FORGEJO__server__DISABLE_SSH: "true"
+    tmpfs:
+      # exec, or git skips each server hook and no pull request shows as merged.
+      - /data:exec
+    volumes:
+      - ${FORGE_STATE:-./.state}/forgejo/certs:/certs:ro
+
+  gitea:
+    image: docker.gitea.com/gitea:${GITEA_VERSION:-1.27}
+    ports:
+      - "127.0.0.3:443:443"
+    environment:
+      GITEA__security__INSTALL_LOCK: "true"
+      GITEA__database__DB_TYPE: sqlite3
+      GITEA__server__PROTOCOL: https
+      GITEA__server__HTTP_PORT: "443"
+      GITEA__server__ROOT_URL: https://127.0.0.3/
+      GITEA__server__CERT_FILE: /certs/cert.pem
+      GITEA__server__KEY_FILE: /certs/key.pem
+      GITEA__server__DISABLE_SSH: "true"
+    tmpfs:
+      # exec, or git skips each server hook and no pull request shows as merged.
+      - /data:exec
+    volumes:
+      - ${FORGE_STATE:-./.state}/gitea/certs:/certs:ro

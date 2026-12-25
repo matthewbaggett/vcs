@@ -462,6 +462,9 @@ func ensureWorkflow(t *testing.T) {
 }
 
 func TestCI(t *testing.T) {
+	if os.Getenv("VCS_LIVE_CI") == "0" {
+		t.Skip("VCS_LIVE_CI=0: this server has no CI runner")
+	}
 	ensureWorkflow(t)
 	ok(t, "workflow", "dispatch", "live.yml", "--ref", "main")
 	var run string
