@@ -114,6 +114,37 @@ project does, and <a href="configuration.html">Configuration</a> for the variabl
 </tr>
 </tbody>
 </table>
+<h2 id="rules-and-exceptions">Rules and exceptions</h2>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Job</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>vcs lint rules</code></td>
+<td>List the active rules and the file that sets each one</td>
+</tr>
+<tr>
+<td><code>vcs lint why &lt;rule&gt;</code></td>
+<td>Explain one rule and how to fix a finding</td>
+</tr>
+<tr>
+<td><code>vcs lint allow &lt;rule or word&gt;</code></td>
+<td>Add an exception to <code>.vcs.toml</code></td>
+</tr>
+</tbody>
+</table>
+<p>In the session of an agent, <code>vcs lint allow</code> refuses without <code>--by-agent</code>. Put the rule
+<code>Bash(vcs lint allow *--by-agent*)</code> on the ask list, so that you approve each exception. An agent can
+still edit the file, so review each change to it.</p>
+<p>An exception is a line in <code>.vcs.toml</code>. Commit the file, so that each person gets the same result.</p>
+<pre><code class="language-toml">[lint.allow]
+&quot;her-him&quot; = true
+&quot;hostname&quot; = true
+</code></pre>
 <h2 id="why-a-controlled-language">Why a controlled language</h2>
 <p>Agents and people read the text that <code>vcs</code> sends. A short, plain sentence leaves less room for a
 wrong guess. The <a href="dependencies.html#the-writing-standard">ASD-STE100</a> standard gives a clear rule set for such
@@ -331,9 +362,12 @@ come from the folder of that Vale config. A path that is not a file stops <code>
 </ul>
 <h2>vcs lint</h2>
 <ul>
+<li><a href="commands/lint-allow.html">lint allow</a></li>
 <li><a href="commands/lint-files.html">lint files</a></li>
+<li><a href="commands/lint-rules.html">lint rules</a></li>
 <li><a href="commands/lint-staged.html">lint staged</a></li>
 <li><a href="commands/lint-text.html">lint text</a></li>
+<li><a href="commands/lint-why.html">lint why</a></li>
 </ul>
 <h2>vcs milestone</h2>
 <ul>

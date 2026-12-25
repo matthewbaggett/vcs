@@ -16,20 +16,9 @@ import (
 // .alexrc and the .vcs.yml come from its directory. This lets one repo send text with the rules of
 // another.
 func Setup(wd, valeConfig string) ([]Checker, *Config, error) {
-	dir := wd
-	ini := filepath.Join(wd, ".vale.ini")
-	useVale := false
-	if valeConfig != "" {
-		abs, err := filepath.Abs(valeConfig)
-		if err != nil {
-			return nil, nil, err
-		}
-		if st, err := os.Stat(abs); err != nil || st.IsDir() {
-			return nil, nil, fmt.Errorf("the Vale config %s is not a file", valeConfig)
-		}
-		ini, dir, useVale = abs, filepath.Dir(abs), true
-	} else if _, err := os.Stat(ini); err == nil {
-		useVale = true
+	dir, ini, useVale, err := configDir(wd, valeConfig)
+	if err != nil {
+		return nil, nil, err
 	}
 	cfg, err := LoadConfig(dir)
 	if err != nil {
@@ -43,6 +32,7 @@ func Setup(wd, valeConfig string) ([]Checker, *Config, error) {
 	if err != nil {
 		return nil, nil, err
 	}
+	x.SetAllow(cfg.Allow)
 	checkers := []Checker{x}
 	if useVale {
 		v, err := NewVale(vale.Options{ConfigPath: ini})
@@ -50,7 +40,26 @@ func Setup(wd, valeConfig string) ([]Checker, *Config, error) {
 			return nil, nil, err
 		}
 		v.SetIgnore(cfg.IgnoreExprs())
+		v.SetAllow(cfg.Allow)
 		checkers = append(checkers, v)
 	}
 	return checkers, cfg, nil
+}
+
+// configDir gives the directory that holds the lint settings, the .vale.ini, and whether Vale
+// runs.
+func configDir(wd, valeConfig string) (dir, ini string, useVale bool, err error) {
+	dir, ini = wd, filepath.Join(wd, ".vale.ini")
+	if valeConfig == "" {
+		_, statErr := os.Stat(ini)
+		return dir, ini, statErr == nil, nil
+	}
+	abs, err := filepath.Abs(valeConfig)
+	if err != nil {
+		return "", "", false, err
+	}
+	if st, err := os.Stat(abs); err != nil || st.IsDir() {
+		return "", "", false, fmt.Errorf("the Vale config %s is not a file", valeConfig)
+	}
+	return filepath.Dir(abs), abs, true, nil
 }

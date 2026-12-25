@@ -216,6 +216,7 @@ func main() {
 			return nil, err
 		}
 		v.SetIgnore(cfg.IgnoreExprs())
+		v.SetAllow(cfg.Allow)
 		return v, nil
 	}
 	// lexi reads the .alexrc, and Vale reads the .vale.ini, of the working directory. A

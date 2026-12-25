@@ -1606,6 +1606,33 @@ var Tree = []Verb{
 		Hints:   lintHints("give the text on stdin, and no argument"),
 	},
 	{
+		Noun: "lint", Name: "rules",
+		Usage:   "vcs lint rules",
+		Summary: "List the rules that a send from this directory checks, and the file that sets each one. lexi has no list of each rule, so it shows as its two rule lists.",
+		Output:  "One row for each rule, tab-separated: checker, rule, level, file. The level is error, advisory, or allowed.",
+		Exits:   []string{"0 printed the rows", "1 vcs cannot read a config file", "64 usage error", "69 the prose linter cannot start"},
+		Hints:   lintHints("run vcs lint rules with no argument"),
+	},
+	{
+		Noun: "lint", Name: "why",
+		Usage:   "vcs lint why <rule>",
+		Summary: "Explain one rule and how to fix a finding of it. Give the rule that the finding names.",
+		Output:  "The rule and its checker, the message, a link when the rule has one, the file that defines it, and how to fix it.",
+		Exits:   []string{"0 printed", "1 no such rule, or vcs cannot read a config file", "64 usage error", "69 the prose linter cannot start"},
+		Hints:   lintHints("run vcs lint why <rule> with one rule"),
+	},
+	{
+		Noun: "lint", Name: "allow",
+		Usage:   "vcs lint allow <rule or word> [--by-agent]",
+		Summary: "Add an exception to the `.vcs.toml` at the top of the work tree. A rule stops giving findings. Both checkers skip a word. The exception applies to each send and commit of the project. In the session of an agent, the verb refuses without `--by-agent`. A session with no terminal counts as one.",
+		Flags: []Flag{
+			{"--by-agent", "An agent passes this flag after the user agrees. A permission rule can match it, and then each use waits for the user."},
+		},
+		Output: "`vcs: lint allow: added <entry> to <file>`, or a note that the file already has it.",
+		Exits:  []string{"0 the file has the entry", "1 vcs cannot change the file, or an agent gave no --by-agent", "64 usage error", "69 the prose linter cannot start"},
+		Hints:  lintHints("give one rule or one word"),
+	},
+	{
 		Noun: "lexi", Name: "",
 		Hidden:  true,
 		Usage:   "vcs lexi [<flags>] [<globs>...]",

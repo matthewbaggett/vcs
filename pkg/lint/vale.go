@@ -2,6 +2,7 @@ package lint
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/matthewbaggett/vale/v3/pkg/vale"
@@ -11,6 +12,7 @@ import (
 type Vale struct {
 	c      *vale.Client
 	ignore []*regexp.Regexp
+	allow  []string
 }
 
 // NewVale builds a Vale checker. An empty ConfigPath makes Vale search for a .vale.ini.
@@ -26,6 +28,9 @@ func NewVale(o vale.Options) (*Vale, error) {
 // span, so Vale skips it. The columns of the findings stay those of the original text.
 func (v *Vale) SetIgnore(res []*regexp.Regexp) { v.ignore = res }
 
+// SetAllow sets the rules and words that the checker excepts.
+func (v *Vale) SetAllow(entries []string) { v.allow = entries }
+
 // Name returns the name of the checker.
 func (*Vale) Name() string { return "vale" }
 
@@ -35,7 +40,7 @@ const shortTextWords = 20
 // Check scans a Markdown text. Each alert is a finding, whatever its severity.
 // A short text skips the Readability rules, because its score is noise.
 func (v *Vale) Check(text string) ([]Finding, error) {
-	marked, back := markIgnored(text, v.ignore)
+	marked, back := markIgnored(text, v.hidden())
 	r, err := v.c.LintString(marked, ".md")
 	return v.findings(text, back, r, err)
 }
@@ -43,7 +48,7 @@ func (v *Vale) Check(text string) ([]Finding, error) {
 // CheckAs scans a text as if it were the file with this path. The sections of the .vale.ini
 // that name a path or a glob then apply, as they do in a run on the file.
 func (v *Vale) CheckAs(name, text string) ([]Finding, error) {
-	marked, back := markIgnored(text, v.ignore)
+	marked, back := markIgnored(text, v.hidden())
 	r, err := v.c.LintStringAs(marked, name)
 	return v.findings(text, back, r, err)
 }
@@ -66,7 +71,12 @@ func (v *Vale) findings(text string, back func(line, col int) int, r *vale.Resul
 			out = append(out, Finding{Checker: "vale", Line: a.Line, Column: col, Rule: a.Check, Message: a.Message})
 		}
 	}
-	return out, nil
+	return dropAllowed(out, v.allow), nil
+}
+
+// hidden gives each pattern that Vale reads as code.
+func (v *Vale) hidden() []*regexp.Regexp {
+	return append(slices.Clone(v.ignore), allowExprs(v.allow)...)
 }
 
 // markIgnored wraps each match of a pattern in backticks, line by line, so Markdown reads it as
