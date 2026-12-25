@@ -14,6 +14,12 @@ vcs release download <tag> [name] --dir <folder> [--replace]
 
 One row for each file: path, size in bytes.
 
+## Forges
+
+| Forgejo | Gitea | GitHub |
+|---|---|---|
+| yes | yes | yes |
+
 ## Example
 
 The output below is an example with made-up data, not a real run.

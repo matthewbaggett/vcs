@@ -14,6 +14,12 @@ vcs pr bind [<number>] [--branch <name>]
 
 A pr row: pr, number, state, draft, mergeable, conflicted files, ci, head sha, url. Then one red row for each red job: red, run id, job id, job name, first error. A line on stderr says how to wait: vcs pr watch.
 
+## Forges
+
+| Forgejo | Gitea | GitHub |
+|---|---|---|
+| yes | yes | yes |
+
 ## Example
 
 The output below is an example with made-up data, not a real run.

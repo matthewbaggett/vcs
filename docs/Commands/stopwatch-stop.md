@@ -14,6 +14,14 @@ vcs stopwatch stop <n>
 
 One row: `stopped`, the number, and `forge` or `local`, which says where the time went. For a timer of this machine, two more columns hold the duration in seconds and as 1h25m0s. A local duration is one second or more.
 
+## Forges
+
+| Forgejo | Gitea | GitHub |
+|---|---|---|
+| yes | yes | yes |
+
+On a forge with no timer, `vcs` keeps the timer on this machine.
+
 ## Example
 
 The output below is an example with made-up data, not a real run.

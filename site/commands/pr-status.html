@@ -18,6 +18,23 @@
 </code></pre>
 <h2 id="output">Output</h2>
 <p>One row, tab-separated, with no header by default: state, draft, mergeable, conflicted files, ci, head sha, url. With --pushed, an eighth column holds the commit time of the head commit, as Zulu time. With --header, a first row names each column: state, draft, mergeable, conflicted_files, ci, head_sha, url, and pushed. With --json, one line of JSON holds the same fields, and conflicted_files is a list.</p>
+<h2 id="forges">Forges</h2>
+<table>
+<thead>
+<tr>
+<th>Forgejo</th>
+<th>Gitea</th>
+<th>GitHub</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+</tbody>
+</table>
 <h2 id="example">Example</h2>
 <p>The output below is an example with made-up data, not a real run.</p>
 <pre><code class="language-text">$ vcs pr status 12

@@ -14,6 +14,14 @@ vcs board add <board-id> <n>...
 
 One line: `ok`.
 
+## Forges
+
+| Forgejo | Gitea | GitHub |
+|---|---|---|
+| yes | not tested | yes |
+
+Forgejo and Gitea need a web session for some board calls. Gitea has no API for boards, and the live suite has no web session.
+
 ## Example
 
 The output below is an example with made-up data, not a real run.

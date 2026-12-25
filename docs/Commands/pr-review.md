@@ -14,6 +14,12 @@ vcs pr review <n> (--body <text> | --body-file <path>) [--event comment|approve|
 
 One row: the id of the review and its web address.
 
+## Forges
+
+| Forgejo | Gitea | GitHub |
+|---|---|---|
+| yes | yes | yes |
+
 ## Example
 
 The output below is an example with made-up data, not a real run.

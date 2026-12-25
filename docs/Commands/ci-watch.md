@@ -14,6 +14,12 @@ vcs ci watch [<branch|tag|commit>] [--interval <seconds>] [--timeout <seconds>] 
 
 A person at a terminal also gets the job graph of a run. It shows the state and time of each job. A line runs to each job that waits on it. Pipes and agents get no graph. A line for each job that changes state: time, run, job name, and state. A red job adds the vcs ci log command. Then a RESULT line.
 
+## Forges
+
+| Forgejo | Gitea | GitHub |
+|---|---|---|
+| yes | yes | yes |
+
 ## Example
 
 The output below is an example with made-up data, not a real run.

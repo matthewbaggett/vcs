@@ -117,6 +117,12 @@ func (c *Client) CIRerun(ctx context.Context, runID int64, failedOnly bool) erro
 	return nil
 }
 
+// Post calls one API route that takes no body. A driver that builds on this one uses it.
+func (c *Client) Post(ctx context.Context, path string) error {
+	_, err := c.call(ctx, http.MethodPost, path, nil)
+	return err
+}
+
 // Attach uploads each file with the asset route and returns the download addresses.
 func (c *Client) Attach(ctx context.Context, n int, files []string) ([]forge.Asset, error) {
 	// With no token or login the server refuses each upload. Stop before any request, as

@@ -14,6 +14,16 @@ vcs attach <n> <file>... [--comment] [--title <text>]
 
 One row for each file: name, download address. With --comment, a last line `comment posted`.
 
+## Forges
+
+| Forgejo | Gitea | GitHub |
+|---|---|---|
+| yes | yes | no |
+
+A forge with `no` exits 69.
+
+GitHub has no public route for a file on an issue.
+
 ## Example
 
 The output below is an example with made-up data, not a real run.

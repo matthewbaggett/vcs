@@ -14,6 +14,14 @@ vcs stopwatch list [--check]
 
 One row for each stopwatch: repository, issue, seconds, created. A timer of this machine has a fifth column, `local:` and its host. Only this machine shows it.
 
+## Forges
+
+| Forgejo | Gitea | GitHub |
+|---|---|---|
+| yes | yes | yes |
+
+On a forge with no timer, `vcs` keeps the timer on this machine.
+
 ## Example
 
 The output below is an example with made-up data, not a real run.

@@ -14,6 +14,12 @@ vcs comment list <n>
 
 One row for each comment, tab-separated: id, user, created, body, updated. The body is on one line, and each newline is the two characters \n.
 
+## Forges
+
+| Forgejo | Gitea | GitHub |
+|---|---|---|
+| yes | yes | yes |
+
 ## Example
 
 The output below is an example with made-up data, not a real run.

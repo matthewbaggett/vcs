@@ -5,6 +5,8 @@ package gitea
 import (
 	"context"
 	"errors"
+	"fmt"
+	"slices"
 	"strconv"
 
 	"git.grey.ooo/packages/vcs/pkg/forge"
@@ -14,10 +16,11 @@ import (
 // Client talks to one repository on a Gitea server.
 type Client struct {
 	*forgejo.Client
+	repo string
 }
 
 // New builds the driver from the settings that the Forgejo driver takes.
-func New(cfg forgejo.Config) *Client { return &Client{Client: forgejo.New(cfg)} }
+func New(cfg forgejo.Config) *Client { return &Client{Client: forgejo.New(cfg), repo: cfg.Repo} }
 
 var (
 	_ forge.Client               = (*Client)(nil)
@@ -52,4 +55,21 @@ func (c *Client) InlineDelete(ctx context.Context, pr int, id int64) error {
 		return err
 	}
 	return c.CommentDelete(ctx, id)
+}
+
+// CIRerun restarts a run, or its failed jobs. Gitea has API routes for both, so a token is
+// enough. Forgejo has none, and its driver needs a web session.
+func (c *Client) CIRerun(ctx context.Context, runID int64, failedOnly bool) error {
+	verb := "rerun"
+	if failedOnly {
+		jobs, err := c.CIJobs(ctx, runID)
+		if err != nil {
+			return err
+		}
+		if !slices.ContainsFunc(jobs, func(j forge.Job) bool { return j.Status == "failure" || j.Status == "cancelled" }) {
+			return fmt.Errorf("run %d has no failed job", runID)
+		}
+		verb = "rerun-failed-jobs"
+	}
+	return c.Post(ctx, fmt.Sprintf("repos/%s/actions/runs/%d/%s", c.repo, runID, verb))
 }

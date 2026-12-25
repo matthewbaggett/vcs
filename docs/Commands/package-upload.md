@@ -14,6 +14,14 @@ vcs package upload <name> <version> <file> [--sha256 <hex>] [--max-mib <n>] [--s
 
 A first row: ok, the download address, the checksum of the file. With --dry-run the first word is dry-run, and the verb sends nothing. Then the list rows of the same name, so the old versions show at once.
 
+## Forges
+
+| Forgejo | Gitea | GitHub |
+|---|---|---|
+| yes | yes | no |
+
+A forge with `no` exits 69.
+
 ## Example
 
 The output below is an example with made-up data, not a real run.

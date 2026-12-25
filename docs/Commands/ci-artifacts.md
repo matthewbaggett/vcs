@@ -14,6 +14,14 @@ vcs ci artifacts <run-id|run-address>
 
 One row for each artifact, tab-separated: artifact-id, name, uncompressed size in bytes, note. The note is `expired` for an artifact that the server removed. An empty list is not an error.
 
+## Forges
+
+| Forgejo | Gitea | GitHub |
+|---|---|---|
+| yes | yes | yes |
+
+An older Forgejo server has no artifact route, and the verb exits 69 there.
+
 ## Example
 
 The output below is an example with made-up data, not a real run.

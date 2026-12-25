@@ -14,6 +14,12 @@ vcs release list [--limit <n>]
 
 One row for each release, tab-separated: tag, state (draft, prerelease, or published), title, time, number of files, address.
 
+## Forges
+
+| Forgejo | Gitea | GitHub |
+|---|---|---|
+| yes | yes | yes |
+
 ## Example
 
 The output below is an example with made-up data, not a real run.

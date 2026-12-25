@@ -14,6 +14,14 @@ vcs ci rerun <run-id|run-address> [--failed]
 
 One row: `rerun` and the run-id.
 
+## Forges
+
+| Forgejo | Gitea | GitHub |
+|---|---|---|
+| yes | yes | yes |
+
+Forgejo needs a web session, because it has no API route for a rerun. Gitea takes a token.
+
 ## Example
 
 The output below is an example with made-up data, not a real run.

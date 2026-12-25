@@ -14,6 +14,12 @@ vcs secret list
 
 One row for each secret, sorted by name: name, created.
 
+## Forges
+
+| Forgejo | Gitea | GitHub |
+|---|---|---|
+| yes | yes | yes |
+
 ## Example
 
 The output below is an example with made-up data, not a real run.

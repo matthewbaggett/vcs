@@ -14,6 +14,12 @@ vcs issue create <title> (--body <text> | --body-file <path>)
 
 One row: the number and the web address.
 
+## Forges
+
+| Forgejo | Gitea | GitHub |
+|---|---|---|
+| yes | yes | yes |
+
 ## Example
 
 The output below is an example with made-up data, not a real run.

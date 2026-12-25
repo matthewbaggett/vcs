@@ -14,6 +14,12 @@ vcs auth status [--host <host>] [--repo <owner/name>]
 
 One row for each forge: the host, the kind, the source, and the result. The places of stored tokens and the names of the stored secrets go to standard error.
 
+## Forges
+
+| Forgejo | Gitea | GitHub |
+|---|---|---|
+| yes | yes | yes |
+
 ## Example
 
 The output below is an example with made-up data, not a real run.
