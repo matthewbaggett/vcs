@@ -33,7 +33,8 @@ type Checker interface {
 // Lexi checks a text for insensitive or inconsiderate writing. It holds no global state, so
 // many goroutines can share one value.
 type Lexi struct {
-	l *lexi.Linter
+	l     *lexi.Linter
+	allow []string
 }
 
 // NewLexi builds a lexi checker. Pass the options of an .alexrc file, or zero Options.
@@ -45,17 +46,21 @@ func NewLexi(o lexi.Options) (*Lexi, error) {
 	return &Lexi{l: l}, nil
 }
 
+// SetAllow sets the rules and words that the checker excepts.
+func (x *Lexi) SetAllow(entries []string) { x.allow = entries }
+
 // Name returns the name of the checker.
 func (*Lexi) Name() string { return "lexi" }
 
 // Check scans a Markdown text.
 func (x *Lexi) Check(text string) ([]Finding, error) {
-	fs, err := x.l.Check(text, lexi.Markdown)
+	marked, back := markIgnored(text, allowExprs(x.allow))
+	fs, err := x.l.Check(marked, lexi.Markdown)
 	out := make([]Finding, 0, len(fs))
 	for _, f := range fs {
-		out = append(out, Finding{Checker: "lexi", Line: f.Line, Column: f.Column, Rule: f.RuleID, Message: f.Message, Source: f.Source})
+		out = append(out, Finding{Checker: "lexi", Line: f.Line, Column: back(f.Line, f.Column), Rule: f.RuleID, Message: f.Message, Source: f.Source})
 	}
-	return out, err
+	return dropAllowed(out, x.allow), err
 }
 
 // Run runs each checker on the text and returns all findings in order of position. A checker

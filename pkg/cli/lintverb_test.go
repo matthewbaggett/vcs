@@ -174,3 +174,32 @@ func TestLintReplacesTheOldNamesInTheLists(t *testing.T) {
 		}
 	}
 }
+
+func TestLintRulesWhyAllow(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	code, out := lintRun(t, "", "rules")
+	if code != ExitOK || !strings.Contains(out, "lexi\tretext-equality\terror\t(built in)") {
+		t.Errorf("rules: %d %q", code, out)
+	}
+	if code, out := lintRun(t, "", "why", "her-him"); code != ExitOK || !strings.Contains(out, "vcs lint allow her-him") {
+		t.Errorf("why: %d %q", code, out)
+	}
+	if code, out := lintRun(t, "", "why", "no-such-rule"); code != ExitFail || !strings.Contains(out, "no rule") {
+		t.Errorf("unknown rule: %d %q", code, out)
+	}
+	if code, out := lintRun(t, "", "allow", "hostname"); code != ExitOK || !strings.Contains(out, "added \"hostname\"") {
+		t.Errorf("allow: %d %q", code, out)
+	}
+	if code, out := lintRun(t, "", "allow", "hostname"); code != ExitOK || !strings.Contains(out, "already has") {
+		t.Errorf("allow again: %d %q", code, out)
+	}
+	if code, _ := lintRun(t, "", "allow", " "); code != ExitFail {
+		t.Errorf("empty entry: %d", code)
+	}
+	for _, args := range [][]string{{"rules", "x"}, {"why"}, {"allow"}, {"allow", "a", "b"}} {
+		if code, _ := lintRun(t, "", args...); code != ExitUsage {
+			t.Errorf("%v: %d", args, code)
+		}
+	}
+}

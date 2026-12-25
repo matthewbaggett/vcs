@@ -19,6 +19,21 @@ import (
 // lintVerb runs the verbs of `vcs lint`. Each one checks text and sends nothing.
 func lintVerb(ctx context.Context, v Verb, o opts, env Env) int {
 	switch v.Name {
+	case "rules":
+		if len(o.pos) != 0 {
+			return usage(env, v)
+		}
+		return lintRules(o, env)
+	case "why":
+		if len(o.pos) != 1 {
+			return usage(env, v)
+		}
+		return lintWhy(o, env)
+	case "allow":
+		if len(o.pos) != 1 {
+			return usage(env, v)
+		}
+		return lintAllow(ctx, o.pos[0], env)
 	case "files":
 		return lintFiles(ctx, o.pos, env)
 	case "staged":
@@ -271,4 +286,74 @@ func trackedMarkdown(ctx context.Context, env Env) ([]string, error) {
 		}
 	}
 	return out, nil
+}
+
+// valeChoice gives the Vale config that the caller named, or "".
+func valeChoice(o opts, env Env) string {
+	if f := o.flags["vale-config"]; f != "" {
+		return f
+	}
+	return env.Getenv("VCS_VALE_CONFIG")
+}
+
+// lintRules lists the active rules.
+func lintRules(o opts, env Env) int {
+	wd, err := os.Getwd()
+	if err != nil {
+		return fail(env, err)
+	}
+	rules, err := lint.Describe(wd, valeChoice(o, env))
+	if err != nil {
+		return fail(env, err)
+	}
+	for _, r := range rules {
+		row(env, r.Checker, r.Name, r.Level, r.File)
+	}
+	return ExitOK
+}
+
+// lintWhy explains one rule.
+func lintWhy(o opts, env Env) int {
+	wd, err := os.Getwd()
+	if err != nil {
+		return fail(env, err)
+	}
+	rule := o.pos[0]
+	e, err := lint.Explain(wd, valeChoice(o, env), rule)
+	if err != nil {
+		return fail(env, err)
+	}
+	if e == nil {
+		fprintf(env.Stderr, "vcs: no rule %q. Give the rule that a finding names, as vcs lint rules lists it\n", rule)
+		return ExitFail
+	}
+	fprintf(env.Stdout, "%s (%s)\n\n%s\n", e.Rule, e.Checker, e.Message)
+	if e.Link != "" {
+		fprintf(env.Stdout, "See: %s\n", e.Link)
+	}
+	if e.File != "" {
+		fprintf(env.Stdout, "Defined in: %s\n", e.File)
+	}
+	fprintf(env.Stdout, "\nTo fix it, change the text as the message says. To except the rule in this project, run vcs lint allow %s\n", e.Rule)
+	return ExitOK
+}
+
+// lintAllow adds an exception to the .vcs.toml at the top of the work tree.
+func lintAllow(ctx context.Context, entry string, env Env) int {
+	path := lint.AllowName
+	if env.Exec != nil {
+		if top, code := (gitRunner{ctx: ctx, env: env}).query("rev-parse", "--show-toplevel"); code == 0 && top != "" {
+			path = filepath.Join(top, lint.AllowName)
+		}
+	}
+	added, err := lint.Allow(path, entry)
+	if err != nil {
+		return fail(env, err)
+	}
+	if !added {
+		fprintf(env.Stdout, "vcs: lint allow: %s already has %q\n", path, entry)
+		return ExitOK
+	}
+	fprintf(env.Stdout, "vcs: lint allow: added %q to %s. Commit that file\n", entry, path)
+	return ExitOK
 }
