@@ -115,8 +115,9 @@ The watcher gives each client a fingerprint of three parts:
 
 So two worktrees of one project are two sessions, and two agents in one worktree stay apart when
 each has a session name. A plain shell still has an identity: its worktree. A new agent session in
-a worktree starts with no subscriptions. A test must show whether a subagent gets its own session
-name. `vcs watcher status` and the web page show the fingerprint of each client.
+a worktree starts with no subscriptions. A test on 2026-12-25 showed that a subagent of Claude Code gets the
+same session ID as its parent, so the two share subscriptions in one worktree. A subagent with
+its own worktree counts as a new session. `VCS_SESSION` sets a subagent apart. `vcs watcher status` and the web page show the fingerprint of each client.
 
 | Verb | Job |
 |---|---|
