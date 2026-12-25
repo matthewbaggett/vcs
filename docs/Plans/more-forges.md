@@ -1,7 +1,7 @@
 # Plan: How `vcs` gets drivers for more forges
 
 This plan answers [issue 297](https://git.grey.ooo/packages/vcs/issues/297). It adds no code.
-The owner has not approved it. The facts come from a search on 2026-12-25. A `?` marks a fact
+The owner chose the order and approved the plan on 2026-12-25. The facts come from a search on 2026-12-25. A `?` marks a fact
 that nobody confirmed on an official page. Check it again before you build on it.
 
 ## Answer
@@ -15,9 +15,9 @@ as `vcs` knows it.
 | 0 | Cut the seams | Each later driver depends on it |
 | 1 | Codeberg: test and document | It runs Forgejo |
 | 2 | GitLab | The most used of the rest, and it has a test image |
-| 3 | Azure DevOps | The next most used. No test image |
-| 4 | Bitbucket Cloud | No issues, so it is small |
-| 5 | Bitbucket Data Center | A separate API from the Cloud one |
+| 3 | Bitbucket Data Center | It has a test image. A separate API from the Cloud one |
+| 4 | Azure DevOps | The next most used. No test image |
+| 5 | Bitbucket Cloud | No test image. No issues, so it is small |
 | Later | Gerrit, then SourceHut | A different review model |
 
 The Stack Overflow survey of 2025 gives GitHub 81.1%, GitLab 35.6%, and Azure DevOps 16.6%. It
@@ -146,12 +146,12 @@ A driver also gives the watcher of [watcher.md](watcher.md) the state of a pull 
 the forge reports its rate limit. A driver that lacks a part leaves it out of the forecast and
 the merge order.
 
-## Choices for the owner
+## Choices
 
-| Choice | Recommendation |
+| Choice | Decision |
 |---|---|
-| The order | As in [the answer](#answer). Move a forge up when a user needs it |
-| Gerrit and SourceHut | Wait for a user |
+| The order | Forges that a container can test come first, as in [the answer](#answer) |
+| Gerrit and SourceHut | Wait for a user. Then Gerrit first, because it has a test image |
 | A forge with no test image | Stored answers in CI, and a live check by hand |
 | Third-party client libraries | None, unless one saves much work |
 
