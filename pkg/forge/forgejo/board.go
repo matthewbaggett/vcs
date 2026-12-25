@@ -19,8 +19,11 @@ import (
 // a public repo needs no session. A write needs one.
 
 var (
-	colRe    = regexp.MustCompile(`class="project-column"[^>]*data-id="(\d+)"`)
-	colName  = regexp.MustCompile(`project-column-title-label">([^<]*)<`)
+	colRe   = regexp.MustCompile(`class="project-column"[^>]*data-id="(\d+)"`)
+	colName = regexp.MustCompile(`project-column-title-label">([^<]*)<`)
+	// Gitea puts the column title on the line after this class, at times after an icon.
+	colOpen  = regexp.MustCompile(`class="project-column-title-text`)
+	iconRe   = regexp.MustCompile(`<svg.*</svg>`)
 	cardRe   = regexp.MustCompile(`class="issue-card[^"]*"[^>]*data-issue="(\d+)"`)
 	cardLink = regexp.MustCompile(`class="issue-card-title[^"]*"[^>]*href="[^"]*/(?:issues|pulls)/(\d+)">([^<]*)<`)
 )
@@ -75,7 +78,7 @@ func (c *Client) BoardList(ctx context.Context, closed bool) ([]forge.Board, err
 	if closed {
 		state = "closed"
 	}
-	re := regexp.MustCompile(`<a class="muted tw-break-anywhere" href="/` + regexp.QuoteMeta(c.cfg.Repo) + `/projects/(\d+)">([^<]*)</a>`)
+	re := regexp.MustCompile(`<a class="muted(?: tw-break-anywhere)?" href="/` + regexp.QuoteMeta(c.cfg.Repo) + `/projects/(\d+)">([^<]*)</a>`)
 	var out []forge.Board
 	seen := map[string]bool{}
 	for page := 1; page <= 10; page++ {
@@ -116,7 +119,17 @@ func (c *Client) boardPage(ctx context.Context, board string) (string, []forge.C
 	}
 	var cards []forge.Card
 	var col, ctitle, iid string
+	titleNext := false
 	for _, line := range strings.Split(string(body), "\n") {
+		if titleNext {
+			titleNext = false
+			ctitle = text(strings.TrimSpace(iconRe.ReplaceAllString(line, "")))
+			continue
+		}
+		if col != "" && ctitle == "" && colOpen.MatchString(line) {
+			titleNext = true
+			continue
+		}
 		if m := colRe.FindStringSubmatch(line); m != nil {
 			col, ctitle, iid = m[1], "", ""
 			continue
