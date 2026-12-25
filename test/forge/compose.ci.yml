@@ -15,6 +15,12 @@ services:
     environment:
       SSL_CERT_FILE: ""
 
+  gitea-runner:
+    volumes: !reset []
+    environment:
+      SSL_CERT_FILE: ""
+      GITEA_INSTANCE_URL: http://127.0.0.1:443/
+
   gitea:
     ports: !reset []
     volumes: !reset []

@@ -1,3 +1,4 @@
 TestSecretsAndPackages/package # a second link of a package gets 400. Issue 294.
 TestGitAndPullRequests/status_and_statuses # pr statuses by number gets 404. Issue 294.
 TestReviewVerbs/delete_needs_the_pull_request # an inline delete gets 405. Issue 294.
+TestCI # ci runs prints "completed" for a run that passed. Issue 294.

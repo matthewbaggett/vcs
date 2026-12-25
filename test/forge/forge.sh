@@ -64,8 +64,32 @@ down() {
   rm -rf "${FORGE_STATE:?}/$forge"
 }
 
-# start_runner registers a runner with a new secret, then starts it.
-start_runner() {
+# run_service starts the runner of a forge, with its settings from the runner folder. A CI job
+# cannot mount a folder, so it copies the folder in.
+run_service() {
+  local forge=$1
+  if [ -z "${FORGE_CI:-}" ]; then
+    compose "$forge" up -d --no-deps "$forge-runner"
+  else
+    compose "$forge" create --no-recreate "$forge-runner"
+    compose "$forge" cp "$FORGE_STATE/$forge/runner" "$forge-runner:/etc/"
+    compose "$forge" start "$forge-runner"
+  fi
+}
+
+# start_gitea_runner asks Gitea for a registration token. The runner registers with it.
+start_gitea_runner() {
+  local dir="$FORGE_STATE/gitea/runner"
+  mkdir -p "$dir"
+  # The runner runs as another user. The token is good for one throwaway server only.
+  compose gitea exec -T -u git gitea gitea actions generate-runner-token | tr -d '\r\n' >"$dir/token"
+  [ -s "$dir/token" ] || die "gitea gave no runner token"
+  chmod 644 "$dir/token"
+  run_service gitea
+}
+
+# start_forgejo_runner registers a runner with a new secret, then starts it.
+start_forgejo_runner() {
   local addr=$1 secret uuid url dir="$FORGE_STATE/forgejo/runner"
   url="https://$addr/"
   # In CI the runner is next to a server that speaks http.
@@ -89,13 +113,7 @@ server:
       token: $secret
 EOF
   chmod 644 "$dir/config.yml"
-  if [ -z "${FORGE_CI:-}" ]; then
-    compose forgejo up -d --no-deps forgejo-runner
-  else
-    compose forgejo create --no-recreate forgejo-runner
-    compose forgejo cp "$dir" forgejo-runner:/etc/
-    compose forgejo start forgejo-runner
-  fi
+  run_service forgejo
 }
 
 # start_proxy joins the job to the network of the server and ends the TLS in the job.
@@ -150,19 +168,19 @@ up() {
       -d '{"name":"scratch","auto_init":true,"default_branch":"main"}' \
       "https://$addr/api/v1/user/repos" >/dev/null
 
-  # Only Forgejo has a runner in the stack. TestCI skips on a server with none.
-  local ci=0
-  if [ "$forge" = forgejo ]; then
-    start_runner "$addr"
-    ci=1
-  fi
+  # Each forge reads its own workflow folder.
+  local workflows=".$forge/workflows"
+  case $forge in
+  forgejo) start_forgejo_runner "$addr" ;;
+  gitea) start_gitea_runner ;;
+  esac
 
   (
     umask 077
     cat >"$state/env" <<EOF
 export VCS_LIVE_HOST=$addr
 export VCS_LIVE_REPO=tester/scratch
-export VCS_LIVE_CI=$ci
+export VCS_LIVE_WORKFLOWS=$workflows
 export VCS_LIVE_SESSION=0
 export VCS_TOKEN=$token
 export SSL_CERT_FILE=$state/certs/cert.pem
