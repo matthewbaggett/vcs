@@ -1,0 +1,216 @@
+#!/usr/bin/env bash
+# Bring up a throwaway Forgejo or Gitea, run the live suite on it, and remove it.
+# Linux only. See docs/Live-Tests.md.
+#
+#   test/forge/forge.sh test <forgejo|gitea> [version] [-- go test flags]
+#   test/forge/forge.sh matrix
+#   test/forge/forge.sh up <forgejo|gitea> [version]
+#   test/forge/forge.sh down [forgejo|gitea]
+set -euo pipefail
+
+FORGES="forgejo gitea"
+
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+export FORGE_STATE="$here/.state"
+
+die() {
+  echo "forge: $*" >&2
+  exit 1
+}
+
+usage() {
+  sed -n '5,8s/^# *//p' "${BASH_SOURCE[0]}" >&2
+  exit 64
+}
+
+# versions lists what `matrix` runs. Add a version here.
+versions() {
+  case $1 in forgejo) echo 15 17 ;; gitea) echo 1.26 1.27 ;; esac
+}
+
+# address, cli and version_var are all that differ between the forges. A new forge adds one
+# line to each and to versions, one service to compose.yml, and its name to FORGES.
+address() {
+  case $1 in forgejo) echo 127.0.0.2 ;; gitea) echo 127.0.0.3 ;; *) die "no forge named $1" ;; esac
+}
+cli() {
+  case $1 in forgejo) echo forgejo ;; gitea) echo gitea ;; esac
+}
+version_var() {
+  case $1 in forgejo) echo FORGEJO_VERSION ;; gitea) echo GITEA_VERSION ;; esac
+}
+
+compose() {
+  local forge=$1
+  shift
+  docker compose -p "vcs-forge-$forge" -f "$here/compose.yml" "$@"
+}
+
+down() {
+  local forge=$1
+  compose "$forge" down -v --remove-orphans >/dev/null 2>&1 || die "cannot remove $forge"
+  rm -rf "${FORGE_STATE:?}/$forge"
+}
+
+# start_runner registers a runner with a new secret, then starts it.
+start_runner() {
+  local addr=$1 secret uuid dir="$FORGE_STATE/forgejo/runner"
+  secret=$(openssl rand -hex 20)
+  uuid=$(printf %s "$secret" | compose forgejo exec -T -u git forgejo forgejo forgejo-cli actions register \
+    --secret-stdin --scope tester --labels ubuntu-latest --name test | tr -d '\r\n')
+  [ -n "$uuid" ] || die "forgejo gave no runner id"
+  mkdir -p "$dir"
+  # The runner runs as another user. The secret is good for one throwaway server only.
+  cat >"$dir/config.yml" <<EOF
+runner:
+  labels: ["ubuntu-latest:host"]
+cache:
+  enabled: false
+server:
+  connections:
+    test:
+      url: https://$addr/
+      uuid: $uuid
+      token: $secret
+EOF
+  chmod 644 "$dir/config.yml"
+  compose forgejo up -d --no-deps forgejo-runner
+}
+
+# up starts a new server, then makes the user, the token and the scratch repository.
+up() {
+  local forge=$1 version=${2:-} addr state
+  addr=$(address "$forge")
+  state="$FORGE_STATE/$forge"
+  [ -z "$version" ] || export "$(version_var "$forge")=$version"
+  down "$forge"
+
+  mkdir -p "$state/certs"
+  openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 2 \
+    -subj /CN=vcs-test-forge -addext "subjectAltName=IP:$addr,DNS:localhost" \
+    -keyout "$state/certs/key.pem" -out "$state/certs/cert.pem" 2>/dev/null
+  # The server runs as another user. The key protects one throwaway server on loopback.
+  chmod 644 "$state/certs/key.pem" "$state/certs/cert.pem"
+
+  compose "$forge" up -d "$forge"
+  local i
+  for i in $(seq 1 120); do
+    curl -fsS --cacert "$state/certs/cert.pem" "https://$addr/api/v1/version" >/dev/null 2>&1 && break
+    [ "$i" -lt 120 ] || {
+      compose "$forge" logs --tail 40 "$forge" >&2
+      die "$forge did not start"
+    }
+    sleep 1
+  done
+
+  local bin password token
+  bin=$(cli "$forge")
+  password=$(openssl rand -hex 16)
+  compose "$forge" exec -T -u git "$forge" "$bin" admin user create --admin --username tester \
+    --password "$password" --email tester@example.test --must-change-password=false >/dev/null
+  token=$(compose "$forge" exec -T -u git "$forge" "$bin" admin user generate-access-token \
+    --username tester --token-name live --scopes all --raw | tr -d '\r\n')
+  [ -n "$token" ] || die "$forge gave no token"
+
+  # The header goes through stdin, so the token is in no process list.
+  printf 'header = "Authorization: token %s"\n' "$token" |
+    curl -fsS -K - --cacert "$state/certs/cert.pem" -H 'Content-Type: application/json' \
+      -d '{"name":"scratch","auto_init":true,"default_branch":"main"}' \
+      "https://$addr/api/v1/user/repos" >/dev/null
+
+  # Only Forgejo has a runner in the stack. TestCI skips on a server with none.
+  local ci=0
+  if [ "$forge" = forgejo ]; then
+    start_runner "$addr"
+    ci=1
+  fi
+
+  (
+    umask 077
+    cat >"$state/env" <<EOF
+export VCS_LIVE_HOST=$addr
+export VCS_LIVE_REPO=tester/scratch
+export VCS_LIVE_CI=$ci
+export VCS_LIVE_SESSION=0
+export VCS_TOKEN=$token
+export SSL_CERT_FILE=$state/certs/cert.pem
+export GIT_SSL_CAINFO=$state/certs/cert.pem
+EOF
+  )
+}
+
+# run_suite runs the live suite with a clean environment and an empty home, so the run reads
+# no token, login or git setting of the person who starts it.
+run_suite() {
+  local forge=$1
+  shift
+  local state="$FORGE_STATE/$forge" home root gocache gomodcache
+  home="$state/home"
+  root=$(cd "$here/../.." && pwd)
+  mkdir -p "$home"
+  (cd "$root" && go mod download)
+  gocache=$(go env GOCACHE)
+  gomodcache=$(go env GOMODCACHE)
+  printf '[user]\n\tname = Tester\n\temail = tester@example.test\n[init]\n\tdefaultBranch = main\n' >"$home/.gitconfig"
+  (
+    cd "$root"
+    # shellcheck disable=SC2016 # the inner shell expands the variables
+    env -i PATH="$PATH" HOME="$home" GOCACHE="$gocache" GOMODCACHE="$gomodcache" GOFLAGS="${GOFLAGS:-}" \
+      bash -c '. "$1"; shift; exec go test -tags live ./live/ -count=1 -timeout 15m "$@"' \
+      suite "$state/env" "$@"
+  )
+}
+
+test_forge() {
+  local forge=$1 version=$2
+  shift 2
+  trap 'down "$forge"' EXIT
+  up "$forge" "$version"
+  echo "forge: the live suite on $forge ${version:-(default version)}"
+  run_suite "$forge" "$@"
+}
+
+# matrix runs each version of each forge, one after the other, and names each that failed.
+matrix() {
+  local forge version bad=""
+  for forge in $FORGES; do
+    for version in $(versions "$forge"); do
+      "${BASH_SOURCE[0]}" test "$forge" "$version" || bad="$bad $forge:$version"
+    done
+  done
+  [ -z "$bad" ] || die "the suite is red on$bad"
+  echo "forge: the suite is green on each version"
+}
+
+cmd=${1:-}
+[ $# -eq 0 ] || shift
+case $cmd in
+test)
+  [ $# -ge 1 ] || usage
+  forge=$1
+  shift
+  version=""
+  if [ $# -gt 0 ] && [ "$1" != -- ]; then
+    version=$1
+    shift
+  fi
+  [ "${1:-}" != -- ] || shift
+  address "$forge" >/dev/null
+  test_forge "$forge" "$version" "$@"
+  ;;
+matrix) matrix ;;
+up)
+  [ $# -ge 1 ] || usage
+  address "$1" >/dev/null
+  up "$1" "${2:-}"
+  echo "forge: $1 is up on https://$(address "$1")/ with the user tester."
+  echo "forge: its settings, with the token, are in $FORGE_STATE/$1/env"
+  ;;
+down)
+  for forge in ${1:-$FORGES}; do
+    address "$forge" >/dev/null
+    down "$forge"
+  done
+  ;;
+*) usage ;;
+esac
