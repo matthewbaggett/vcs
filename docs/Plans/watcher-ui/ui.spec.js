@@ -1,6 +1,6 @@
 const { test, expect } = require('@playwright/test');
 
-const views = ['pulls', 'sessions', 'requests', 'limits', 'store', 'design'];
+const views = ['forecast', 'pulls', 'sessions', 'requests', 'limits', 'store', 'design'];
 let problems;
 
 test.beforeEach(async ({ page, baseURL }) => {
@@ -45,6 +45,7 @@ test('the theme follows the system, and a choice overrides it', async ({ page })
 });
 
 test('the filter narrows the waiting table', async ({ page }) => {
+  await open(page, 'pulls');
   const rows = page.locator('#waiting tbody tr:visible');
   await expect(rows).toHaveCount(6);
   await page.fill('#filter', 'maria');
@@ -147,6 +148,7 @@ test('a write shows its method, what it sent, and that it ran once', async ({ pa
 });
 
 test('the page starts compact, and the density menu changes and keeps the row height', async ({ page }) => {
+  await open(page, 'pulls');
   const height = () => page.locator('#waiting tbody tr').first().evaluate((el) => el.getBoundingClientRect().height);
   await expect(page.locator('#density')).toHaveValue('compact');
   const compact = await height();
@@ -162,4 +164,15 @@ test('each token shows a light and a dark swatch', async ({ page }) => {
   const values = await page.locator('#swatches .chip code').allTextContents();
   expect(values.length).toBeGreaterThan(60);
   for (const v of values) expect(v).toMatch(/^#[0-9a-f]{6}$/);
+});
+
+test('the forecast is the first view, and names who, where, and when', async ({ page }) => {
+  await expect(page.locator('#forecast')).toBeVisible();
+  await expect(page.locator('#agents tbody tr')).toHaveCount(3);
+  const sure = page.locator('#clashes tbody tr').first();
+  await expect(sure).toContainText('Will conflict');
+  await expect(sure).toContainText('agent A');
+  await expect(sure).toContainText('agent B');
+  await expect(sure).toContainText('fetch.go');
+  await expect(page.locator('#plan b')).toHaveCount(2);
 });

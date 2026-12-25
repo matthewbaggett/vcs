@@ -156,6 +156,18 @@ pre { margin: 0 0 12px; padding: 10px; background: var(--subtle); border: 1px so
 .chip b { width: 36px; height: 20px; border: 1px solid var(--border-strong); border-radius: 2px; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
+.plan { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 4px var(--gap); align-items: center; }
+.track { position: relative; height: 18px; border-bottom: 1px solid var(--border); }
+.track i { position: absolute; top: 1px; height: 15px; padding: 0 4px; overflow: hidden; white-space: nowrap; font-style: normal; font-size: 11px; line-height: 13px; border: 1px solid; border-radius: 2px; }
+.track .work { background: var(--run-bg); color: var(--run-fg); border-color: var(--run-line); }
+.track .merge { background: var(--ok-bg); color: var(--ok-fg); border-color: var(--ok-line); }
+.track .wait { background: var(--warn-bg); color: var(--warn-fg); border-color: var(--warn-line); }
+.track .bad { background: var(--err-bg); color: var(--err-fg); border-color: var(--err-line); }
+.track b { position: absolute; top: 4px; width: 10px; height: 10px; margin-left: -5px; background: var(--err-fg); transform: rotate(45deg); }
+.ticks { display: flex; justify-content: space-between; color: var(--text-3); font-size: 11px; }
+.events { margin: var(--gap) 0 0; padding-left: 18px; }
+#clashes td:last-child, #agents td:nth-child(5) { white-space: normal; }
+
 @media (max-width: 1000px) { .two { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 720px) {
   .app { grid-template-columns: minmax(0, 1fr); align-content: start; }
@@ -171,8 +183,9 @@ pre { margin: 0 0 12px; padding: 10px; background: var(--subtle); border: 1px so
     <div class="product">vcs server<span>this computer, your user only</span></div>
     <nav aria-label="Views">
       <h2>Work</h2>
+      <a href="#forecast">Forecast <span>2</span></a>
       <a href="#pulls">Pull requests <span>6</span></a>
-      <a href="#sessions">Sessions <span>3</span></a>
+      <a href="#sessions">Sessions <span>4</span></a>
       <h2>Server</h2>
       <a href="#requests">Requests</a>
       <a href="#limits">Rate limits <span>1</span></a>
@@ -184,7 +197,7 @@ pre { margin: 0 0 12px; padding: 10px; background: var(--subtle); border: 1px so
 
   <div class="main">
     <div class="bar">
-      <span class="crumbs">Server / <strong id="crumb">Pull requests</strong></span>
+      <span class="crumbs">Server / <strong id="crumb">Forecast</strong></span>
       <span class="grow"></span>
       <span class="badge ok">Running</span>
       <span class="badge warn">Store unlocked</span>
@@ -195,7 +208,51 @@ pre { margin: 0 0 12px; padding: 10px; background: var(--subtle); border: 1px so
     </div>
 
     <main>
-      <section class="view" id="pulls" data-title="Pull requests">
+      <section class="view" id="forecast" data-title="Forecast">
+        <h1>Forecast</h1>
+        <p class="lead">What will block, what will conflict, and who works on what. Times come from earlier runs, so each one is an estimate.</p>
+        <div class="panel">
+          <header><h2>Agents at work</h2><span class="muted">From the last vcs command of each session.</span></header>
+          <div class="scroll"><table id="agents">
+            <thead><tr><th>Agent</th><th>Branch and pull request</th><th>Changing now</th><th>Blocked by</th><th>Next</th><th class="num">Last seen</th></tr></thead>
+            <tbody>
+              <tr><td>agent A</td><td><code>fix/retry · app #14</code></td><td><code>fetch.go, fetch_test.go</code></td><td><span class="badge err">Red check</span></td><td>read job 991, then push</td><td class="num">20 s</td></tr>
+              <tr><td>agent B</td><td><code>add/export · app #12</code></td><td><code>export.go, fetch.go</code></td><td><span class="badge warn">1 approval</span></td><td>wait for maria</td><td class="num">3 min</td></tr>
+              <tr><td>agent C</td><td><code>chore/timeouts · no pull request yet</code></td><td><code>fetch.go, config.go</code></td><td><span class="badge">Nothing</span></td><td>open a pull request</td><td class="num">41 min</td></tr>
+            </tbody>
+          </table></div>
+        </div>
+        <div class="panel">
+          <header><h2>Predicted conflicts</h2><span class="muted">Found before a merge, from trial merges and uncommitted files.</span></header>
+          <div class="scroll"><table id="clashes">
+            <thead><tr><th>How sure</th><th>Between</th><th>Where</th><th>When it bites</th><th>Do this</th></tr></thead>
+            <tbody>
+              <tr><td><span class="badge err">Will conflict</span></td><td>app #12 (agent B) and app #14 (agent A)</td><td><code>fetch.go</code> lines 40 to 58</td><td>when the first of the two merges</td><td>merge app #12 first, then agent A merges main</td></tr>
+              <tr><td><span class="badge warn">Likely</span></td><td>app #14 (agent A) and chore/timeouts (agent C)</td><td><code>fetch.go</code>, not committed yet</td><td>when agent C pushes</td><td>tell agent C now</td></tr>
+              <tr><td><span class="badge">Watch</span></td><td>lib #3 (lee) and main</td><td><code>go.mod</code></td><td>now, the forge reports it</td><td>lee merges main</td></tr>
+            </tbody>
+          </table></div>
+        </div>
+        <div class="panel">
+          <header><h2>Next 60 minutes</h2><span class="muted">A bar is work that runs. A diamond is a block that starts.</span></header>
+          <div class="pad">
+            <div class="plan" id="plan">
+              <span>app #12</span><div class="track"><i class="work" style="left:0;width:15%">checks</i><i class="wait" style="left:15%;width:45%">needs maria</i><i class="work merge" style="left:60%;width:8%">merge</i></div>
+              <span>app #14</span><div class="track"><i class="bad" style="left:0;width:20%">red check</i><i class="work" style="left:20%;width:22%">checks again</i><i class="wait" style="left:42%;width:26%">after app #12</i><b style="left:68%" title="14:13 app #14 conflicts in fetch.go"></b></div>
+              <span>agent C</span><div class="track"><i class="work" style="left:0;width:35%">editing fetch.go</i><b style="left:35%" title="13:53 first push meets app #14"></b></div>
+              <span>github.com</span><div class="track"><i class="wait" style="left:0;width:45%">limit resets 14:00</i></div>
+              <span></span><div class="ticks"><span>13:32</span><span>13:47</span><span>14:02</span><span>14:17</span><span>14:32</span></div>
+            </div>
+            <ol class="events">
+              <li><strong>13:41</strong> app #12 checks end. It then waits on one approval from maria.</li>
+              <li><strong>13:53</strong> agent C is likely to push. Its <code>fetch.go</code> meets app #14.</li>
+              <li><strong>14:13</strong> app #12 merges, and app #14 gets a conflict in <code>fetch.go</code>.</li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" id="pulls" data-title="Pull requests" hidden>
         <h1>Pull requests</h1>
         <p class="lead">Merge order, and who has the next move on each open pull request.</p>
         <div class="panel">
@@ -242,6 +299,7 @@ pre { margin: 0 0 12px; padding: 10px; background: var(--subtle); border: 1px so
             <tbody>
               <tr><td>agent A</td><td>Claude Code</td><td><code>app / fix-retry</code></td><td><code>#14, job 991</code></td><td><span class="badge err">1 failed job</span></td><td class="num">2 h</td></tr>
               <tr><td>agent B</td><td>OpenCode</td><td><code>app / add-export</code></td><td><code>#12, issue 9</code></td><td><span class="badge run">2 comments</span></td><td class="num">35 min</td></tr>
+              <tr><td>agent C</td><td>Claude Code</td><td><code>app / chore-timeouts</code></td><td><code>chore/timeouts</code></td><td><span class="badge warn">1 forecast</span></td><td class="num">41 min</td></tr>
               <tr><td>shell</td><td>Person</td><td><code>lib / main</code></td><td><code>#3, #7</code></td><td><span class="badge">None</span></td><td class="num">4 min</td></tr>
             </tbody>
           </table>
@@ -382,7 +440,7 @@ pre { margin: 0 0 12px; padding: 10px; background: var(--subtle); border: 1px so
   function route() {
     var id = location.hash.slice(1);
     var views = all(".view");
-    if (!views.some(function (v) { return v.id === id; })) id = "pulls";
+    if (!views.some(function (v) { return v.id === id; })) id = "forecast";
     views.forEach(function (v) { v.hidden = v.id !== id; });
     all(".nav a").forEach(function (a) {
       if (a.hash === "#" + id) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");

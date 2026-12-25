@@ -281,6 +281,37 @@ project starts a job or shows that the agent waits on one: `git push`, `ci dispa
 - `vcs ci log` takes a stored log from the watcher. With no stored log, it reads the forge.
 - A log can hold a secret. So each log goes into the encrypted store, compressed first.
 
+## The forecast
+
+The first view of the page says what will block, what will conflict, and who works on what.
+
+The watcher runs no git. So each command of a session reports these to it:
+
+- the branch, and the pull request if one exists,
+- the files with changes, with their line ranges, also before a commit,
+- a `git merge-tree` trial of the branch with `main` and with each other branch in the clone.
+
+| Mark | Source |
+|---|---|
+| Will conflict | A trial merge of two committed branches fails |
+| Likely | Two sessions change the same lines, and one has not committed them |
+| Watch | The same file, or a conflict that the forge reports |
+
+The view also draws the next 60 minutes: when checks end, when a pull request can merge, when a
+rate limit resets, and when a conflict starts. It takes these times from earlier runs, so each one
+is an estimate.
+
+A session gets a forecast that names its own branch as news, so an agent can act before the
+conflict exists.
+
+| Limit | Effect |
+|---|---|
+| A session that runs no `vcs` command | Its work is old. The view shows when the watcher last saw it |
+| Work on another machine | Seen only after a push |
+| Two changes that merge but break a test | Not predicted |
+
+A file name stays on this machine, in the encrypted store.
+
 ## One file for the store
 
 One file, `vcs.db`, holds all that `vcs` keeps in secret. It is an embedded `bbolt` database in
