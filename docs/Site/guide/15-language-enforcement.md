@@ -66,6 +66,10 @@ project does, and [Configuration](configuration.md) for the variables.
 | `vcs lint why <rule>` | Explain one rule and how to fix a finding |
 | `vcs lint allow <rule or word>` | Add an exception to `.vcs.toml` |
 
+In the session of an agent, `vcs lint allow` refuses without `--by-agent`. Put the rule
+`Bash(vcs lint allow *--by-agent*)` on the ask list, so that you approve each exception. An agent can
+still edit the file, so review each change to it.
+
 An exception is a line in `.vcs.toml`. Commit the file, so that each person gets the same result.
 
 ```toml

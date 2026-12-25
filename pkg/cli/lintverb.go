@@ -33,7 +33,7 @@ func lintVerb(ctx context.Context, v Verb, o opts, env Env) int {
 		if len(o.pos) != 1 {
 			return usage(env, v)
 		}
-		return lintAllow(ctx, o.pos[0], env)
+		return lintAllow(ctx, o.pos[0], o.flags["by-agent"] == "true", env)
 	case "files":
 		return lintFiles(ctx, o.pos, env)
 	case "staged":
@@ -339,7 +339,13 @@ func lintWhy(o opts, env Env) int {
 }
 
 // lintAllow adds an exception to the .vcs.toml at the top of the work tree.
-func lintAllow(ctx context.Context, entry string, env Env) int {
+func lintAllow(ctx context.Context, entry string, byAgent bool, env Env) int {
+	// An exception weakens the lint. So an agent says so in the command, where a permission rule of
+	// the user can match it.
+	if env.AgentSession() && !byAgent {
+		fprintln(env.Stderr, "vcs: lint allow: an agent does not add an exception on its own. Ask the user, then run the command with --by-agent")
+		return ExitFail
+	}
 	path := lint.AllowName
 	if env.Exec != nil {
 		if top, code := (gitRunner{ctx: ctx, env: env}).query("rev-parse", "--show-toplevel"); code == 0 && top != "" {

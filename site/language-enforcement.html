@@ -137,6 +137,9 @@ project does, and <a href="configuration.html">Configuration</a> for the variabl
 </tr>
 </tbody>
 </table>
+<p>In the session of an agent, <code>vcs lint allow</code> refuses without <code>--by-agent</code>. Put the rule
+<code>Bash(vcs lint allow *--by-agent*)</code> on the ask list, so that you approve each exception. An agent can
+still edit the file, so review each change to it.</p>
 <p>An exception is a line in <code>.vcs.toml</code>. Commit the file, so that each person gets the same result.</p>
 <pre><code class="language-toml">[lint.allow]
 &quot;her-him&quot; = true

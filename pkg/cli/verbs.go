@@ -1623,11 +1623,14 @@ var Tree = []Verb{
 	},
 	{
 		Noun: "lint", Name: "allow",
-		Usage:   "vcs lint allow <rule or word>",
-		Summary: "Add an exception to the `.vcs.toml` at the top of the work tree. A rule stops giving findings. Both checkers skip a word. The exception applies to each send and commit of the project.",
-		Output:  "`vcs: lint allow: added <entry> to <file>`, or a note that the file already has it.",
-		Exits:   []string{"0 the file has the entry", "1 vcs cannot change the file", "64 usage error", "69 the prose linter cannot start"},
-		Hints:   lintHints("give one rule or one word"),
+		Usage:   "vcs lint allow <rule or word> [--by-agent]",
+		Summary: "Add an exception to the `.vcs.toml` at the top of the work tree. A rule stops giving findings. Both checkers skip a word. The exception applies to each send and commit of the project. In the session of an agent, the verb refuses without `--by-agent`. A session with no terminal counts as one.",
+		Flags: []Flag{
+			{"--by-agent", "An agent passes this flag after the user agrees. A permission rule can match it, and then each use waits for the user."},
+		},
+		Output: "`vcs: lint allow: added <entry> to <file>`, or a note that the file already has it.",
+		Exits:  []string{"0 the file has the entry", "1 vcs cannot change the file, or an agent gave no --by-agent", "64 usage error", "69 the prose linter cannot start"},
+		Hints:  lintHints("give one rule or one word"),
 	},
 	{
 		Noun: "lexi", Name: "",

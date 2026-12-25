@@ -11,10 +11,10 @@
 <div class="layout">
 <main>
 <h1 id="the-vcs-lint-allow-command">The <code>vcs lint allow</code> command</h1>
-<p>Add an exception to the <code>.vcs.toml</code> at the top of the work tree. A rule stops giving findings. Both checkers skip a word. The exception applies to each send and commit of the project.</p>
+<p>Add an exception to the <code>.vcs.toml</code> at the top of the work tree. A rule stops giving findings. Both checkers skip a word. The exception applies to each send and commit of the project. In the session of an agent, the verb refuses without <code>--by-agent</code>. A session with no terminal counts as one.</p>
 <p>The command tree generates this page, so change the tree and not the page.</p>
 <h2 id="usage">Usage</h2>
-<pre><code class="language-text">vcs lint allow &lt;rule or word&gt;
+<pre><code class="language-text">vcs lint allow &lt;rule or word&gt; [--by-agent]
 </code></pre>
 <h2 id="output">Output</h2>
 <p><code>vcs: lint allow: added &lt;entry&gt; to &lt;file&gt;</code>, or a note that the file already has it.</p>
@@ -23,10 +23,25 @@
 <pre><code class="language-text">$ vcs lint allow hostname
 vcs: lint allow: added &quot;hostname&quot; to /work/repo/.vcs.toml. Commit that file
 </code></pre>
+<h2 id="flags">Flags</h2>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--by-agent</code></td>
+<td>An agent passes this flag after the user agrees. A permission rule can match it, and then each use waits for the user.</td>
+</tr>
+</tbody>
+</table>
 <h2 id="exit-codes">Exit codes</h2>
 <ul>
 <li>0 the file has the entry</li>
-<li>1 vcs cannot change the file</li>
+<li>1 vcs cannot change the file, or an agent gave no --by-agent</li>
 <li>64 usage error</li>
 <li>69 the prose linter cannot start</li>
 </ul>

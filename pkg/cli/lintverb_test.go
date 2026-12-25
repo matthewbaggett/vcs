@@ -188,18 +188,37 @@ func TestLintRulesWhyAllow(t *testing.T) {
 	if code, out := lintRun(t, "", "why", "no-such-rule"); code != ExitFail || !strings.Contains(out, "no rule") {
 		t.Errorf("unknown rule: %d %q", code, out)
 	}
-	if code, out := lintRun(t, "", "allow", "hostname"); code != ExitOK || !strings.Contains(out, "added \"hostname\"") {
+	if code, out := lintRun(t, "", "allow", "hostname", "--by-agent"); code != ExitOK || !strings.Contains(out, "added \"hostname\"") {
 		t.Errorf("allow: %d %q", code, out)
 	}
-	if code, out := lintRun(t, "", "allow", "hostname"); code != ExitOK || !strings.Contains(out, "already has") {
+	if code, out := lintRun(t, "", "allow", "hostname", "--by-agent"); code != ExitOK || !strings.Contains(out, "already has") {
 		t.Errorf("allow again: %d %q", code, out)
 	}
-	if code, _ := lintRun(t, "", "allow", " "); code != ExitFail {
+	if code, _ := lintRun(t, "", "allow", " ", "--by-agent"); code != ExitFail {
 		t.Errorf("empty entry: %d", code)
 	}
 	for _, args := range [][]string{{"rules", "x"}, {"why"}, {"allow"}, {"allow", "a", "b"}} {
 		if code, _ := lintRun(t, "", args...); code != ExitUsage {
 			t.Errorf("%v: %d", args, code)
 		}
+	}
+}
+
+// An agent cannot add an exception without the flag, whatever it says about itself.
+func TestLintAllowAsksAnAgentForTheFlag(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	for _, args := range [][]string{{"allow", "word"}, {"allow", "word", "--caller", "human"}} {
+		if code, out := lintRun(t, "", args...); code != ExitFail || !strings.Contains(out, "--by-agent") {
+			t.Errorf("%v: %d %q", args, code, out)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(dir, ".vcs.toml")); err == nil {
+		t.Error("a refused run wrote the file")
+	}
+	var buf bytes.Buffer
+	person := Env{Stdout: &buf, Stderr: &buf, IsTerminal: true, Getenv: func(string) string { return "" }}
+	if code := Run(context.Background(), []string{"lint", "allow", "word"}, person); code != ExitOK {
+		t.Errorf("a person at a terminal: %d %q", code, buf.String())
 	}
 }
