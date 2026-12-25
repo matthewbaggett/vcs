@@ -28,6 +28,7 @@ commands what changed. It is the same `vcs` binary as the client.
 | Job logs, size limit, and prune | [282](https://git.grey.ooo/packages/vcs/issues/282) | 5, with the ledger |
 | Model Context Protocol (MCP) server | [279](https://git.grey.ooo/packages/vcs/issues/279) | 6 |
 | Web page | [281](https://git.grey.ooo/packages/vcs/issues/281) | 7 |
+| Merge order and blockers | [285](https://git.grey.ooo/packages/vcs/issues/285) | 8 |
 
 ## Who does what
 
@@ -163,7 +164,43 @@ event lines of [pr-events.md](pr-events.md). Exit codes do not change.
 `--agent` also turns on `--json`. A signal from the environment turns on agent mode, but keeps the
 text output, so that a script or a skill that cuts the columns still works.
 
-## Job logs
+## Merge order and blockers
+
+The watcher builds a tree of which pull request has to merge before which, from what it can see.
+It marks each link as certain or as a guess.
+
+| Link | Source | Mark |
+|---|---|---|
+| Stacked | The base branch of one pull request is the head branch of another | Certain |
+| Declared | A dependency that the forge records, or `Depends on #12` in the body | Certain |
+| Stacked commits | The head of one holds the head commit of another | Guess |
+| Same files | Two open pull requests change the same file, so the second can get a conflict | Guess |
+
+For each open pull request it also lists what it waits on, and who has the next move:
+
+| Waits on | Who |
+|---|---|
+| A requested review | Each reviewer by name |
+| Requested changes | The person who opened it, with the name of the reviewer |
+| Approvals that the branch rule needs | The count, and the names that can approve |
+| A comment with no reply | The person who opened it, or the person that the comment names |
+| A red check or a conflict | The person who opened it |
+| A running check | CI |
+| Draft state | The person who opened it |
+| Another pull request | Its own next move |
+
+When the token cannot read the branch rule, the tree says that the needed approvals are unknown.
+
+| Verb | Job |
+|---|---|
+| `vcs pr deps [<n>]` | Print the merge tree of the repository, or of one pull request |
+| `vcs pr waiting [<n>]` | Print what each pull request waits on, and from whom |
+
+Both verbs take `--json`, and both work with no watcher. The watcher reads a pull request that
+blocks a followed one, at the slow rate. A session gets news about its own item only, such as
+`#14 no longer waits on #12`. The web page shows the tree and the list.
+
+
 
 The watcher downloads a job log before a person asks for it. It does this when a command of the
 project starts a job or shows that the agent waits on one: `git push`, `ci dispatch`, `ci rerun`,
@@ -310,7 +347,8 @@ limit, and the log. Its charts and diagrams show these:
 The page shows the request queue as a debug tool:
 
 - what comes next, with the time and the reason of each read,
-- a timeline of past requests that a person can move back through,
+- a timeline of requests that runs live by default. Its time controls stay hidden until a person
+  opens them, and closing them returns to live,
 - for each past request: its time, address, status, duration, the client that asked, and the
   answer.
 
@@ -387,4 +425,6 @@ administrator. A later version can use one as a hint that makes a read due now.
 | Store size limit | 512 MiB |
 | Which logs to download | Each job of a watched run, red jobs first |
 | Charts and diagrams | Of the data of the watcher only |
+| Links that are guesses | Show them, marked. They never block a merge |
+| News from a blocker | Only as a change of your own item |
 | `Do not unready it` | The pull request of the web page stays a draft |
