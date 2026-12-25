@@ -86,22 +86,82 @@ its earlier runs: it reads less often at the start, and more often near the expe
 The watcher sends a conditional request when the forge gave an `ETag`. When the forge asks it to
 slow down, it reads less often.
 
-## The ledger and the news
+## The ledger
 
-The ledger holds each pull request that a `vcs` command of a project names or creates, such as
-`pr create`, `pr status`, or `pr watch`. A number in the text of a comment does not count.
+The ledger holds each pull request, issue, and job that a session mentions. The watcher reads a
+pull request until it merges or closes, and a job until it ends. It keeps a finished entry 7 more
+days, for the web page. An entry holds the forge, the repository, the number, the name of its
+token, the last snapshot, the last 200 events, and the sessions that subscribe.
 
-- An entry holds the forge, the repository, the number, the folders that use it, the name of its
-  token, the last snapshot, and the last 200 events.
-- The watcher reads an entry until the pull request merges or closes. It keeps the entry 7 more
-  days, for the web page.
-- Each checkout has its own place in the events. So each agent hears each event one time.
+## News for one session only
 
-The next `vcs` command in a project prints the new events on standard error, and keeps standard
-output as it is. Each line starts with `vcs: news:` and names the event, the pull request, the
-person, and the link. It holds no quoted text, so a stranger cannot put words into the output of
-an unrelated command. It prints at most 10 lines, then a count. Text from a person who does not
-count makes no news line.
+A session hears only about the items that it mentioned before. A session that works on one issue
+hears nothing about a pull request that it never named.
+
+A session mentions an item when its command names one number or branch, or creates the item. A
+list, such as `pr list`, mentions nothing. A push mentions the branch, its pull request, and its
+jobs. A number in the text of a comment does not count.
+
+### Which session is which
+
+The watcher gives each client a fingerprint of three parts:
+
+| Part | Source |
+|---|---|
+| Project | The forge host and the repository |
+| Worktree | The top folder of the checkout |
+| Session | `VCS_SESSION`, else `CLAUDE_CODE_SESSION_ID`, else empty |
+
+So two worktrees of one project are two sessions, and two agents in one worktree stay apart when
+each has a session name. A plain shell still has an identity: its worktree. A new agent session in
+a worktree starts with no subscriptions. A test must show whether a subagent gets its own session
+name. `vcs watcher status` and the web page show the fingerprint of each client.
+
+| Verb | Job |
+|---|---|
+| `vcs news` | Print the unread news of this session |
+| `vcs news --follow` | Stay up and print each new event |
+| `vcs news --wake` | Wait, and exit at the first event that needs action |
+| `vcs news subscribe pr 12` | Add an item by hand. It also takes `issue` and `job` |
+| `vcs news unsubscribe pr 12` | Stop the news of an item |
+| `vcs news list` | Show the subscriptions of this session |
+
+A subscription ends 7 days after the last command of its session. News holds no quoted text, so a
+stranger cannot put words into the output of an unrelated command. Text from a person who does
+not count makes no news.
+
+## Agent mode
+
+In agent mode, each command also prints two things on standard error:
+
+- **News:** each unread event of the session, one time. At most 10 lines, then a count.
+- **Status:** a state that blocks the work, each time until it ends. A locked store, a refused
+  token, a used rate limit, a watcher that does not answer, and a red or conflicted pull request
+  of the session.
+
+### How `vcs` knows that an agent calls it
+
+It takes the first signal of this list. The first two exist today.
+
+| Order | Signal | Result |
+|---|---|---|
+| 1 | `--agent` or `--human` | As the flag says |
+| 2 | `VCS_CALLER=agent` or `human` | As the variable says |
+| 3 | `CLAUDECODE=1`, `CLAUDE_CODE_ENTRYPOINT`, or `AI_AGENT` | Agent. Claude Code sets these. `AI_AGENT` is new in this list |
+| 4 | Standard output is not a terminal | Agent |
+
+A script also has no terminal. It gets no news, because it mentioned nothing under a session name.
+An agent that `vcs` found by signal 3 or 4 gets one hint in each session: pass `--agent` for
+JSON. The `vcs` skill says the same.
+
+## Output modes
+
+The default output is for a person. `--json` gives JSON on each verb that prints data: one object
+on each line, with the names of the columns as fields. News and status come on standard error as
+event lines of [pr-events.md](pr-events.md). Exit codes do not change.
+
+`--agent` also turns on `--json`. A signal from the environment turns on agent mode, but keeps the
+text output, so that a script or a skill that cuts the columns still works.
 
 ## Job logs
 
@@ -114,21 +174,30 @@ project starts a job or shows that the agent waits on one: `git push`, `ci dispa
 - `vcs ci log` takes a stored log from the watcher. With no stored log, it reads the forge.
 - A log can hold a secret. So each log goes into the encrypted store, compressed first.
 
-## How the store writes
+## One file for the store
 
-A rewrite of one large file for each change costs too much. So the store has three parts, with one
-key:
+One file, `vcs.db`, holds all that `vcs` keeps in secret. It is an embedded `bbolt` database in
+pure Go.
 
-| Part | Form | Writes |
+| Bucket | Content | Writes |
 |---|---|---|
-| Tokens and web sessions | The file of today | On sign-in and sign-out |
-| Ledger, queue, and news places | `bbolt`, an embedded database in pure Go, with each value encrypted | In batches |
-| Job logs | One encrypted file for each log | One time, because a log does not change |
+| `secrets` | Tokens and web sessions | On sign-in and sign-out |
+| `ledger` | Ledger, queue, subscriptions | In batches |
+| `history` | Past requests and answers | In batches |
+| `logs` | Job logs, compressed | One time for each log |
 
-The watcher holds the changes in memory. It commits them every 30 seconds, after 100 changes, and
-when it stops. A new ledger entry and a merge commit at once. Only the changed records go through
-encryption. After a crash, the watcher reads the forge again, so news can repeat but does not get
-lost. Each record and file has a keyed hash as its name, so a name shows no repository.
+- Each value has its own encryption, so a change encrypts that value only. The name of each record
+  is a keyed hash, so a name shows no repository.
+- The watcher holds the changes in memory. It commits them every 30 seconds, after 100 changes,
+  and when it stops. A new ledger entry and a merge commit at once.
+- The watcher opens the file, commits, and closes it. So a client can read a token with no watcher.
+- After a crash, the watcher reads the forge again, so news can repeat but does not get lost.
+- A `bbolt` file does not get smaller. After a large prune, the watcher writes a new file and
+  renames it over the old one.
+- The first run moves `secrets.vault` into `vcs.db`, and removes it after `vcs.db` reads back.
+
+One file has a cost: damage to it loses the tokens too, and each backup carries the logs. The other
+way is a small secrets file and a separate cache file.
 
 ## The size limit and the prune
 
@@ -161,8 +230,7 @@ keyring, or else in a key file. No password opens it. This plan changes that dec
 - `vcs auth setup` recommends a password, and `vcs auth status` warns without one.
 - No argument and no environment variable carries the password.
 - A new store version holds this. An older `vcs` already says that a newer one wrote the file.
-- The database and the logs use keys that come from the same store key. Only the watcher writes
-  them.
+- Each bucket uses its own key, made from the one store key.
 
 With a password, the watcher holds the open key in memory, and gives a client the token that it
 needs. So a person types the password one time. `vcs auth lock` drops the key. While the store
@@ -182,7 +250,7 @@ The transport is a Unix socket. Each message is one JSON object on one line.
 | `watch` | Client | Host kind, base address, repository, pull request, token, interval |
 | `mention` | Client | A pull request or a job for the ledger |
 | `log` | Both | A stored job log |
-| `news` | Both | The new events of a project |
+| `subscribe`, `news` | Both | The items of a session, and their new events |
 | `unlock`, `secret` | Client | Open the store, and ask for one token |
 | `snapshot`, `error`, `restart` | Watcher | The state, a fault, or a request to connect again |
 
@@ -217,6 +285,9 @@ and lint, and connects to the watcher through the socket. So MCP opens no networ
   a rule for each tool.
 
 ## The web page
+
+The [mockup](watcher-ui/mockup.html) shows the proposed layout, parts, and colors in real markup.
+Open the file in a browser. It shows example data.
 
 The page is off until `vcs watcher web`. It shows each watch, ledger entry, job, client, rate
 limit, and the log. Its charts and diagrams show these:
@@ -308,12 +379,12 @@ administrator. A later version can use one as a hint that makes a read due now.
 |---|---|
 | Password in `vcs auth setup` | Ask, with yes as the default answer. Do not require one |
 | A stored token for a client of the same user | The watcher gives it. Else each command asks for the password |
-| MCP transport | Standard input and output. The other way is HTTP on `127.0.0.1` with a secret, and then the watcher must run the verbs and git |
+| MCP transport | Standard input and output |
 | MCP tools | Each verb but sign-in and secrets, with merge |
-| Quoted text in news lines | None. `vcs pr events` shows it |
-| Pull requests of the ledger | Those that a command names or creates |
-| Which logs to download | Each job of a watched run, red jobs first |
+| `--json` from an environment signal | No. Only `--json` or `--agent` change the output |
+| Identity of a session | Project, worktree, and session name when one exists |
+| One file or two | One file, `vcs.db` |
 | Store size limit | 512 MiB |
-| Database | `bbolt`. The other way is one encrypted file for each record, with no new module |
-| Charts and diagrams | Of the data of the watcher only. A way for an agent to post its own is a later piece |
+| Which logs to download | Each job of a watched run, red jobs first |
+| Charts and diagrams | Of the data of the watcher only |
 | `Do not unready it` | The pull request of the web page stays a draft |
