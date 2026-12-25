@@ -135,7 +135,7 @@ svg.map { width: 100%; height: auto; }
   <span class="spacer"></span>
   <span class="pill good"><i aria-hidden="true">●</i> running</span>
   <span class="pill warn"><i aria-hidden="true">▲</i> store unlocked</span>
-  <button class="btn" id="theme" type="button">Light or dark</button>
+  <button class="btn" id="theme" type="button">Theme: auto</button>
 </div>
 
 <main id="now">
@@ -464,10 +464,12 @@ svg.map { width: 100%; height: auto; }
       $("swatches").appendChild(box);
     });
   }
+  // The CSS follows the system by itself. The button only overrides it, and "auto" gives it back.
   $("theme").addEventListener("click", function () {
     var root = document.documentElement;
-    var dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-    root.dataset.theme = dark ? "light" : "dark";
+    var next = { auto: "light", light: "dark", dark: "auto" }[root.dataset.theme || "auto"];
+    if (next === "auto") delete root.dataset.theme; else root.dataset.theme = next;
+    $("theme").textContent = "Theme: " + next;
     swatches();
   });
 

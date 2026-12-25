@@ -50,6 +50,29 @@ code itself. The watcher runs no git.
 A client that finds no socket takes a lock file, starts `vcs watcher run` as a detached process,
 and waits for the socket. The lock lets only one watcher run.
 
+### Where the watcher runs
+
+The watcher runs on the same machine as the first command that needs it, as the same user. It does
+not stay a child of that command.
+
+| Point | Value |
+|---|---|
+| Working folder | The home folder of the user, so that it holds no worktree open |
+| Environment | `HOME`, `PATH`, the `XDG_` variables, `DBUS_SESSION_BUS_ADDRESS` for the keyring, and the proxy and certificate variables. No token and no agent variable |
+| Start on Linux with systemd | `systemd-run --user`, as a unit of its own |
+| Start elsewhere | A new session (`setsid`, or a detached process on Windows) |
+
+A test on Linux on 2026-12-25 started processes from the shell of an agent in the desktop app:
+
+- A process from `setsid` or `nohup` lived after the command ended.
+- Both stayed in the unit of the app, which has `KillMode=control-group`. So systemd stops them
+  when that unit stops.
+- A unit from `systemd-run --user` sat outside the unit of the app, with the home folder and a
+  small environment.
+
+In a sandbox or a container, the watcher lives inside it, and ends with it. A client that cannot
+start one polls by itself. No test ran on macOS, on Windows, or in a sandbox.
+
 The watcher stops 10 minutes after both are true: no client connects, and the ledger holds no
 open pull request. A client leaves when its connection drops.
 
@@ -111,7 +134,7 @@ The watcher gives each client a fingerprint of three parts:
 |---|---|
 | Project | The forge host and the repository |
 | Worktree | The top folder of the checkout |
-| Session | `VCS_SESSION`, else `CLAUDE_CODE_SESSION_ID`, else empty |
+| Session | `VCS_SESSION`, else `CLAUDE_CODE_SESSION_ID` and `OPENCODE_SESSION_ID` together, else empty |
 
 So two worktrees of one project are two sessions, and two agents in one worktree stay apart when
 each has a session name. A plain shell still has an identity: its worktree. A new agent session in
@@ -149,8 +172,13 @@ It takes the first signal of this list. The first two exist today.
 |---|---|---|
 | 1 | `--agent` or `--human` | As the flag says |
 | 2 | `VCS_CALLER=agent` or `human` | As the variable says |
-| 3 | `CLAUDECODE=1`, `CLAUDE_CODE_ENTRYPOINT`, or `AI_AGENT` | Agent. Claude Code sets these. `AI_AGENT` is new in this list |
+| 3 | `CLAUDECODE=1`, `CLAUDE_CODE_ENTRYPOINT`, `OPENCODE=1`, `AGENT=1`, or `AI_AGENT` | Agent. All but the first two are new in this list |
 | 4 | Standard output is not a terminal | Agent |
+
+OpenCode sets `OPENCODE=1`, `AGENT=1`, `AI_AGENT=opencode`, and `OPENCODE_SESSION_ID` for the
+commands of its shell tool, after [its change 51975](https://github.com/anomalyco/opencode/pull/51975).
+That change went into its `v2` branch on 2026-09-29. An older OpenCode can set less. No test ran
+with OpenCode here.
 
 A script also has no terminal. It gets no news, because it mentioned nothing under a session name.
 An agent that `vcs` found by signal 3 or 4 gets one hint in each session: pass `--agent` for
@@ -189,6 +217,13 @@ For each open pull request it also lists what it waits on, and who has the next 
 | A running check | CI |
 | Draft state | The person who opened it |
 | Another pull request | Its own next move |
+
+### When ready means merge
+
+Some repositories hand a ready pull request to an automerger. When its checks pass and it has no
+conflict, it merges with no further step. A project says so with `ready_means_merge = true` in
+`.vcs.toml`. Then the tree marks the draft state as the last gate, and `vcs pr ready` in agent mode
+says that the pull request can merge.
 
 When the token cannot read the branch rule, the tree says that the needed approvals are unknown.
 
@@ -342,6 +377,8 @@ limit, and the log. Its charts and diagrams show these:
 - It checks the `Host` and `Origin` of each request, so another web site cannot reach it.
 - It reads only. It takes no password, shows no token, and starts no action.
 - It shows forge text as text, and loads nothing from outside the binary.
+- It follows the light or dark setting of the system with no action. A button can override that
+  setting, and can give it back.
 
 ### The request queue and its timeline
 
@@ -428,4 +465,5 @@ administrator. A later version can use one as a hint that makes a read due now.
 | Charts and diagrams | Of the data of the watcher only |
 | Links that are guesses | Show them, marked. They never block a merge |
 | News from a blocker | Only as a change of your own item |
+| Automerger | The project file declares it. `vcs` does not guess it |
 | `Do not unready it` | The pull request of the web page stays a draft |
