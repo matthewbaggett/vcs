@@ -1,0 +1,38 @@
+# Write the text of each release again, from CHANGELOG.md. A person starts it. It changes the
+# text of past releases only.
+name: Release notes
+
+on:
+  workflow_dispatch:
+
+jobs:
+  notes:
+    name: Write the release texts
+    runs-on: ubuntu-latest
+    container: ghcr.io/matthewbaggett/act-runner:php8.5-tools
+    env:
+      VCS_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Build vcs
+        run: go build -o "$RUNNER_TEMP/vcs" ./cmd/vcs
+      - name: On this host
+        env:
+          HOST: ${{ github.server_url }}
+          REPO: ${{ github.repository }}
+          TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+        run: VCS="$RUNNER_TEMP/vcs" .forgejo/scripts/release-notes.sh forgejo
+      - name: On GitHub
+        if: always()
+        env:
+          HOST: github.com
+          REPO: matthewbaggett/vcs
+          TOKEN: ${{ secrets.GH_RELEASE_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::error::The secret GH_RELEASE_TOKEN is absent."
+            exit 1
+          fi
+          VCS="$RUNNER_TEMP/vcs" .forgejo/scripts/release-notes.sh github

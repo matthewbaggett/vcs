@@ -14,7 +14,7 @@
 <p>Change one release. A flag that you leave out changes nothing. The command lints the new title and text.</p>
 <p>The command tree generates this page, so change the tree and not the page.</p>
 <h2 id="usage">Usage</h2>
-<pre><code class="language-text">vcs release edit &lt;tag&gt; [--title &lt;text&gt;] [--body &lt;text&gt; | --body-file &lt;path&gt;] [--target &lt;ref&gt;] [--draft | --publish] [--prerelease | --stable]
+<pre><code class="language-text">vcs release edit &lt;tag&gt; [--title &lt;text&gt;] [--body &lt;text&gt; | --body-file &lt;path&gt;] [--target &lt;ref&gt;] [--draft | --publish] [--prerelease | --stable] [--no-trace]
 </code></pre>
 <h2 id="output">Output</h2>
 <p>One row: edited, tag, address.</p>
@@ -80,6 +80,10 @@ edited	v1.2.0	https://git.example/o/r/releases/tag/v1.2.0
 <tr>
 <td><code>--stable</code></td>
 <td>Remove the prerelease mark.</td>
+</tr>
+<tr>
+<td><code>--no-trace</code></td>
+<td>Send the text with no hidden trace line.</td>
 </tr>
 </tbody>
 </table>

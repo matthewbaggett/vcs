@@ -7,7 +7,7 @@ The command tree generates this page, so change the tree and not the page.
 ## Usage
 
 ```text
-vcs release edit <tag> [--title <text>] [--body <text> | --body-file <path>] [--target <ref>] [--draft | --publish] [--prerelease | --stable]
+vcs release edit <tag> [--title <text>] [--body <text> | --body-file <path>] [--target <ref>] [--draft | --publish] [--prerelease | --stable] [--no-trace]
 ```
 
 ## Output
@@ -41,6 +41,7 @@ edited	v1.2.0	https://git.example/o/r/releases/tag/v1.2.0
 | `--publish` | Publish a draft. |
 | `--prerelease` | Mark the release as a prerelease. |
 | `--stable` | Remove the prerelease mark. |
+| `--no-trace` | Send the text with no hidden trace line. |
 
 ## Exit codes
 
