@@ -39,28 +39,16 @@ Each push to `main` removes the release `dev` and its tag, and makes them again 
 It does this on Forgejo, and on GitHub with the secret `GH_RELEASE_TOKEN`. A run for an older commit of `main` changes nothing. It is a pre-release, so it
 never counts as `latest`, and `vcs update` does not move to it.
 
-## Flow
-
-<figure>
-<svg viewBox="0 0 640 230" role="img" aria-label="A push to main or a tag v star starts the build. The build makes a pre-release or a release, and a Docker image." style="max-width:100%;height:auto" font-family="sans-serif" font-size="14" fill="currentColor">
-<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
-<g fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#a)"><path d="M150 40L220 75"/><path d="M150 130L220 95"/><path d="M360 75L430 40"/><path d="M360 95L430 130"/><path d="M290 105L430 195"/></g>
-<g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="10" y="20" width="140" height="40" rx="6"/><rect x="10" y="110" width="140" height="40" rx="6"/><rect x="220" y="65" width="140" height="40" rx="6"/><rect x="430" y="20" width="200" height="40" rx="6"/><rect x="430" y="110" width="200" height="40" rx="6"/><rect x="430" y="175" width="200" height="40" rx="6"/></g>
-<g text-anchor="middle"><text x="80" y="45">Push to main</text><text x="80" y="135">Tag v*</text><text x="290" y="90">Build</text><text x="530" y="45">Pre-release dev-sha</text><text x="530" y="135">Release with the tag</text><text x="530" y="200">Image at ghcr.io</text></g>
-</svg>
-<figcaption>A push to main makes a pre-release. A tag makes a release. Both make an image.</figcaption>
-</figure>
-
 ## Jobs
 
 <figure>
-<svg viewBox="0 0 640 220" role="img" aria-label="The build job feeds the publish job. On a tag, the build job also feeds the GitHub release job. The build job feeds the image job." style="max-width:100%;height:auto" font-family="sans-serif" font-size="14" fill="currentColor">
-<defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
-<g fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#b)"><path d="M150 75L260 40"/><path d="M150 75L260 110"/><path d="M80 95L260 180"/></g>
-<g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="10" y="55" width="140" height="40" rx="6"/><rect x="260" y="20" width="200" height="40" rx="6"/><rect x="260" y="90" width="200" height="40" rx="6"/><rect x="260" y="160" width="200" height="40" rx="6"/></g>
-<g text-anchor="middle"><text x="80" y="80">Build the binaries</text><text x="360" y="45">Publish the release</text><text x="360" y="115">Publish to GitHub (tag)</text><text x="360" y="185">Publish the image</text></g>
+<svg viewBox="0 0 680 250" role="img" aria-label="A push to main or a tag v star starts the build job. The publish job and the image job run for both. The dev-github job runs for a push to main only. The publish-github job runs for a tag only." style="max-width:100%;height:auto" font-family="sans-serif" font-size="14" fill="currentColor">
+<defs><marker id="release-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#release-arrow)"><path d="M340 70V105H100V138"/><path d="M340 105H260V138"/><path d="M340 105H420V138"/><path d="M340 105H580V138"/></g>
+<g stroke="currentColor" stroke-width="1.5" fill="none"><rect x="200" y="20" width="280" height="50" rx="6"/><rect x="30" y="140" width="140" height="66" rx="6"/><rect x="510" y="140" width="140" height="66" rx="6"/><rect x="190" y="140" width="140" height="66" rx="6" fill="#1d9e75" fill-opacity="0.22" stroke="#1d9e75"/><rect x="350" y="140" width="140" height="66" rx="6" fill="#7f77dd" fill-opacity="0.22" stroke="#7f77dd"/></g>
+<g text-anchor="middle"><text x="340" y="41" font-weight="bold">Build the binaries</text><text x="340" y="60" font-size="12">push to main, or tag v*</text><text x="100" y="162" font-weight="bold">Forgejo release</text><text x="100" y="181" font-size="12">main: dev-sha, dev</text><text x="100" y="197" font-size="12">tag: the tag</text><text x="260" y="162" font-weight="bold">GitHub dev</text><text x="260" y="181" font-size="12">main only</text><text x="420" y="162" font-weight="bold">GitHub release</text><text x="420" y="181" font-size="12">tag only</text><text x="580" y="162" font-weight="bold">ghcr.io image</text><text x="580" y="181" font-size="12">main: dev-sha, dev</text><text x="580" y="197" font-size="12">tag: tag, latest</text><text x="340" y="236" font-size="12">No fill: both events. Green: a push to main only. Purple: a tag only.</text></g>
 </svg>
-<figcaption>The build job feeds both release jobs and the image job.</figcaption>
+<figcaption>The build job feeds four jobs. The event chooses which of them run.</figcaption>
 </figure>
 
 | Job id | Name | What it does |
@@ -77,7 +65,7 @@ Six binaries: Linux, macOS, and Windows, each on x86-64 and Arm. It also writes
 `vcs_<version>_checksums.txt` with the sha256 sum of each file.
 
 The build runs with `CGO_ENABLED=0`, `-trimpath`, and `-ldflags "-s -w -X main.version=<version>"`.
-The `build`, `publish`, and `publish-github` jobs run in
+The `build`, `publish`, `publish-github`, and `dev-github` jobs run in
 `ghcr.io/matthewbaggett/act-runner:php8.5-tools`. The `image` job sets no container. It runs on the
 host runner `ubuntu-latest`, which needs a Docker daemon.
 

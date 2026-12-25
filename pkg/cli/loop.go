@@ -85,8 +85,8 @@ var agentNotes = map[int]string{
 
 func loopPage() string {
 	var b strings.Builder
-	b.WriteString("# The work loop\n\nWork with `vcs` is a cycle. A red check or a review sends you back to the push. A merge sends you to the next issue.\n\n")
-	b.WriteString("<figure>\n" + loopDiagram() + "\n<figcaption>A red check or feedback goes back to the push of step 3. After the merge, take the next issue.</figcaption>\n</figure>\n\n")
+	b.WriteString("# The work loop\n\nWork with `vcs` is a cycle. A red check or a review sends you to a fix, and then back to the watch. A merge sends you to the next issue.\n\n")
+	b.WriteString("<figure>\n" + loopDiagram() + "\n<figcaption>A red check or feedback leads to step 5, then back to the watch of step 4. After the merge, take the next issue.</figcaption>\n</figure>\n\n")
 	b.WriteString("| Step | Why |\n|---|---|\n")
 	for i, s := range workLoop {
 		fmt.Fprintf(&b, "| %d. %s | %s |\n", i+1, s.Title, s.Why)
@@ -107,26 +107,25 @@ func examplePage(title, lead string, commands func(loopStep) []string, notes map
 	return b.String()
 }
 
-// The boxes of the diagram run clockwise: three along the top, then three back along the bottom.
-var loopBoxes = [6][2]int{{10, 20}, {250, 20}, {490, 20}, {490, 180}, {250, 180}, {10, 180}}
+// The boxes of the diagram: the main path runs down, and step 5 is a side branch of step 4.
+var loopBoxes = [6]struct{ x, y, w int }{{80, 20, 240}, {80, 102, 240}, {80, 184, 240}, {80, 266, 240}, {460, 266, 180}, {80, 352, 240}}
 
 func loopDiagram() string {
-	const w, h = 190, 56
+	const h = 44
 	var b strings.Builder
-	b.WriteString(`<svg viewBox="0 0 690 256" role="img" aria-label="The work loop as a cycle of six steps. Step 5 goes back to step 3, and step 6 goes on to step 1.">`)
+	b.WriteString(`<svg viewBox="0 0 680 416" role="img" aria-label="The work loop. Steps 1 to 4 run down. A red check or feedback leads from step 4 to step 5, and step 5 goes back to step 4. A green run goes on to step 6, and step 6 goes back to step 1.">`)
 	b.WriteString(`<defs><marker id="loop" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>`)
 	b.WriteString(`<g fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#loop)">`)
-	b.WriteString(`<path d="M200 48L250 48"/><path d="M440 48L490 48"/><path d="M585 76L585 180"/><path d="M490 208L440 208"/><path d="M250 208L200 208"/><path d="M105 180L105 76"/>`)
-	b.WriteString(`<path d="M400 180L510 76" stroke-dasharray="6 4"/>`)
+	b.WriteString(`<path d="M200 64V102"/><path d="M200 146V184"/><path d="M200 228V266"/><path d="M200 310V352"/><path d="M320 277H460"/><path d="M460 299H320"/><path d="M80 374H44V42H80"/>`)
 	b.WriteString(`</g><g fill="none" stroke="currentColor" stroke-width="1.5">`)
 	for _, p := range loopBoxes {
-		fmt.Fprintf(&b, `<rect x="%d" y="%d" width="%d" height="%d" rx="6"/>`, p[0], p[1], w, h)
+		fmt.Fprintf(&b, `<rect x="%d" y="%d" width="%d" height="%d" rx="6"/>`, p.x, p.y, p.w, h)
 	}
 	b.WriteString(`</g><g text-anchor="middle" fill="currentColor" font-size="15">`)
 	for i, s := range workLoop {
 		p := loopBoxes[i]
-		fmt.Fprintf(&b, `<text x="%d" y="%d">%d. %s</text>`, p[0]+w/2, p[1]+h/2+5, i+1, html.EscapeString(s.Short))
+		fmt.Fprintf(&b, `<text x="%d" y="%d">%d. %s</text>`, p.x+p.w/2, p.y+h/2+5, i+1, html.EscapeString(s.Short))
 	}
-	b.WriteString(`<text x="385" y="125">red or feedback</text></g></svg>`)
+	b.WriteString(`<text x="390" y="268" font-size="13">red or feedback</text><text x="390" y="318" font-size="13">push, watch again</text><text x="224" y="336" font-size="13">green</text><text x="62" y="212" font-size="13">next</text></g></svg>`)
 	return b.String()
 }
