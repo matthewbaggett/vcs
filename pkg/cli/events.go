@@ -122,16 +122,43 @@ type eventSource struct {
 	warned  bool
 }
 
+// prSnapshot is what one read of the forge finds about a pull request.
+type prSnapshot struct {
+	PR      int
+	Rows    []forge.FeedbackRow // of the pull request and of its linked issues, oldest first
+	Trusted map[string]bool     // the logins that count
+	Watch   forge.WatchState
+	// Conflicted holds the conflicted files of an open pull request.
+	Conflicted []string
+	// LocalMerge means that the read did not fill Conflicted, so git has to find it.
+	LocalMerge bool
+}
+
 // poll reads the pull request once and returns the events that the place does not hold. It
 // records them in the place.
 func (s *eventSource) poll(ctx context.Context, p *eventPlace) ([]prEvent, error) {
-	rows, err := s.fr.Feedback(ctx, s.n)
+	snap, err := s.read(ctx)
 	if err != nil {
 		return nil, err
 	}
+	if snap.LocalMerge {
+		if snap.Conflicted, err = mergeConflicts(ctx, s.env, s.remote, snap.Watch.Base, s.n); err != nil {
+			return nil, err
+		}
+	}
+	return p.compare(snap, s.self), nil
+}
+
+// read is the read step of a poll. It reads the forge, and does not run git.
+func (s *eventSource) read(ctx context.Context) (prSnapshot, error) {
+	snap := prSnapshot{PR: s.n, Trusted: map[string]bool{}}
+	rows, err := s.fr.Feedback(ctx, s.n)
+	if err != nil {
+		return snap, err
+	}
 	body, err := s.er.PRBody(ctx, s.n)
 	if err != nil {
-		return nil, err
+		return snap, err
 	}
 	for _, issue := range linkedIssues(body, s.n) {
 		more, err := s.er.Comments(ctx, issue)
@@ -143,81 +170,92 @@ func (s *eventSource) poll(ctx context.Context, p *eventPlace) ([]prEvent, error
 		rows = append(rows, more...)
 	}
 	sort.SliceStable(rows, func(i, j int) bool { return rows[i].Created < rows[j].Created })
+	snap.Rows = rows
 
-	trusted := map[string]bool{}
 	logins, err := s.er.Assignees(ctx)
 	if err != nil && !s.warned {
 		s.warned = true
 		fprintf(s.env.Stderr, "vcs: pr events: cannot read who counts, so no text counts: %v\n", err)
 	}
 	for _, l := range logins {
-		trusted[l] = true
+		snap.Trusted[l] = true
 	}
 
+	ws, conflicted, fromServer, err := watchState(ctx, s.c, s.n)
+	if err != nil {
+		return snap, err
+	}
+	snap.Watch, snap.Conflicted = ws, conflicted
+	if ws.State != "open" || fromServer {
+		return snap, nil
+	}
+	if !s.foreign {
+		snap.LocalMerge = true
+		return snap, nil
+	}
+	// The folder belongs to another repo, so the conflict list of the server stands in.
+	st, err := s.c.PRStatus(ctx, s.n)
+	if err != nil {
+		return snap, err
+	}
+	snap.Conflicted = st.ConflictedFiles
+	return snap, nil
+}
+
+// compare is the compare step of a poll. It returns the events of the snapshot that the place
+// does not hold, and records them in the place. It reads nothing. A self of "" keeps your own
+// text.
+func (p *eventPlace) compare(snap prSnapshot, self string) []prEvent {
 	var out []prEvent
-	for _, r := range rows {
+	for _, r := range snap.Rows {
 		key := fmt.Sprintf("%s:%d:%d", r.Kind, r.PR, r.ID)
 		if p.Seen[key] {
 			continue
 		}
 		p.Seen[key] = true
-		if s.self != "" && ownText(r, s.self) {
+		if self != "" && ownText(r, self) {
 			continue
 		}
-		ok := trusted[r.User]
-		e := prEvent{V: 1, Event: r.Kind, PR: s.n, On: r.PR, By: r.User, Trusted: &ok, URL: r.URL, Quoted: clip(r.Body)}
+		ok := snap.Trusted[r.User]
+		e := prEvent{V: 1, Event: r.Kind, PR: snap.PR, On: r.PR, By: r.User, Trusted: &ok, URL: r.URL, Quoted: clip(r.Body)}
 		if r.State != "-" {
 			e.State = r.State
 		}
 		out = append(out, e)
 	}
 
-	ws, conflicted, fromServer, err := watchState(ctx, s.c, s.n)
-	if err != nil {
-		return nil, err
-	}
+	ws := snap.Watch
 	if ws.State != "open" {
 		if p.State != ws.State {
 			p.State = ws.State
-			out = append(out, prEvent{V: 1, Event: ws.State, PR: s.n})
+			out = append(out, prEvent{V: 1, Event: ws.State, PR: snap.PR})
 		}
-		return out, nil
+		return out
 	}
 	p.State = ws.State
-	if !fromServer {
-		if s.foreign {
-			st, err := s.c.PRStatus(ctx, s.n)
-			if err != nil {
-				return nil, err
-			}
-			conflicted = st.ConflictedFiles
-		} else if conflicted, err = mergeConflicts(ctx, s.env, s.remote, ws.Base, s.n); err != nil {
-			return nil, err
-		}
-	}
 	head := ws.HeadSHA
 	if len(head) > 7 {
 		head = head[:7]
 	}
 	if head != p.Head {
 		if p.Head != "" {
-			out = append(out, prEvent{V: 1, Event: "push", PR: s.n, Head: head})
+			out = append(out, prEvent{V: 1, Event: "push", PR: snap.PR, Head: head})
 		}
 		p.Head, p.CI = head, ""
 	}
 	if ci := endedCI(ws); ci != p.CI {
 		p.CI = ci
 		if ci != "" {
-			out = append(out, prEvent{V: 1, Event: "check", PR: s.n, Head: head, State: ci})
+			out = append(out, prEvent{V: 1, Event: "check", PR: snap.PR, Head: head, State: ci})
 		}
 	}
-	if has := len(conflicted) > 0; has != p.Conflict {
+	if has := len(snap.Conflicted) > 0; has != p.Conflict {
 		p.Conflict = has
 		if has {
-			out = append(out, prEvent{V: 1, Event: "conflict", PR: s.n})
+			out = append(out, prEvent{V: 1, Event: "conflict", PR: snap.PR})
 		}
 	}
-	return out, nil
+	return out
 }
 
 // endedCI returns failure or success for checks that have an end, and "" while they run.
