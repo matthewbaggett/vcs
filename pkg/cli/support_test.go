@@ -57,11 +57,11 @@ func TestForgeSupportTable(t *testing.T) {
 	}
 	pages := Pages()
 	for page, row := range map[string]string{
-		"comment-reply.md":    "| no | no | yes |",
+		"comment-reply.md":    "| no | yes | yes |",
 		"time-add.md":         "| yes | yes | no |",
 		"pr-statuses.md":      "| yes | yes | yes |",
 		"pr-feedback-list.md": "| yes | yes | yes |",
-		"board-list.md":       "| yes | not tested | yes |",
+		"board-add.md":        "| yes | not tested | yes |",
 	} {
 		if !strings.Contains(pages[page], row) {
 			t.Errorf("%s has no row %q", page, row)
