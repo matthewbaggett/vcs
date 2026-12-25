@@ -458,6 +458,9 @@ func ensureWorkflow(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(cloneDir, ".forgejo/workflows/live.yml")); err == nil {
 		return
 	}
+	// A new server has no workflow yet. Its commit must not need a workflow linter on the machine.
+	writeFile(t, ".vcs.toml", "[checks]\nactionlint = \"off\"\nyamllint = \"off\"\n")
+	git(t, "add", ".vcs.toml")
 	landChange(t, "ci/live-workflow-"+stamp, ".forgejo/workflows/live.yml", workflow, true)
 }
 
@@ -497,6 +500,9 @@ func TestCI(t *testing.T) {
 		ok(t, "ci", "artifacts", run)
 	})
 	t.Run("rerun makes a new attempt", func(t *testing.T) {
+		if os.Getenv("VCS_LIVE_SESSION") == "0" {
+			t.Skip("VCS_LIVE_SESSION=0: a rerun needs a web session, and this server has none")
+		}
 		before := ok(t, "ci", "jobs", run).out
 		ok(t, "ci", "rerun", run)
 		poll(t, 3*time.Minute, "attempt 2 of the job", func() bool {

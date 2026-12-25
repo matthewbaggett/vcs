@@ -24,6 +24,20 @@ services:
     volumes:
       - ${FORGE_STATE:-./.state}/forgejo/certs:/certs:ro
 
+  # The CI runner of Forgejo. It shares the network of the server, so it reaches the same
+  # address. A job runs inside this container, with no Docker socket.
+  forgejo-runner:
+    image: data.forgejo.org/forgejo/runner:${FORGEJO_RUNNER_VERSION:-13}
+    network_mode: service:forgejo
+    working_dir: /tmp
+    environment:
+      HOME: /tmp
+      SSL_CERT_FILE: /certs/cert.pem
+    command: ["forgejo-runner", "daemon", "--config", "/etc/runner/config.yml"]
+    volumes:
+      - ${FORGE_STATE:-./.state}/forgejo/certs:/certs:ro
+      - ${FORGE_STATE:-./.state}/forgejo/runner:/etc/runner:ro
+
   gitea:
     image: docker.gitea.com/gitea:${GITEA_VERSION:-1.27}
     ports:

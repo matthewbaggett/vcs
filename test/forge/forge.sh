@@ -52,6 +52,31 @@ down() {
   rm -rf "${FORGE_STATE:?}/$forge"
 }
 
+# start_runner registers a runner with a new secret, then starts it.
+start_runner() {
+  local addr=$1 secret uuid dir="$FORGE_STATE/forgejo/runner"
+  secret=$(openssl rand -hex 20)
+  uuid=$(printf %s "$secret" | compose forgejo exec -T -u git forgejo forgejo forgejo-cli actions register \
+    --secret-stdin --scope tester --labels ubuntu-latest --name test | tr -d '\r\n')
+  [ -n "$uuid" ] || die "forgejo gave no runner id"
+  mkdir -p "$dir"
+  # The runner runs as another user. The secret is good for one throwaway server only.
+  cat >"$dir/config.yml" <<EOF
+runner:
+  labels: ["ubuntu-latest:host"]
+cache:
+  enabled: false
+server:
+  connections:
+    test:
+      url: https://$addr/
+      uuid: $uuid
+      token: $secret
+EOF
+  chmod 644 "$dir/config.yml"
+  compose forgejo up -d --no-deps forgejo-runner
+}
+
 # up starts a new server, then makes the user, the token and the scratch repository.
 up() {
   local forge=$1 version=${2:-} addr state
@@ -93,12 +118,20 @@ up() {
       -d '{"name":"scratch","auto_init":true,"default_branch":"main"}' \
       "https://$addr/api/v1/user/repos" >/dev/null
 
+  # Only Forgejo has a runner in the stack. TestCI skips on a server with none.
+  local ci=0
+  if [ "$forge" = forgejo ]; then
+    start_runner "$addr"
+    ci=1
+  fi
+
   (
     umask 077
     cat >"$state/env" <<EOF
 export VCS_LIVE_HOST=$addr
 export VCS_LIVE_REPO=tester/scratch
-export VCS_LIVE_CI=0
+export VCS_LIVE_CI=$ci
+export VCS_LIVE_SESSION=0
 export VCS_TOKEN=$token
 export SSL_CERT_FILE=$state/certs/cert.pem
 export GIT_SSL_CAINFO=$state/certs/cert.pem

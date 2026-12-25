@@ -35,6 +35,7 @@ VCS_TOKEN=<token> go test -tags live ./live/ -count=1 -timeout 15m -v
 | `VCS_LIVE_HOST` | `git.grey.ooo` | The forge host |
 | `VCS_LIVE_REPO` | `geusebio/vcs-scratch` | The throwaway repository |
 | `VCS_LIVE_CI` | none | Set it to `0` to skip `TestCI` on a server with no runner |
+| `VCS_LIVE_SESSION` | none | Set it to `0` to skip the rerun test on a server with no web login |
 
 ## Run it on a throwaway forge
 
@@ -77,7 +78,10 @@ the token of the throwaway server.
 - The suite runs with an empty home folder. It reads no login, token, or git setting of yours.
 - Docker mounts the data folder with `exec`. Without it, git skips each server hook, and no pull
   request shows as merged.
-- The server has no CI runner, so `VCS_LIVE_CI=0` skips `TestCI`.
+- Forgejo gets a CI runner in the stack. A job runs inside the runner container, with no
+  Docker socket. The Gitea stack has no runner, so `VCS_LIVE_CI=0` skips `TestCI` there.
+- A rerun of a job needs a web login. The stack has none, so `VCS_LIVE_SESSION=0` skips that
+  one test.
 
 ### Add a version
 
