@@ -110,7 +110,7 @@ func commandsIndex() string {
 	b.WriteString("# Commands\n\nThe command tree generates this page and each page it links to. ")
 	b.WriteString("Each verb has one page with its usage, output, flags, exit codes, and agent hints.\n")
 	noun := ""
-	for _, v := range Tree {
+	for _, v := range listed() {
 		if v.Noun != noun {
 			noun = v.Noun
 			fmt.Fprintf(&b, "\n## `vcs %s`\n\n| Verb | What it does |\n|---|---|\n", noun)
@@ -147,7 +147,7 @@ func exitCodesPage() string {
 	b.WriteString("Each verb has a hint for the outcomes `ok`, `fail`, `usage`, and `unavailable`. ")
 	b.WriteString("A verb that sends text also has `lint`.\n\n")
 	b.WriteString("## Exit codes of each verb\n\n| Verb | Exit codes |\n|---|---|\n")
-	for _, v := range Tree {
+	for _, v := range listed() {
 		fmt.Fprintf(&b, "| [`vcs %s`](commands/%s.md) | %s |\n", v.Key(), strings.ReplaceAll(v.Key(), " ", "-"), strings.ReplaceAll(strings.Join(v.Exits, "; "), "|", "\\|"))
 	}
 	return b.String()

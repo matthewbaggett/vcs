@@ -48,6 +48,16 @@ vcs: lint: 1 finding(s). Nothing was sent
 lexi reads the same `.alexrc` options as alex. See [Dependencies](dependencies.md) for what each
 project does, and [Configuration](configuration.md) for the variables.
 
+## Check before you send
+
+`vcs lint` runs the same checks and sends nothing. A finding gives exit code 65.
+
+| Command | What it checks |
+|---|---|
+| `vcs lint files [<path>...]` | Files on disk. With no path, the Markdown that git tracks here |
+| `vcs lint staged` | The staged Markdown, with Vale as in `vcs git commit`, and the inclusive-language check |
+| `vcs lint text` | A title or a body from stdin, as a send does |
+
 ## Why a controlled language
 
 Agents and people read the text that `vcs` sends. A short, plain sentence leaves less room for a

@@ -3,75 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The vcs lexi command | vcs</title>
+<title>The vcs lint files command | vcs</title>
 <link rel="stylesheet" href="../assets/style.css">
 </head>
 <body>
 <header class="top"><a class="brand" href="../index.html">vcs</a><a class="jump" href="#pages">Pages</a></header>
 <div class="layout">
 <main>
-<h1 id="the-vcs-lexi-command">The <code>vcs lexi</code> command</h1>
-<p>Run lexi, the inclusive-language checker, with the flags and the output of the lexi binary. Every argument goes to lexi unchanged, so the flag parser of vcs never sees it. <code>vcs alex</code> does the same.</p>
+<h1 id="the-vcs-lint-files-command">The <code>vcs lint files</code> command</h1>
+<p>Check files on disk with the prose checks of the project. A directory stands for the Markdown files in it. With no path, it checks the Markdown files that git tracks in the current directory.</p>
 <p>The command tree generates this page, so change the tree and not the page.</p>
 <h2 id="usage">Usage</h2>
-<pre><code class="language-text">vcs lexi [&lt;flags&gt;] [&lt;globs&gt;...]
+<pre><code class="language-text">vcs lint files [&lt;path&gt;...]
 </code></pre>
 <h2 id="output">Output</h2>
-<p>What lexi prints: the report on stderr, in the format of alex. With --reporter=json, the JSON report.</p>
+<p><code>vcs: lint files: ok (&lt;n&gt; file(s))</code>. Each finding goes to stderr, with its file, line, column, rule, and checker.</p>
 <h2 id="example">Example</h2>
 <p>The output below is an example with made-up data, not a real run.</p>
-<pre><code class="language-text">$ echo &quot;His network looks good&quot; | vcs lexi --stdin
-&lt;stdin&gt;
-  1:1-1:4  warning  `His` may be insensitive, when referring to a person, use `Their`, `Theirs`, `Them` instead  her-him  retext-equality
-
-⚠ 1 warning
+<pre><code class="language-text">$ vcs lint files docs
+vcs: lint files: ok (12 file(s))
 </code></pre>
-<h2 id="flags">Flags</h2>
-<table>
-<thead>
-<tr>
-<th>Flag</th>
-<th>Meaning</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>--stdin</code></td>
-<td>Read the text from stdin.</td>
-</tr>
-<tr>
-<td><code>-t, --text</code></td>
-<td>Treat the input as plain text.</td>
-</tr>
-<tr>
-<td><code>-l, --html</code></td>
-<td>Treat the input as HTML.</td>
-</tr>
-<tr>
-<td><code>--mdx</code></td>
-<td>Treat the input as Markdown with JSX.</td>
-</tr>
-<tr>
-<td><code>-q, --quiet</code></td>
-<td>Print only warnings and errors.</td>
-</tr>
-<tr>
-<td><code>-w, --why</code></td>
-<td>Print the sources of a finding.</td>
-</tr>
-<tr>
-<td><code>-d, --diff</code></td>
-<td>Ignore unchanged lines.</td>
-</tr>
-<tr>
-<td><code>--reporter=&lt;name&gt;</code></td>
-<td>Use the JSON reporter. lexi supports no other.</td>
-</tr>
-</tbody>
-</table>
 <h2 id="exit-codes">Exit codes</h2>
 <ul>
-<li>The exit code of lexi: 0 no finding, 1 a finding or an error</li>
+<li>0 no finding, or no Markdown</li>
+<li>1 vcs cannot read a path</li>
+<li>64 usage error</li>
+<li>65 a finding, or a checker cannot run</li>
 </ul>
 <h2 id="agent-hints">Agent hints</h2>
 <p>A person never sees these. An agent sees one as a <code>vcs: next:</code> line on stderr.</p>
@@ -85,7 +42,11 @@
 <tbody>
 <tr>
 <td>fail</td>
-<td>none</td>
+<td>read the error, then run the command again</td>
+</tr>
+<tr>
+<td>lint</td>
+<td>fix each finding that vcs printed, then run the command again</td>
 </tr>
 <tr>
 <td>ok</td>
@@ -93,11 +54,11 @@
 </tr>
 <tr>
 <td>unavailable</td>
-<td>none</td>
+<td>stop and tell the user what the error says</td>
 </tr>
 <tr>
 <td>usage</td>
-<td>run vcs lexi --help</td>
+<td>give paths of files or directories, or no argument</td>
 </tr>
 </tbody>
 </table>
@@ -126,10 +87,6 @@
 <li><a href="../contributing.html">Contributing</a></li>
 <li><a href="../commands.html">Commands</a></li>
 <li><a href="../exit-codes.html">Exit codes and agent hints</a></li>
-</ul>
-<h2>vcs alex</h2>
-<ul>
-<li><a href="../commands/alex.html">alex</a></li>
 </ul>
 <h2>vcs attach</h2>
 <ul>
@@ -224,9 +181,11 @@
 <li><a href="../commands/label-list.html">label list</a></li>
 <li><a href="../commands/label-rename.html">label rename</a></li>
 </ul>
-<h2>vcs lexi</h2>
+<h2>vcs lint</h2>
 <ul>
-<li><a href="../commands/lexi.html" aria-current="page">lexi</a></li>
+<li><a href="../commands/lint-files.html" aria-current="page">lint files</a></li>
+<li><a href="../commands/lint-staged.html">lint staged</a></li>
+<li><a href="../commands/lint-text.html">lint text</a></li>
 </ul>
 <h2>vcs milestone</h2>
 <ul>
@@ -318,10 +277,6 @@
 <h2>vcs update</h2>
 <ul>
 <li><a href="../commands/update.html">update</a></li>
-</ul>
-<h2>vcs vale</h2>
-<ul>
-<li><a href="../commands/vale.html">vale</a></li>
 </ul>
 <h2>vcs version</h2>
 <ul>

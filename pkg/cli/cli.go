@@ -292,6 +292,9 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 	if v.Noun == "ci" && v.Name == "notify" {
 		return ciNotify(ctx, v, o, env)
 	}
+	if v.Noun == "lint" {
+		return lintVerb(ctx, v, o, env)
+	}
 	if v.Noun == "guard" {
 		return guardVerb(ctx, v, o, env)
 	}
