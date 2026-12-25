@@ -371,7 +371,7 @@ holds a password. Bodies hold the text of other people, so the file is as privat
 | Vault key | System keyring, or `~/.local/share/vcs/keys/` | Key of the vault | Yes |
 | Old tokens | `~/.config/vcs/tokens/`, `session.<host>.json` | Files of an earlier `vcs`, until the next sign-in | **Readable** |
 | Choice of token | `~/.config/vcs/auth.json`, and `.vcs-auth.json` in a clone | Which token a project uses | No |
-| Forge kind | `~/.config/vcs/forge-<host>` | Forgejo, Gitea, or GitHub | No |
+| Forge kind | `~/.config/vcs/kind-<host>` | Forgejo, Gitea, or GitHub | No |
 | Settings and timers | `~/.config/vcs/update.json`, `timers.json` | Update choice, running timers | No |
 | Cache | `~/.cache/vcs/pushed.json`, `update.json` | Pushed commits, last update check | No |
 | In the clone | `.git/events-<repo>-<n>.json`, `watch-pr-<n>.pid`, `feedback-seen.tsv` | Places and process numbers | No |
