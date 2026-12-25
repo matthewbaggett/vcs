@@ -421,10 +421,20 @@ func TestReviewVerbs(t *testing.T) {
 		ok(t, "comment", "edit", id, "--body", "A live inline note, edited.")
 		contains(t, "feedback", ok(t, "pr", "feedback", "list", "--pr", n, "--include-self").out, "edited")
 	})
-	t.Run("forgejo has no reply and no resolve", func(t *testing.T) {
-		exits(t, 69, "comment", "reply", id, "--body", "A live reply.")
-		exits(t, 69, "thread", "resolve", id)
-		exits(t, 69, "thread", "unresolve", id)
+	t.Run("reply and resolve", func(t *testing.T) {
+		if os.Getenv("VCS_LIVE_THREADS") != "1" {
+			exits(t, 69, "comment", "reply", id, "--body", "A live reply.")
+			exits(t, 69, "thread", "resolve", id)
+			exits(t, 69, "thread", "unresolve", id)
+			return
+		}
+		ok(t, "thread", "resolve", id)
+		contains(t, "resolved", ok(t, "pr", "feedback", "list", "--pr", n, "--include-self").out, "true")
+		ok(t, "thread", "unresolve", id)
+		// Gitea 1.26 has no reply route, and exits 69.
+		if r := vcs(t, target("comment", "reply", id, "--body", "A live reply.")...); r.code != 0 && r.code != 69 {
+			t.Errorf("reply: exit %d\n%s", r.code, r.err)
+		}
 	})
 	t.Run("delete needs the pull request", func(t *testing.T) {
 		exits(t, 1, "comment", "delete", id, "--inline")
@@ -432,7 +442,8 @@ func TestReviewVerbs(t *testing.T) {
 			t.Fatal("a delete with no --pr removed the comment")
 		}
 		ok(t, "comment", "delete", id, "--inline", "--pr", n)
-		if _, still := inline(); still {
+		// A reply is an inline comment too, so look for this id and not for any inline comment.
+		if now, still := inline(); still && now == id {
 			t.Error("the inline comment is still there after the delete")
 		}
 	})
