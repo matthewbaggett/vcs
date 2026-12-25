@@ -53,6 +53,8 @@ jobs:
           if-no-files-found: ignore
       - name: Test
         run: test ! -f go.mod || go test ./...
+      - name: Test the changelog script
+        run: .forgejo/scripts/changelog.test.sh
       - name: Coverage floor
         run: test ! -f go.mod || { .claude/check-coverage.test.sh && .claude/check-coverage.sh; }
       - name: Lint prose
