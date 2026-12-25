@@ -35,6 +35,8 @@ commands what changed. It is the same `vcs` binary as the client.
 | Job | Where |
 |---|---|
 | Verbs, lint, guard, git, output | Client |
+| What to send to the forge, and what the answer means | Client |
+| Carry each forge request and its answer | Watcher |
 | Conflict check with `git merge-tree` | Client |
 | Timed reads of the forge | Watcher |
 | Compare, trust rule, events | The same code in both |
@@ -84,6 +86,38 @@ open pull request. A client leaves when its connection drops.
 | `vcs watcher web` | Print a new link to the web page, and open it |
 
 After a restart of the machine, the first `vcs` command starts the watcher again.
+
+## Every request goes through the watcher
+
+The client owns each exchange with the forge. It builds the request and reads the answer. The
+watcher carries both. The owner added this on 2026-12-25.
+
+| Part | Rule |
+|---|---|
+| Message | `call`: method, address, headers, and body. The watcher answers with status, headers, and body |
+| Token | The client sends it as today. The watcher does not store it because of a `call` |
+| Write | Sent once. The watcher never queues, repeats, or shares a write |
+| Read | A read that the queue holds moves to the front, and each client gets the one answer |
+| Rate limit | Each request counts, from each client |
+| Record | The timeline keeps the method, address, status, duration, and bodies, with secrets removed |
+| Lost connection during a write | The client reports an unknown result. It does not send the write again |
+| No watcher | The client calls the forge itself |
+| `git` push and fetch | Not carried. `git` talks to the forge itself |
+
+A request with a secret value, for example `vcs secret set`, has no body in the record.
+
+### Other programs can use the proxy later
+
+The owner wants to think about this proxy for other programs.
+
+| Option | What a program gets | Cost |
+|---|---|---|
+| A. Keep it private (recommended for now) | Nothing. Only `vcs` uses the socket | None |
+| B. A documented `call` on the socket | Any program of the same user sends a request with its own token | The message becomes a public contract |
+| C. A local HTTP proxy that adds the token | `curl` and scripts work with no token | Each local program can use the token of the user |
+
+Option B shares the queue and the rate limit, and gives out no token. Option C needs a secret for
+each program, a list of allowed forges, and writes off by default.
 
 ## The queue and the tick
 
@@ -320,6 +354,7 @@ The transport is a Unix socket. Each message is one JSON object on one line.
 | Message | From | Content |
 |---|---|---|
 | `hello` | Both | Protocol number, version, and for a client its folder, process, and kind of caller |
+| `call` | Both | One forge request, and its answer |
 | `watch` | Client | Host kind, base address, repository, pull request, token, interval |
 | `mention` | Client | A pull request or a job for the ledger |
 | `log` | Both | A stored job log |
@@ -385,7 +420,9 @@ limit, and the log. Its charts and diagrams show these:
 - The link holds a code that works one time. The page then keeps a cookie with `HttpOnly` and
   `SameSite=Strict`.
 - It checks the `Host` and `Origin` of each request, so another web site cannot reach it.
-- It reads only. It takes no password, shows no token, and starts no action.
+- The page changes nothing. It takes no password, shows no token, and starts no action.
+- It starts compact. A menu at the top gives a comfortable density.
+- [Playwright tests](watcher-ui/ui.spec.js) check the mockup. The built page must pass them too.
 - It shows forge text as text, and loads nothing from outside the binary.
 - It follows the light or dark setting of the system with no action. A button can override that
   setting, and can give it back.
@@ -465,6 +502,8 @@ administrator. A later version can use one as a hint that makes a read due now.
 |---|---|
 | Password in `vcs auth setup` | Ask, with yes as the default answer. Do not require one |
 | A stored token for a client of the same user | The watcher gives it. Else each command asks for the password |
+| Forge requests | Through the watcher. The client owns them |
+| The proxy for other programs | Open |
 | MCP transport | Standard input and output |
 | MCP tools | Each verb but sign-in and secrets, with merge |
 | `--json` from an environment signal | No. Only `--json` or `--agent` change the output |
