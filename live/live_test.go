@@ -485,7 +485,8 @@ func TestCI(t *testing.T) {
 		contains(t, "jobs", r.out, "hello")
 	})
 	var job string
-	for _, r := range rows(ok(t, "ci", "jobs", run).out) {
+	// Not ok(): a server with no jobs call must still reach the other subtests.
+	for _, r := range rows(vcs(t, target("ci", "jobs", run)...).out) {
 		if len(r) > 2 && r[1] == "hello" {
 			job = r[0]
 		}

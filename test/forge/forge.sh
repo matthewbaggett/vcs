@@ -161,13 +161,43 @@ run_suite() {
   )
 }
 
+# red_tests prints each red test of a log. A test that is red only through a subtest is left out.
+red_tests() {
+  sed -n 's/^ *--- FAIL: \([^ ]*\).*/\1/p' "$1" | LC_ALL=C sort -u |
+    awk '{ name[NR] = $0 } END { for (i = 1; i <= NR; i++) { p = 0; for (j = 1; j <= NR; j++) if (index(name[j], name[i] "/") == 1) p = 1; if (!p) print name[i] } }'
+}
+
+# check_known compares the red tests of a run with the known differences of that server. A new
+# red test is an error. So is a known one that passed, because its line must then go.
+check_known() {
+  local log=$1 file=$2 code=$3 whole=$4 red known new fixed
+  red=$(red_tests "$log")
+  known=$(if [ -f "$file" ]; then sed 's/ *#.*//; /^$/d' "$file" | LC_ALL=C sort -u; fi)
+  # A build fault or a panic names no test. It is never a known difference.
+  if [ "$code" -ne 0 ] && { [ -z "$red" ] || grep -q '^panic:' "$log"; }; then
+    die "the suite did not run to its end"
+  fi
+  new=$(LC_ALL=C comm -23 <(printf '%s\n' "$red" | sed '/^$/d') <(printf '%s\n' "$known" | sed '/^$/d'))
+  [ -z "$new" ] || die "new differences on this server:"$'\n'"$new"
+  # A run with go test flags can leave tests out, so only a whole run shows that one now passes.
+  if [ "$whole" = 1 ]; then
+    fixed=$(LC_ALL=C comm -13 <(printf '%s\n' "$red" | sed '/^$/d') <(printf '%s\n' "$known" | sed '/^$/d'))
+    [ -z "$fixed" ] || die "these pass now. Remove them from ${file#"$here"/}:"$'\n'"$fixed"
+  fi
+  [ -z "$red" ] || echo "forge: only the known differences of ${file#"$here"/} are red"
+}
+
 test_forge() {
-  local forge=$1 version=$2
+  local forge=$1 version=$2 whole=1 code=0 log
   shift 2
+  [ -n "$version" ] || version=$(versions "$forge" | awk '{ print $NF }')
+  [ $# -eq 0 ] || [ "$*" = -v ] || whole=0
   trap 'down "$forge"' EXIT
   up "$forge" "$version"
-  echo "forge: the live suite on $forge ${version:-(default version)}"
-  run_suite "$forge" "$@"
+  echo "forge: the live suite on $forge $version"
+  log="$FORGE_STATE/$forge/suite.log"
+  run_suite "$forge" "$@" 2>&1 | tee "$log" || code=$?
+  check_known "$log" "$here/known/$forge-$version" "$code" "$whole"
 }
 
 # matrix runs each version of each forge, one after the other, and names each that failed.
@@ -178,8 +208,8 @@ matrix() {
       "${BASH_SOURCE[0]}" test "$forge" "$version" || bad="$bad $forge:$version"
     done
   done
-  [ -z "$bad" ] || die "the suite is red on$bad"
-  echo "forge: the suite is green on each version"
+  [ -z "$bad" ] || die "the suite has new differences on$bad"
+  echo "forge: each version shows its known differences only"
 }
 
 cmd=${1:-}

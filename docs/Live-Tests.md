@@ -58,7 +58,7 @@ test/forge/forge.sh matrix
 | Command | What it does |
 |---|---|
 | `test <forge> [version]` | Starts, seeds, runs the suite, and removes. Flags after `--` go to `go test` |
-| `matrix` | Runs `test` for each version in the script, and names each red one |
+| `matrix` | Runs `test` for each version in the script, and names each one with a new difference |
 | `up <forge> [version]` | Starts and seeds, and leaves the server up |
 | `down [forge]` | Removes one server, or all servers |
 
@@ -82,6 +82,19 @@ the token of the throwaway server.
   Docker socket. The Gitea stack has no runner, so `VCS_LIVE_CI=0` skips `TestCI` there.
 - A rerun of a job needs a web login. The stack has none, so `VCS_LIVE_SESSION=0` skips that
   one test.
+
+### Known differences
+
+Some verbs still differ from a real server. `test/forge/known/<forge>-<version>` names each test
+that such a difference turns red, one name on each line, with the reason after `#`.
+
+| A run finds | Result |
+|---|---|
+| Only the tests in the list red | Exit 0 |
+| A red test that the list does not name | Exit 1 |
+| A test in the list that passes | Exit 1. Remove its line |
+
+A run with `go test` flags other than `-v` can leave tests out, so it looks for new red tests only.
 
 ### Add a version
 
