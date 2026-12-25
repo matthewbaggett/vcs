@@ -234,7 +234,29 @@ limit, and the log. Its charts and diagrams show these:
 - It reads only. It takes no password, shows no token, and starts no action.
 - It shows forge text as text, and loads nothing from outside the binary.
 
-### Merge rule
+### The request queue and its timeline
+
+The page shows the request queue as a debug tool:
+
+- what comes next, with the time and the reason of each read,
+- a timeline of past requests that a person can move back through,
+- for each past request: its time, address, status, duration, the client that asked, and the
+  answer.
+
+Beside the queue, the page shows the rate limit of each forge and token:
+
+| Source of the number | What the page says |
+|---|---|
+| The forge reports it in its response headers | The limit, the remaining count, and the reset time |
+| The watcher detected it, from a refusal or a `Retry-After` header | The time of the refusal, and how long the watcher waits |
+| Neither | The limit that the watcher puts on itself, marked as its own |
+
+The watcher records each request in the database, with the answer compressed and encrypted. It
+removes the `Authorization` and cookie headers, and the secret parts of a signed address, before
+it writes. It keeps 24 hours of answers by default. The prune removes old answers before any job
+log.
+
+
 
 The words of the owner:
 
