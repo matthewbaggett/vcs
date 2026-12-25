@@ -1,72 +1,317 @@
-# Plan: One watcher polls for every `vcs` client
+# Plan: One watcher follows each pull request for every `vcs` client
 
-This plan answers [issue 233](https://git.grey.ooo/packages/vcs/issues/233). It makes no code
-change.
+This plan answers [issue 233](https://git.grey.ooo/packages/vcs/issues/233) and the later
+requirements of the owner. It makes no code change. The owner approved the design and the
+[mockup](watcher-ui/mockup.html) on 2026-12-25.
 
 ## Answer
 
-Keep the work in the client. Add one small background process, the watcher. It reads the forge
-for every client that waits, and it shares one read between clients that ask for the same thing.
-The client and the watcher are the same `vcs` binary.
+Keep the work of each verb in the client. Add one background process, the watcher. The owner
+calls it the server. It reads the forge, keeps a ledger of pull requests, and tells later
+commands what changed. It is the same `vcs` binary as the client.
 
 ```
- vcs pr events 12                            vcs watcher run
- (one for each agent)                        (one for each user)
-
- 1. connects, starts the watcher if none  ─▶ Unix socket
- 2. sends: host, repo, PR, token
-                                             a tick finds the watches that are due
-                                             reads the forge once for each watch key
-                                         ◀─ sends a snapshot when it changes
- 3. compares the snapshot with its place
- 4. prints the event lines, saves its place
- 5. exits on an event that needs action
+ agent ── vcs <verb> ───┐                    ┌── web page (loopback, reads only)
+ agent ── vcs pr events ┤                    │
+ agent ── vcs mcp ──────┴─▶ Unix socket ─▶ vcs watcher run ──▶ Forgejo, GitHub
+          (clients)                          │
+                                             └── encrypted store: tokens, ledger, job logs
 ```
+
+| Piece | Issue | Build order |
+|---|---|---|
+| Split the events poll into a read step and a compare step | [275](https://git.grey.ooo/packages/vcs/issues/275) | 1 |
+| Watcher, socket, tick, and the watch verbs | [276](https://git.grey.ooo/packages/vcs/issues/276) | 2 |
+| Data store review and docs | [280](https://git.grey.ooo/packages/vcs/issues/280) | 3 |
+| Password and key providers | [277](https://git.grey.ooo/packages/vcs/issues/277) | 4 |
+| Ledger and news | [278](https://git.grey.ooo/packages/vcs/issues/278) | 5 |
+| Job logs, size limit, and prune | [282](https://git.grey.ooo/packages/vcs/issues/282) | 5, with the ledger |
+| Model Context Protocol (MCP) server | [279](https://git.grey.ooo/packages/vcs/issues/279) | 6 |
+| Web page | [281](https://git.grey.ooo/packages/vcs/issues/281) | 7 |
+| Merge order and blockers | [285](https://git.grey.ooo/packages/vcs/issues/285) | 8 |
 
 ## Who does what
 
 | Job | Where |
 |---|---|
 | Verbs, lint, guard, git, output | Client |
-| Events, trust rule, wake rule, place | Client |
 | Conflict check with `git merge-tree` | Client |
 | Timed reads of the forge | Watcher |
-| Rate limit of each host and token | Watcher |
+| Compare, trust rule, events | The same code in both |
+| Ledger, rate limits, web page | Watcher |
 
-The watcher sends snapshots, not events. A snapshot holds the state of the pull request, the
-checks, the head commit, the tip of the base branch, the comments, the reviews, and the people
-who count. The client compares it with its place, as `vcs pr events` does today. So the event
-lines of [pr-events.md](pr-events.md) do not change, and a new event kind needs no change to the
-watcher unless it needs a new read.
-
-The client checks for conflicts when the head or the base tip changes. The watcher runs no git.
+For a client that waits, the watcher sends a snapshot of the pull request when it changes. The
+client compares it with its place, as `vcs pr events` does today, so the lines of
+[pr-events.md](pr-events.md) do not change. For the ledger, the watcher runs the same compare
+code itself. The watcher runs no git.
 
 ## Start and stop
 
 A client that finds no socket takes a lock file, starts `vcs watcher run` as a detached process,
-and waits for the socket. The lock lets only one watcher run. The new watcher removes a socket
-that a dead one left.
+and waits for the socket. The lock lets only one watcher run.
 
-The watcher stops 10 minutes after the last client leaves. A client leaves when its connection
-drops, so a killed agent leaves no watch behind.
+### Where the watcher runs
+
+The watcher runs on the same machine as the first command that needs it, as the same user. It does
+not stay a child of that command.
+
+| Point | Value |
+|---|---|
+| Working folder | The home folder of the user, so that it holds no worktree open |
+| Environment | `HOME`, `PATH`, the `XDG_` variables, `DBUS_SESSION_BUS_ADDRESS` for the keyring, and the proxy and certificate variables. No token and no agent variable |
+| Start on Linux with systemd | `systemd-run --user`, as a unit of its own |
+| Start elsewhere | A new session (`setsid`, or a detached process on Windows) |
+
+A test on Linux on 2026-12-25 started processes from the shell of an agent in the desktop app:
+
+- A process from `setsid` or `nohup` lived after the command ended.
+- Both stayed in the unit of the app, which has `KillMode=control-group`. So systemd stops them
+  when that unit stops.
+- A unit from `systemd-run --user` sat outside the unit of the app, with the home folder and a
+  small environment.
+
+In a sandbox or a container, the watcher lives inside it, and ends with it. A client that cannot
+start one polls by itself. No test ran on macOS, on Windows, or in a sandbox.
+
+The watcher stops 10 minutes after both are true: no client connects, and the ledger holds no
+open pull request. A client leaves when its connection drops.
 
 | Verb | Job |
 |---|---|
 | `vcs watcher run` | Run the watcher in this terminal. A client uses the same verb to start it |
-| `vcs watcher status` | Show each watch, its waiting clients, its last read, and the version |
-| `vcs watcher stop` | Stop the watcher. Each client then polls by itself |
+| `vcs watcher status` | Show each watch, ledger entry, client, last read, and the version |
+| `vcs watcher stop` | Stop the watcher |
+| `vcs watcher web` | Print a new link to the web page, and open it |
 
-## The tick
+After a restart of the machine, the first `vcs` command starts the watcher again.
 
-The tick runs every 5 seconds and reads only the watches that are due. A watch is due each 30
-seconds. The shortest `--interval` of its clients changes that.
+## The queue and the tick
 
-- The watcher sends a conditional request when the forge gave an `ETag`. GitHub does not count an
-  answer of "not modified" in the rate limit. A forge that sends no `ETag` gets a full read.
-- When the forge asks the watcher to slow down, the watcher makes the
-  interval of that host and token longer.
-- A read that fails goes to each waiting client as an error line on standard error. The watch stays. A
-  refused token ends the watch of that token.
+The watcher keeps a queue of the reads that it plans to make. Each item says what to read, when,
+and why: the state of a pull request, the state of a job, or the log of a job. The queue survives
+a restart. `vcs watcher status` and the web page show it.
+
+The queue holds one item for each read, so the watcher never reads the same thing twice. When an
+agent asks for a read now, the watcher moves the planned item to the front of the queue. When that
+read already runs, the agent waits for its result. Each client that waits gets the same answer, and
+the next planned read counts from it. A front item still obeys the rate limit of its forge.
+
+The tick runs every 5 seconds and takes only the items that are due. Clients share a read only with
+the same token. For a running job, the watcher uses the times of
+its earlier runs: it reads less often at the start, and more often near the expected end.
+
+| State of a pull request | Read each |
+|---|---|
+| A client waits | 30 seconds, or the shortest `--interval` |
+| Open in the ledger, no client waits | 5 minutes |
+| No change for one day | 30 minutes |
+| Merged or closed | Never |
+
+The watcher sends a conditional request when the forge gave an `ETag`. When the forge asks it to
+slow down, it reads less often.
+
+## The ledger
+
+The ledger holds each pull request, issue, and job that a session mentions. The watcher reads a
+pull request until it merges or closes, and a job until it ends. It keeps a finished entry 7 more
+days, for the web page. An entry holds the forge, the repository, the number, the name of its
+token, the last snapshot, the last 200 events, and the sessions that subscribe.
+
+## News for one session only
+
+A session hears only about the items that it mentioned before. A session that works on one issue
+hears nothing about a pull request that it never named.
+
+A session mentions an item when its command names one number or branch, or creates the item. A
+list, such as `pr list`, mentions nothing. A push mentions the branch, its pull request, and its
+jobs. A number in the text of a comment does not count.
+
+### Which session is which
+
+The watcher gives each client a fingerprint of three parts:
+
+| Part | Source |
+|---|---|
+| Project | The forge host and the repository |
+| Worktree | The top folder of the checkout |
+| Session | `VCS_SESSION`, else `CLAUDE_CODE_SESSION_ID` and `OPENCODE_SESSION_ID` together, else empty |
+
+So two worktrees of one project are two sessions, and two agents in one worktree stay apart when
+each has a session name. A plain shell still has an identity: its worktree. A new agent session in
+a worktree starts with no subscriptions. A test on 2026-12-25 showed that a subagent of Claude Code gets the
+same session ID as its parent, so the two share subscriptions in one worktree. A subagent with
+its own worktree counts as a new session. `VCS_SESSION` sets a subagent apart. `vcs watcher status` and the web page show the fingerprint of each client.
+
+| Verb | Job |
+|---|---|
+| `vcs news` | Print the unread news of this session |
+| `vcs news --follow` | Stay up and print each new event |
+| `vcs news --wake` | Wait, and exit at the first event that needs action |
+| `vcs news subscribe pr 12` | Add an item by hand. It also takes `issue` and `job` |
+| `vcs news unsubscribe pr 12` | Stop the news of an item |
+| `vcs news list` | Show the subscriptions of this session |
+
+A subscription ends 7 days after the last command of its session. News holds no quoted text, so a
+stranger cannot put words into the output of an unrelated command. Text from a person who does
+not count makes no news.
+
+## Agent mode
+
+In agent mode, each command also prints two things on standard error:
+
+- **News:** each unread event of the session, one time. At most 10 lines, then a count.
+- **Status:** a state that blocks the work, each time until it ends. A locked store, a refused
+  token, a used rate limit, a watcher that does not answer, and a red or conflicted pull request
+  of the session.
+
+### How `vcs` knows that an agent calls it
+
+It takes the first signal of this list. The first two exist today.
+
+| Order | Signal | Result |
+|---|---|---|
+| 1 | `--agent` or `--human` | As the flag says |
+| 2 | `VCS_CALLER=agent` or `human` | As the variable says |
+| 3 | `CLAUDECODE=1`, `CLAUDE_CODE_ENTRYPOINT`, `OPENCODE=1`, `AGENT=1`, or `AI_AGENT` | Agent. All but the first two are new in this list |
+| 4 | Standard output is not a terminal | Agent |
+
+OpenCode sets `OPENCODE=1`, `AGENT=1`, `AI_AGENT=opencode`, and `OPENCODE_SESSION_ID` for the
+commands of its shell tool, after [its change 51975](https://github.com/anomalyco/opencode/pull/51975).
+That change went into its `v2` branch on 2026-09-29. An older OpenCode can set less. No test ran
+with OpenCode here.
+
+A script also has no terminal. It gets no news, because it mentioned nothing under a session name.
+An agent that `vcs` found by signal 3 or 4 gets one hint in each session: pass `--agent` for
+JSON. The `vcs` skill says the same.
+
+## Output modes
+
+The default output is for a person. `--json` gives JSON on each verb that prints data: one object
+on each line, with the names of the columns as fields. News and status come on standard error as
+event lines of [pr-events.md](pr-events.md). Exit codes do not change.
+
+`--agent` also turns on `--json`. A signal from the environment turns on agent mode, but keeps the
+text output, so that a script or a skill that cuts the columns still works.
+
+## Merge order and blockers
+
+The watcher builds a tree of which pull request has to merge before which, from what it can see.
+It marks each link as certain or as a guess.
+
+| Link | Source | Mark |
+|---|---|---|
+| Stacked | The base branch of one pull request is the head branch of another | Certain |
+| Declared | A dependency that the forge records, or `Depends on #12` in the body | Certain |
+| Stacked commits | The head of one holds the head commit of another | Guess |
+| Same files | Two open pull requests change the same file, so the second can get a conflict | Guess |
+
+For each open pull request it also lists what it waits on, and who has the next move:
+
+| Waits on | Who |
+|---|---|
+| A requested review | Each reviewer by name |
+| Requested changes | The person who opened it, with the name of the reviewer |
+| Approvals that the branch rule needs | The count, and the names that can approve |
+| A comment with no reply | The person who opened it, or the person that the comment names |
+| A red check or a conflict | The person who opened it |
+| A running check | CI |
+| Draft state | The person who opened it |
+| Another pull request | Its own next move |
+
+### When ready means merge
+
+Some repositories hand a ready pull request to an automerger. When its checks pass and it has no
+conflict, it merges with no further step. A project says so with `ready_means_merge = true` in
+`.vcs.toml`. Then the tree marks the draft state as the last gate, and `vcs pr ready` in agent mode
+says that the pull request can merge.
+
+When the token cannot read the branch rule, the tree says that the needed approvals are unknown.
+
+| Verb | Job |
+|---|---|
+| `vcs pr deps [<n>]` | Print the merge tree of the repository, or of one pull request |
+| `vcs pr waiting [<n>]` | Print what each pull request waits on, and from whom |
+
+Both verbs take `--json`, and both work with no watcher. The watcher reads a pull request that
+blocks a followed one, at the slow rate. A session gets news about its own item only, such as
+`#14 no longer waits on #12`. The web page shows the tree and the list.
+
+
+
+The watcher downloads a job log before a person asks for it. It does this when a command of the
+project starts a job or shows that the agent waits on one: `git push`, `ci dispatch`, `ci rerun`,
+`pr watch`, `ci watch`, `ci runs`, or `ci jobs`.
+
+- It queues the log of each such job for the moment the job ends, with red jobs first.
+- It reads one log at a time from each forge, and tries again after a server timeout.
+- `vcs ci log` takes a stored log from the watcher. With no stored log, it reads the forge.
+- A log can hold a secret. So each log goes into the encrypted store, compressed first.
+
+## One file for the store
+
+One file, `vcs.db`, holds all that `vcs` keeps in secret. It is an embedded `bbolt` database in
+pure Go.
+
+| Bucket | Content | Writes |
+|---|---|---|
+| `secrets` | Tokens and web sessions | On sign-in and sign-out |
+| `ledger` | Ledger, queue, subscriptions | In batches |
+| `history` | Past requests and answers | In batches |
+| `logs` | Job logs, compressed | One time for each log |
+
+- Each value has its own encryption, so a change encrypts that value only. The name of each record
+  is a keyed hash, so a name shows no repository.
+- The watcher holds the changes in memory. It commits them every 30 seconds, after 100 changes,
+  and when it stops. A new ledger entry and a merge commit at once.
+- The watcher opens the file, commits, and closes it. So a client can read a token with no watcher.
+- After a crash, the watcher reads the forge again, so news can repeat but does not get lost.
+- A `bbolt` file does not get smaller. After a large prune, the watcher writes a new file and
+  renames it over the old one.
+- The first run moves `secrets.vault` into `vcs.db`, and removes it after `vcs.db` reads back.
+
+One file has a cost: damage to it loses the tokens too, and each backup carries the logs. The other
+way is a small secrets file and a separate cache file.
+
+## The size limit and the prune
+
+The logs and the database have a limit of 512 MiB by default. A person can change it. The prune
+runs each hour, and when the store goes over the limit. It removes the least useful logs first:
+
+1. logs of merged or closed pull requests,
+2. logs that a newer run of the same job replaced,
+3. logs of green jobs,
+4. the logs that no command read for the longest time.
+
+It keeps the red logs of the current head of an open pull request to the last. It removes no
+token, no web session, and no open ledger entry.
+
+## The data store and the password
+
+Today each token and web session is in one file with Advanced Encryption Standard (AES) in Galois/Counter Mode (GCM). Its key is in the system
+keyring, or else in a key file. No password opens it. This plan changes that decision of
+[issue 242](https://git.grey.ooo/packages/vcs/issues/242).
+
+| Key place | What it protects | After a restart |
+|---|---|---|
+| Password (recommended) | A stolen disk, a backup, a copy of the home directory | A person runs `vcs auth unlock` |
+| Command that prints the password, such as a password manager | As the password, if the manager locks | As the manager does |
+| System keyring | As the keyring does | Opens with the login |
+| Key file | A copy of the config directory alone | Opens with no step |
+
+- The password goes through Argon2id, with a random salt of 16 bytes. The store keeps the salt
+  and the settings of the function, and the encryption checks them.
+- `vcs auth setup` recommends a password, and `vcs auth status` warns without one.
+- No argument and no environment variable carries the password.
+- A new store version holds this. An older `vcs` already says that a newer one wrote the file.
+- Each bucket uses its own key, made from the one store key.
+
+With a password, the watcher holds the open key in memory, and gives a client the token that it
+needs. So a person types the password one time. `vcs auth lock` drops the key. While the store
+stays locked, a command says so and names `vcs auth unlock`. An agent stops there and asks the
+person.
+
+A password does not stop a program of the same user while the store is open. It can ask the
+watcher, as it can ask an open keyring today.
 
 ## How the two sides talk
 
@@ -74,40 +319,111 @@ The transport is a Unix socket. Each message is one JSON object on one line.
 
 | Message | From | Content |
 |---|---|---|
-| `hello` | Both | The protocol number and the version of the binary |
+| `hello` | Both | Protocol number, version, and for a client its folder, process, and kind of caller |
 | `watch` | Client | Host kind, base address, repository, pull request, token, interval |
-| `snapshot` | Watcher | The current snapshot. The first one comes at once |
-| `error` | Watcher | A text for standard error, and whether the watch ended |
-| `restart` | Watcher | The watcher stops now. Connect again |
+| `mention` | Client | A pull request or a job for the ledger |
+| `log` | Both | A stored job log |
+| `subscribe`, `news` | Both | The items of a session, and their new events |
+| `unlock`, `secret` | Client | Open the store, and ask for one token |
+| `snapshot`, `error`, `restart` | Watcher | The state, a fault, or a request to connect again |
 
-D-Bus is not the transport. `vcs` ships for Linux, macOS, and Windows, and the session bus is a
-Linux service that a container, an SSH shell, or a CI job often has not. A D-Bus signal for
-desktop tools can come later as an extra output of the watcher.
+D-Bus is not the transport, because `vcs` also ships for macOS and Windows.
 
 ## Who may connect
 
-Only the user who runs the watcher.
-
-- The socket is in `$XDG_RUNTIME_DIR/vcs/`, or in the user cache directory without that variable.
-- The directory has mode 0700, and the socket has mode 0600.
-- Before it sends a token, the client checks that the directory and the socket belong to its user.
-- Windows 10 and later has Unix sockets. There the profile of the user protects the file.
-- The watcher opens no network port.
-
-A process of the same user can connect. It gets only what its own token can read, because the
-token is part of the watch key.
+Only the user who runs the watcher. The socket is in `$XDG_RUNTIME_DIR/vcs/`, or in the user
+cache directory. The directory has mode 0700 and the socket has mode 0600. A client checks both
+before it sends a token or a password.
 
 ## Tokens and projects
 
-The client finds its token as it does for every verb, and sends it in `watch`. So the key of a
-repository, `VCS_TOKEN`, and the tea login all work with no new rule.
+A client sends the token that it finds, as today. For a read with no client, the watcher takes
+the token from the store by the name in the ledger entry. It keeps a token from a variable or
+from the tea login in memory only. After a restart, such an entry waits for the next command of
+its project.
 
-- The watcher holds a token in memory only. It writes none to a file or a log.
-- The watcher reads no token variable and no token store. It drops the token variables that it got
-  from the process that started it.
-- The watch key is the host, the repository, the pull request, and a hash of the token. Two
-  projects, or two tokens, never share a snapshot.
-- The watcher drops a token when the last client that uses it leaves.
+The watcher reads no token variable of its own. The key of a shared read includes a hash of the
+token, so two tokens never share a snapshot. The log holds no token and no password.
+
+## The agent tool server
+
+`vcs mcp` is an MCP server on standard input and output. The agent app starts it in the folder of
+the project. It is a client like any other: it runs the verbs itself, with the same guard rules
+and lint, and connects to the watcher through the socket. So MCP opens no network port.
+
+- Each verb is one tool, with a mark for read or write. The app can then ask a person before a
+  write.
+- No tool takes a password or a token. The sign-in verbs are not tools.
+- A deny rule of an agent app for shell commands does not cover these tools. The person adds
+  a rule for each tool.
+
+## The web page
+
+The [mockup](watcher-ui/mockup.html) shows the proposed layout, parts, and colors in real markup.
+Open the file in a browser. It shows example data.
+
+The page starts with the watcher. The command line session that starts the watcher opens the page
+in the default browser of the user.
+
+- The watcher comes up first. The client opens the page when the socket answers.
+- It opens no tab when a page already has a connection.
+- With no display, for example over SSH or in a CI job, it prints the link on standard error.
+- `web_open = false` in the user file turns this off. `vcs watcher web` prints a new link and
+  opens it at any time.
+- The watcher stops when it has nothing to follow, so a later start opens a tab again.
+
+It shows each watch, ledger entry, job, client, rate
+limit, and the log. Its charts and diagrams show these:
+
+- who waits on what,
+- events over time,
+- job times,
+- reads for each forge.
+
+
+- It listens on `127.0.0.1` only, on a random port.
+- The link holds a code that works one time. The page then keeps a cookie with `HttpOnly` and
+  `SameSite=Strict`.
+- It checks the `Host` and `Origin` of each request, so another web site cannot reach it.
+- It reads only. It takes no password, shows no token, and starts no action.
+- It shows forge text as text, and loads nothing from outside the binary.
+- It follows the light or dark setting of the system with no action. A button can override that
+  setting, and can give it back.
+
+### The request queue and its timeline
+
+The page shows the request queue as a debug tool:
+
+- what comes next, with the time and the reason of each read,
+- a timeline of requests that runs live by default. Its time controls stay hidden until a person
+  opens them, and closing them returns to live,
+- for each past request: its time, address, status, duration, the client that asked, and the
+  answer.
+
+Beside the queue, the page shows the rate limit of each forge and token:
+
+| Source of the number | What the page says |
+|---|---|
+| The forge reports it in its response headers | The limit, the remaining count, and the reset time |
+| The watcher detected it, from a refusal or a `Retry-After` header | The time of the refusal, and how long the watcher waits |
+| Neither | The limit that the watcher puts on itself, marked as its own |
+
+The watcher records each request in the database, with the answer compressed and encrypted. It
+removes the `Authorization` and cookie headers, and the secret parts of a signed address, before
+it writes. It keeps 24 hours of answers by default. The prune removes old answers before any job
+log.
+
+
+
+The words of the owner:
+
+```text
+this webui component should not be merged into main until it is complete. Do not unready it.
+```
+
+The web page does not go into `main` until the whole component is complete. Its pull request into
+`main` is a draft and stays a draft. Smaller pull requests merge into the branch
+`feature/web-ui`. Nobody merges it into `main` without the word of the owner.
 
 ## Versions
 
@@ -115,54 +431,49 @@ repository, `VCS_TOKEN`, and the tea login all work with no new rule.
 |---|---|
 | The binary on disk changes | The watcher sends `restart` and stops. A client starts the new one |
 | A newer client finds an older watcher | The client asks it to stop, then starts its own |
-| An older client finds a newer watcher with the same protocol number | The client uses it |
-| An older client finds a different protocol number | The client polls by itself |
+| Same protocol number, older client | The client uses the watcher |
+| Different protocol number, older client | The client works without the watcher |
 
-Windows cannot replace a program that runs. `vcs update` stops the watcher first.
+A restart drops the open key, so the person unlocks the store again. `vcs update` stops the
+watcher first.
 
 ## With no watcher
 
-The watcher saves work, and no verb needs it. A client polls by itself, as it does today, when:
-
-- it cannot start or reach the watcher, for example in a sandbox,
-- the protocol numbers differ,
-- the person sets `VCS_WATCHER=off`.
-
-It says so in one line on standard error. When a watcher stops during a wait, the client tries to
-connect one more time, then polls by itself.
-
-## Webhooks
-
-Forgejo and GitHub can both send webhooks. The first version does not take them. A webhook needs
-a route from the forge to the machine, and a repository administrator to register it. GitHub
-cannot reach a laptop with no public address or tunnel.
-
-A later version can use a webhook as a hint only: it makes the watch due now. The snapshot path
-stays the same.
+Each verb still works, and `vcs pr events` polls by itself. This happens in a sandbox, with a
+different protocol number, or with `VCS_WATCHER=off`. There is no news then. With a password, the
+client asks for it on a terminal, and fails without one.
 
 ## What survives a restart
 
-The watcher keeps nothing on disk that it needs. Its log, `watcher.log`, holds no token.
+The ledger and each place survive. The open key and the tokens from variables do not. A check
+result that a later one replaced while no watcher ran does not appear.
 
-The place of each reader stays in the git common directory, as `vcs pr events` keeps it now. After
-a restart, each client connects again, and the first snapshot shows what changed.
+## Webhooks
 
-Nothing reads the forge while no client waits. The next watch reports each new comment and review,
-and the latest check state. It does not report a check result that a later one replaced.
+The first version takes none. A webhook needs a route to the machine and a repository
+administrator. A later version can use one as a hint that makes a read due now.
 
 ## Not in this plan
 
-- Verbs or git writes through the watcher.
 - A watcher for more than one machine or user.
-- An agent that the watcher starts by itself. An agent wakes when its own `vcs` command exits.
-- A summary of unread events from a session hook.
+- An agent that the watcher starts by itself.
+- Actions from the web page.
 
-## Build order
+## Choices
 
-1. Split the poll of `vcs pr events` into a read step and a compare step. No behaviour changes.
-2. Add `vcs watcher run`, `status`, and `stop`, with the socket, the lock, and the tick.
-3. Make `vcs pr events` use the watcher, with its own poll as the fallback.
-4. Make `vcs pr watch` use the watcher.
-
-Each step gets tests with a fake server. Step 2 also tests two projects with two tokens, a killed
-client, and a replaced binary.
+| Choice | Decision |
+|---|---|
+| Password in `vcs auth setup` | Ask, with yes as the default answer. Do not require one |
+| A stored token for a client of the same user | The watcher gives it. Else each command asks for the password |
+| MCP transport | Standard input and output |
+| MCP tools | Each verb but sign-in and secrets, with merge |
+| `--json` from an environment signal | No. Only `--json` or `--agent` change the output |
+| Identity of a session | Project, worktree, and session name when one exists |
+| One file or two | One file, `vcs.db` |
+| Store size limit | 512 MiB |
+| Which logs to download | Each job of a watched run, red jobs first |
+| Charts and diagrams | Of the data of the watcher only |
+| Links that are guesses | Show them, marked. They never block a merge |
+| News from a blocker | Only as a change of your own item |
+| Automerger | The project file declares it. `vcs` does not guess it |
+| `Do not unready it` | The pull request of the web page stays a draft |
