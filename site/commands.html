@@ -748,7 +748,7 @@
 </tr>
 </tbody>
 </table>
-<h2 id="vcs-lexi"><code>vcs lexi</code></h2>
+<h2 id="vcs-lint"><code>vcs lint</code></h2>
 <table>
 <thead>
 <tr>
@@ -758,38 +758,16 @@
 </thead>
 <tbody>
 <tr>
-<td><a href="commands/lexi.html"><code>vcs lexi</code></a></td>
-<td>Run lexi, the inclusive-language checker, with the flags and the output of the lexi binary.</td>
+<td><a href="commands/lint-files.html"><code>vcs lint files</code></a></td>
+<td>Check files on disk with the prose checks of the project.</td>
 </tr>
-</tbody>
-</table>
-<h2 id="vcs-alex"><code>vcs alex</code></h2>
-<table>
-<thead>
 <tr>
-<th>Verb</th>
-<th>What it does</th>
+<td><a href="commands/lint-staged.html"><code>vcs lint staged</code></a></td>
+<td>Check what <code>vcs git commit</code> checks in the index: the staged Markdown, with Vale.</td>
 </tr>
-</thead>
-<tbody>
 <tr>
-<td><a href="commands/alex.html"><code>vcs alex</code></a></td>
-<td>The same command as <code>vcs lexi</code>, under the name of alex.</td>
-</tr>
-</tbody>
-</table>
-<h2 id="vcs-vale"><code>vcs vale</code></h2>
-<table>
-<thead>
-<tr>
-<th>Verb</th>
-<th>What it does</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><a href="commands/vale.html"><code>vcs vale</code></a></td>
-<td>Run Vale, the prose linter, with the flags and the output of the vale binary.</td>
+<td><a href="commands/lint-text.html"><code>vcs lint text</code></a></td>
+<td>Check a title or a body from stdin, as a send would.</td>
 </tr>
 </tbody>
 </table>
@@ -910,10 +888,6 @@
 <li><a href="commands.html" aria-current="page">Commands</a></li>
 <li><a href="exit-codes.html">Exit codes and agent hints</a></li>
 </ul>
-<h2>vcs alex</h2>
-<ul>
-<li><a href="commands/alex.html">alex</a></li>
-</ul>
 <h2>vcs attach</h2>
 <ul>
 <li><a href="commands/attach.html">attach</a></li>
@@ -1007,9 +981,11 @@
 <li><a href="commands/label-list.html">label list</a></li>
 <li><a href="commands/label-rename.html">label rename</a></li>
 </ul>
-<h2>vcs lexi</h2>
+<h2>vcs lint</h2>
 <ul>
-<li><a href="commands/lexi.html">lexi</a></li>
+<li><a href="commands/lint-files.html">lint files</a></li>
+<li><a href="commands/lint-staged.html">lint staged</a></li>
+<li><a href="commands/lint-text.html">lint text</a></li>
 </ul>
 <h2>vcs milestone</h2>
 <ul>
@@ -1101,10 +1077,6 @@
 <h2>vcs update</h2>
 <ul>
 <li><a href="commands/update.html">update</a></li>
-</ul>
-<h2>vcs vale</h2>
-<ul>
-<li><a href="commands/vale.html">vale</a></li>
 </ul>
 <h2>vcs version</h2>
 <ul>

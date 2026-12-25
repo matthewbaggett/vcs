@@ -448,16 +448,16 @@
 <td>0 printed the tag; 64 usage error</td>
 </tr>
 <tr>
-<td><a href="commands/lexi.html"><code>vcs lexi</code></a></td>
-<td>The exit code of lexi: 0 no finding, 1 a finding or an error</td>
+<td><a href="commands/lint-files.html"><code>vcs lint files</code></a></td>
+<td>0 no finding, or no Markdown; 1 vcs cannot read a path; 64 usage error; 65 a finding, or a checker cannot run</td>
 </tr>
 <tr>
-<td><a href="commands/alex.html"><code>vcs alex</code></a></td>
-<td>The exit code of lexi: 0 no finding, 1 a finding or an error</td>
+<td><a href="commands/lint-staged.html"><code>vcs lint staged</code></a></td>
+<td>0 no finding, or nothing to check; 1 not in a git work tree; 64 usage error; 65 a finding, or Vale cannot run; 69 this build cannot run git</td>
 </tr>
 <tr>
-<td><a href="commands/vale.html"><code>vcs vale</code></a></td>
-<td>The exit code of Vale: 0 no error-level finding, 1 an error-level finding, 2 a runtime error</td>
+<td><a href="commands/lint-text.html"><code>vcs lint text</code></a></td>
+<td>0 no finding; 1 vcs cannot read stdin; 64 usage error; 65 a finding, or a checker cannot run</td>
 </tr>
 <tr>
 <td><a href="commands/pr-feedback-list.html"><code>vcs pr feedback list</code></a></td>
@@ -522,10 +522,6 @@
 <li><a href="contributing.html">Contributing</a></li>
 <li><a href="commands.html">Commands</a></li>
 <li><a href="exit-codes.html" aria-current="page">Exit codes and agent hints</a></li>
-</ul>
-<h2>vcs alex</h2>
-<ul>
-<li><a href="commands/alex.html">alex</a></li>
 </ul>
 <h2>vcs attach</h2>
 <ul>
@@ -620,9 +616,11 @@
 <li><a href="commands/label-list.html">label list</a></li>
 <li><a href="commands/label-rename.html">label rename</a></li>
 </ul>
-<h2>vcs lexi</h2>
+<h2>vcs lint</h2>
 <ul>
-<li><a href="commands/lexi.html">lexi</a></li>
+<li><a href="commands/lint-files.html">lint files</a></li>
+<li><a href="commands/lint-staged.html">lint staged</a></li>
+<li><a href="commands/lint-text.html">lint text</a></li>
 </ul>
 <h2>vcs milestone</h2>
 <ul>
@@ -714,10 +712,6 @@
 <h2>vcs update</h2>
 <ul>
 <li><a href="commands/update.html">update</a></li>
-</ul>
-<h2>vcs vale</h2>
-<ul>
-<li><a href="commands/vale.html">vale</a></li>
 </ul>
 <h2>vcs version</h2>
 <ul>

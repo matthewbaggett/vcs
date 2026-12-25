@@ -90,6 +90,30 @@ agent can turn off.</li>
 </table>
 <p>lexi reads the same <code>.alexrc</code> options as alex. See <a href="dependencies.html">Dependencies</a> for what each
 project does, and <a href="configuration.html">Configuration</a> for the variables.</p>
+<h2 id="check-before-you-send">Check before you send</h2>
+<p><code>vcs lint</code> runs the same checks and sends nothing. A finding gives exit code 65.</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it checks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>vcs lint files [&lt;path&gt;...]</code></td>
+<td>Files on disk. With no path, the Markdown that git tracks here</td>
+</tr>
+<tr>
+<td><code>vcs lint staged</code></td>
+<td>The staged Markdown, as <code>vcs git commit</code> does</td>
+</tr>
+<tr>
+<td><code>vcs lint text</code></td>
+<td>A title or a body from stdin, as a send does</td>
+</tr>
+</tbody>
+</table>
 <h2 id="why-a-controlled-language">Why a controlled language</h2>
 <p>Agents and people read the text that <code>vcs</code> sends. A short, plain sentence leaves less room for a
 wrong guess. The <a href="dependencies.html#the-writing-standard">ASD-STE100</a> standard gives a clear rule set for such
@@ -212,10 +236,6 @@ come from the folder of that Vale config. A path that is not a file stops <code>
 <li><a href="commands.html">Commands</a></li>
 <li><a href="exit-codes.html">Exit codes and agent hints</a></li>
 </ul>
-<h2>vcs alex</h2>
-<ul>
-<li><a href="commands/alex.html">alex</a></li>
-</ul>
 <h2>vcs attach</h2>
 <ul>
 <li><a href="commands/attach.html">attach</a></li>
@@ -309,9 +329,11 @@ come from the folder of that Vale config. A path that is not a file stops <code>
 <li><a href="commands/label-list.html">label list</a></li>
 <li><a href="commands/label-rename.html">label rename</a></li>
 </ul>
-<h2>vcs lexi</h2>
+<h2>vcs lint</h2>
 <ul>
-<li><a href="commands/lexi.html">lexi</a></li>
+<li><a href="commands/lint-files.html">lint files</a></li>
+<li><a href="commands/lint-staged.html">lint staged</a></li>
+<li><a href="commands/lint-text.html">lint text</a></li>
 </ul>
 <h2>vcs milestone</h2>
 <ul>
@@ -403,10 +425,6 @@ come from the folder of that Vale config. A path that is not a file stops <code>
 <h2>vcs update</h2>
 <ul>
 <li><a href="commands/update.html">update</a></li>
-</ul>
-<h2>vcs vale</h2>
-<ul>
-<li><a href="commands/vale.html">vale</a></li>
 </ul>
 <h2>vcs version</h2>
 <ul>
