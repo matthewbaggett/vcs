@@ -184,9 +184,14 @@ its own worktree counts as a new session. `VCS_SESSION` sets a subagent apart. `
 | `vcs news` | Print the unread news of this session |
 | `vcs news --follow` | Stay up and print each new event |
 | `vcs news --wake` | Wait, and exit at the first event that needs action |
-| `vcs news subscribe pr 12` | Add an item by hand. It also takes `issue` and `job` |
-| `vcs news unsubscribe pr 12` | Stop the news of an item |
-| `vcs news list` | Show the subscriptions of this session |
+| `vcs subscribe pr 12` | Add an item by hand. It also takes `issue`, `branch`, `repo`, and `job` |
+| `vcs unsubscribe pr 12` | Stop the news of an item |
+| `vcs subscribe list` | Show the subscriptions of this session |
+
+`vcs subscribe` is the one way to ask for news, and `vcs news` reads it. Until the watcher runs,
+`vcs subscribe wait` polls the forge from the client
+([issue 309](https://git.grey.ooo/packages/vcs/issues/309)). The watcher then takes over the
+polling, and the commands stay the same. `job` comes with the watcher.
 
 A subscription ends 7 days after the last command of its session. News holds no quoted text, so a
 stranger cannot put words into the output of an unrelated command. Text from a person who does

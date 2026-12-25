@@ -23,7 +23,10 @@ const quoteLimit = 500
 type prEvent struct {
 	V       int    `json:"v"`
 	Event   string `json:"event"`
-	PR      int    `json:"pr"`
+	PR      int    `json:"pr,omitempty"`
+	Issue   int    `json:"issue,omitempty"`
+	Branch  string `json:"branch,omitempty"`
+	Tag     string `json:"tag,omitempty"`
 	On      int    `json:"on,omitempty"`
 	By      string `json:"by,omitempty"`
 	Trusted *bool  `json:"trusted,omitempty"`
@@ -48,6 +51,8 @@ type eventPlace struct {
 	CI       string          `json:"ci"`
 	Conflict bool            `json:"conflict"`
 	State    string          `json:"state"`
+	// Max is the highest issue or pull request number that a repo subscription saw.
+	Max int `json:"max,omitempty"`
 }
 
 var closingWord = regexp.MustCompile(`(?i)\b(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?):?\s+#([0-9]+)\b`)

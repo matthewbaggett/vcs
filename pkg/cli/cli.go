@@ -176,7 +176,11 @@ func Run(ctx context.Context, args []string, env Env) int {
 		fprintf(env.Stderr, "vcs: %v\n", err)
 		return ExitUsage
 	}
-	noVerb := len(o.pos) > 0 && (o.pos[0] == "attach" || o.pos[0] == "doctor" || o.pos[0] == "guard" || o.pos[0] == "update")
+	noVerb := len(o.pos) > 0 && (o.pos[0] == "attach" || o.pos[0] == "doctor" || o.pos[0] == "guard" || o.pos[0] == "update" || o.pos[0] == "unsubscribe")
+	if len(o.pos) > 0 && o.pos[0] == "subscribe" {
+		// subscribe takes an item, except for its two verbs.
+		noVerb = len(o.pos) < 2 || (o.pos[1] != "wait" && o.pos[1] != "list")
+	}
 	if len(o.pos) < 2 && (len(o.pos) != 1 || !noVerb) {
 		fprintln(env.Stderr, "usage: vcs <noun> <verb> [args]. Run: vcs help")
 		return ExitUsage
@@ -213,7 +217,7 @@ func hint(v Verb, code int, o opts, env Env) {
 	}
 	// A code with no outcome gets no text. The success text is for exit 0 only.
 	out := outcomes[code]
-	if (v.Name == "watch" || v.Name == "events") && watchOutcomes[code] != "" {
+	if (v.Name == "watch" || v.Name == "events" || v.Key() == "subscribe wait") && watchOutcomes[code] != "" {
 		out = watchOutcomes[code]
 	}
 	if h := v.Hints[out]; h != "" {
@@ -222,7 +226,7 @@ func hint(v Verb, code int, o opts, env Env) {
 }
 
 // valued flags take a value. Every other flag is an error.
-var valued = map[string]bool{"vale-config": true, "event": true, "path": true, "line": true, "inline-body": true, "user": true, "title": true, "repo": true, "host": true, "caller": true, "branch": true, "sha": true, "status": true, "limit": true, "tail": true, "o": true, "interval": true, "timeout": true, "body": true, "body-file": true, "head": true, "base": true, "file": true, "state": true, "label": true, "milestone": true, "method": true, "due": true, "desc": true, "add-label": true, "rm-label": true, "live": true, "query": true, "trace": true, "remote": true, "kind": true, "value-file": true, "from-env": true, "ref": true, "input": true, "stale-days": true, "max-mib": true, "sha256": true, "pr": true, "author": true, "auto": true, "daily": true, "result": true, "summary-file": true, "key": true, "target": true, "dir": true}
+var valued = map[string]bool{"vale-config": true, "event": true, "path": true, "line": true, "inline-body": true, "user": true, "title": true, "repo": true, "host": true, "caller": true, "branch": true, "sha": true, "status": true, "limit": true, "tail": true, "o": true, "interval": true, "timeout": true, "body": true, "body-file": true, "head": true, "base": true, "file": true, "state": true, "label": true, "milestone": true, "method": true, "due": true, "desc": true, "add-label": true, "rm-label": true, "live": true, "query": true, "trace": true, "remote": true, "kind": true, "value-file": true, "from-env": true, "ref": true, "input": true, "stale-days": true, "max-mib": true, "sha256": true, "pr": true, "author": true, "auto": true, "daily": true, "result": true, "summary-file": true, "key": true, "target": true, "dir": true, "on": true}
 
 // boolean flags take no value.
 var boolean = map[string]bool{"failed": true, "comment": true, "all": true, "draft": true, "ci": true, "delete-branch": true, "mine": true, "check": true, "dry-run": true, "merge": true, "write": true, "pushed": true, "latest": true, "description": true, "allow-newest": true, "all-authors": true, "new": true, "include-self": true, "json": true, "inline": true, "header": true, "yes": true, "draw": true, "host-wide": true, "follow": true, "graph": true, "no-graph": true, "prerelease": true, "by-agent": true, "publish": true, "stable": true, "replace": true, "with-tag": true, "unzip": true}
@@ -816,6 +820,13 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 	if v.Key() == "pr feedback seen" {
 		return feedbackSeen(ctx, env, repo)
 	}
+	// The list of subscriptions is on this machine, so these verbs need no driver.
+	switch v.Key() {
+	case "subscribe", "unsubscribe":
+		return subscribeChange(ctx, v, env, o, host, repo)
+	case "subscribe list":
+		return subscribeList(ctx, v, env, o, host, repo)
+	}
 	c, err := env.NewClient(host, repo)
 	if err != nil {
 		fprintf(env.Stderr, "vcs: %s: %v\n", host, err)
@@ -823,6 +834,9 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 			return ExitUnavailable
 		}
 		return ExitFail
+	}
+	if v.Key() == "subscribe wait" {
+		return subscribeWait(ctx, v, c, env, o, host, repo)
 	}
 	if v.Key() == "pr feedback list" {
 		return feedbackList(ctx, c, env, o, repo)

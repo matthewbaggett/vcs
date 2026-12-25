@@ -12,37 +12,39 @@ import (
 // NounPurpose holds one line for each noun. `vcs help` shows it. A test fails when a noun has
 // no line.
 var NounPurpose = map[string]string{
-	"attach":     "Add a file to a pull request or an issue as a comment.",
-	"board":      "Read and change a project board.",
-	"ci":         "Read CI runs, jobs, logs, and artifacts. Restart a run.",
-	"comment":    "Post, reply to, edit, and list comments.",
-	"docs":       "Build the command pages.",
-	"check":      "Run a check of a pull request or its commits, for CI.",
-	"hooks":      "Read, run, and verify the checks that the project declares.",
-	"guard":      "Check one tool call of Claude Code before it runs, for a PreToolUse hook.",
-	"doctor":     "Check that the project forces agents to use vcs: the Claude Code settings and the git hooks.",
-	"git":        "Run git through the checked verbs.",
-	"issue":      "Create, edit, list, and read issues.",
-	"label":      "Manage labels.",
-	"milestone":  "Manage milestones.",
-	"package":    "Manage packages.",
-	"pr":         "Create, read, and change pull requests. Watch one until it settles.",
-	"protection": "Read and set branch protection.",
-	"release":    "Read, create, and change releases and their files.",
-	"runners":    "Read the CI runners.",
-	"secret":     "Set and list CI secrets.",
-	"session":    "Sign in to the web side of the forge, for the verbs that need it.",
-	"site":       "Build the command site.",
-	"stopwatch":  "Start, stop, and list issue stopwatches and their records.",
-	"thread":     "Resolve and reopen review threads.",
-	"time":       "Log time on an issue.",
-	"help":       "Show this help.",
-	"version":    "Print the version.",
-	"lexi":       "Check text for insensitive words, like the lexi binary.",
-	"alex":       "The same as lexi, under the name of alex.",
-	"vale":       "Check prose against style rules, like the vale binary.",
-	"workflow":   "Read and run workflows.",
-	"lint":       "Check prose before a commit or a send.",
+	"attach":      "Add a file to a pull request or an issue as a comment.",
+	"board":       "Read and change a project board.",
+	"ci":          "Read CI runs, jobs, logs, and artifacts. Restart a run.",
+	"comment":     "Post, reply to, edit, and list comments.",
+	"docs":        "Build the command pages.",
+	"check":       "Run a check of a pull request or its commits, for CI.",
+	"hooks":       "Read, run, and verify the checks that the project declares.",
+	"guard":       "Check one tool call of Claude Code before it runs, for a PreToolUse hook.",
+	"doctor":      "Check that the project forces agents to use vcs: the Claude Code settings and the git hooks.",
+	"git":         "Run git through the checked verbs.",
+	"issue":       "Create, edit, list, and read issues.",
+	"label":       "Manage labels.",
+	"milestone":   "Manage milestones.",
+	"package":     "Manage packages.",
+	"pr":          "Create, read, and change pull requests. Watch one until it settles.",
+	"protection":  "Read and set branch protection.",
+	"release":     "Read, create, and change releases and their files.",
+	"runners":     "Read the CI runners.",
+	"secret":      "Set and list CI secrets.",
+	"session":     "Sign in to the web side of the forge, for the verbs that need it.",
+	"site":        "Build the command site.",
+	"stopwatch":   "Start, stop, and list issue stopwatches and their records.",
+	"subscribe":   "Ask for news of pull requests, issues, branches, or the repository, and wait on it.",
+	"unsubscribe": "Stop the news of one item.",
+	"thread":      "Resolve and reopen review threads.",
+	"time":        "Log time on an issue.",
+	"help":        "Show this help.",
+	"version":     "Print the version.",
+	"lexi":        "Check text for insensitive words, like the lexi binary.",
+	"alex":        "The same as lexi, under the name of alex.",
+	"vale":        "Check prose against style rules, like the vale binary.",
+	"workflow":    "Read and run workflows.",
+	"lint":        "Check prose before a commit or a send.",
 }
 
 // nouns lists each noun of the tree once, in the order of its first verb.
@@ -96,6 +98,12 @@ func helpTop(w io.Writer) {
 	fprintln(w, "More: vcs help <noun>, and vcs help <noun> <verb>.")
 }
 
+// nounAlone tells whether the noun runs with no verb.
+func nounAlone(noun string) bool {
+	_, ok := Find(noun, "")
+	return ok
+}
+
 // helpNoun prints the verbs of one noun, each with one line.
 func helpNoun(w io.Writer, noun string) {
 	fprintf(w, "vcs %s: %s\n\n", noun, NounPurpose[noun])
@@ -144,6 +152,11 @@ func help(args []string, env Env) int {
 		if len(verbsOf(args[0])) == 0 {
 			fprintf(env.Stderr, "vcs: no noun %q. Run: vcs help\n", args[0])
 			return ExitUsage
+		}
+		// The page of a noun that runs alone comes before the list of its other verbs.
+		if v, ok := Find(args[0], ""); ok && len(verbsOf(args[0])) > 1 {
+			helpVerb(env.Stdout, v)
+			fprintln(env.Stdout)
 		}
 		helpNoun(env.Stdout, args[0])
 	case 2, 3:

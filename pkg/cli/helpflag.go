@@ -100,8 +100,9 @@ func helpWords(words []string) []string {
 	if len(words) < 2 {
 		return words
 	}
-	// A noun with no verb, such as attach, takes its other words as arguments.
-	if _, ok := Find(words[0], ""); ok {
+	// A noun with no verb, such as attach, takes its other words as arguments. subscribe has
+	// verbs of its own too, so a named verb wins.
+	if _, ok := Find(words[0], words[1]); !ok && nounAlone(words[0]) {
 		return words[:1]
 	}
 	// ci artifact get and pr feedback list have a two-word verb.
