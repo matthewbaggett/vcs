@@ -14,6 +14,14 @@ vcs time list [<n>] [--mine]
 
 One row for each entry: id, user, seconds, created, issue number.
 
+## Forges
+
+| Forgejo | Gitea | GitHub |
+|---|---|---|
+| yes | yes | no |
+
+A forge with `no` exits 69.
+
 ## Example
 
 The output below is an example with made-up data, not a real run.

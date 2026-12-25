@@ -15,6 +15,12 @@ vcs ci artifact get <run-id|run-address> <name> [-o <path>] [--unzip]
 
 One row for each zip file or folder written, tab-separated: path, size of the zip in bytes.
 
+## Forges
+
+| Forgejo | Gitea | GitHub |
+|---|---|---|
+| yes | yes | yes |
+
 ## Example
 
 The output below is an example with made-up data, not a real run.

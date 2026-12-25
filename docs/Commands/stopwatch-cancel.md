@@ -14,6 +14,14 @@ vcs stopwatch cancel <n>
 
 One row: `cancelled`, the number, and `forge` or `local`, which says where the timer ran.
 
+## Forges
+
+| Forgejo | Gitea | GitHub |
+|---|---|---|
+| yes | yes | yes |
+
+On a forge with no timer, `vcs` keeps the timer on this machine.
+
 ## Example
 
 The output below is an example with made-up data, not a real run.

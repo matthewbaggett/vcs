@@ -14,6 +14,12 @@ vcs runners list
 
 One row for each runner, sorted by id: id, name, status, labels, uuid, version. The labels are a comma list.
 
+## Forges
+
+| Forgejo | Gitea | GitHub |
+|---|---|---|
+| yes | yes | yes |
+
 ## Example
 
 The output below is an example with made-up data, not a real run.

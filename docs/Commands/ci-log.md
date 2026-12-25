@@ -14,6 +14,12 @@ vcs ci log <job-id> [--tail <n>]
 
 The plain log text. The command strips terminal colour codes and nothing else.
 
+## Forges
+
+| Forgejo | Gitea | GitHub |
+|---|---|---|
+| yes | yes | yes |
+
 ## Example
 
 The output below is an example with made-up data, not a real run.

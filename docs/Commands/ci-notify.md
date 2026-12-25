@@ -14,6 +14,12 @@ vcs ci notify --result <success|failure|cancelled|skipped> [--summary-file <path
 
 One line that says what the command did: it opened, commented on, or closed an issue, or it had nothing to do.
 
+## Forges
+
+| Forgejo | Gitea | GitHub |
+|---|---|---|
+| yes | yes | yes |
+
 ## Example
 
 The output below is an example with made-up data, not a real run.

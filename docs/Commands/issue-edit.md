@@ -14,6 +14,12 @@ vcs issue edit <n> [--title <text>] [--body <text> | --body-file <path>] [--stat
 
 One line: `edited` and the number.
 
+## Forges
+
+| Forgejo | Gitea | GitHub |
+|---|---|---|
+| yes | yes | yes |
+
 ## Example
 
 The output below is an example with made-up data, not a real run.

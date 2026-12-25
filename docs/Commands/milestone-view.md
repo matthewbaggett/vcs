@@ -14,6 +14,12 @@ vcs milestone view <id|title>
 
 One row: id, title, state, open issues, closed issues, due date, description. The description fits on one line, and each newline shows as the two characters \n.
 
+## Forges
+
+| Forgejo | Gitea | GitHub |
+|---|---|---|
+| yes | yes | yes |
+
 ## Example
 
 The output below is an example with made-up data, not a real run.

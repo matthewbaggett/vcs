@@ -18,6 +18,23 @@
 </code></pre>
 <h2 id="output">Output</h2>
 <p>One row for each item, with no header. The rows are tab-separated, and oldest first within each pull request. The columns are: the pull request, the kind (comment, review, or inline), the id, the user, the time, the state, the location, the body, the thread, and resolved. The state is for a review only: approved, changes_requested, or commented. The location is for an inline comment only: path:line. The thread is the id of the review thread, and resolved is true or false. Both are for an inline comment on a host that has review threads, which is GitHub. Pass the thread to vcs thread resolve. An empty column shows -. The body sits on one line. A newline shows as the two characters \n, and a tab shows as \t.</p>
+<h2 id="forges">Forges</h2>
+<table>
+<thead>
+<tr>
+<th>Forgejo</th>
+<th>Gitea</th>
+<th>GitHub</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+</tbody>
+</table>
 <h2 id="example">Example</h2>
 <p>The output below is an example with made-up data, not a real run.</p>
 <pre><code class="language-text">$ vcs pr feedback list --pr 14

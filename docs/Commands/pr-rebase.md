@@ -14,6 +14,16 @@ vcs pr rebase <n>
 
 One line: `ok` when the command ticks the box, or `already` when the box has a tick.
 
+## Forges
+
+| Forgejo | Gitea | GitHub |
+|---|---|---|
+| yes | yes | no |
+
+A forge with `no` exits 69.
+
+The rebase box is a part of a Renovate pull request on Forgejo.
+
 ## Example
 
 The output below is an example with made-up data, not a real run.

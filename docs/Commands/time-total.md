@@ -14,6 +14,14 @@ vcs time total [<n>] [--mine]
 
 One row: seconds, then the total as 1h25m0s.
 
+## Forges
+
+| Forgejo | Gitea | GitHub |
+|---|---|---|
+| yes | yes | no |
+
+A forge with `no` exits 69.
+
 ## Example
 
 The output below is an example with made-up data, not a real run.

@@ -14,6 +14,12 @@ vcs release view <tag>
 
 The row of the release, as release list prints it. Then one row for each file: asset, name, size in bytes, address. Then an empty line and the text.
 
+## Forges
+
+| Forgejo | Gitea | GitHub |
+|---|---|---|
+| yes | yes | yes |
+
 ## Example
 
 The output below is an example with made-up data, not a real run.

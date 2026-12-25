@@ -14,6 +14,12 @@ vcs issue top
 
 One number: the highest index in any state, or 0 when the repository has none.
 
+## Forges
+
+| Forgejo | Gitea | GitHub |
+|---|---|---|
+| yes | yes | yes |
+
 ## Example
 
 The output below is an example with made-up data, not a real run.

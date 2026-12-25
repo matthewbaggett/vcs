@@ -14,6 +14,14 @@ vcs comment reply <comment-id> (--body <text> | --body-file <path>)
 
 One row: the id of the reply and its web address.
 
+## Forges
+
+| Forgejo | Gitea | GitHub |
+|---|---|---|
+| no | no | yes |
+
+A forge with `no` exits 69.
+
 ## Example
 
 The output below is an example with made-up data, not a real run.

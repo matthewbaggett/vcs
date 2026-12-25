@@ -14,6 +14,12 @@ vcs label create <name> <color> [--desc <text>]
 
 One row: `created` and the name.
 
+## Forges
+
+| Forgejo | Gitea | GitHub |
+|---|---|---|
+| yes | yes | yes |
+
 ## Example
 
 The output below is an example with made-up data, not a real run.

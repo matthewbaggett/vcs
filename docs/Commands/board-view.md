@@ -14,6 +14,14 @@ vcs board view <board-id>
 
 One row for each card: column id, column title, item id, number, title. A column with no cards gives no row.
 
+## Forges
+
+| Forgejo | Gitea | GitHub |
+|---|---|---|
+| yes | not tested | yes |
+
+Forgejo and Gitea need a web session for some board calls. The live suite has none.
+
 ## Example
 
 The output below is an example with made-up data, not a real run.

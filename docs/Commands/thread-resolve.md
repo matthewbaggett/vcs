@@ -14,6 +14,14 @@ vcs thread resolve <thread-id>
 
 One line: `ok`.
 
+## Forges
+
+| Forgejo | Gitea | GitHub |
+|---|---|---|
+| no | no | yes |
+
+A forge with `no` exits 69.
+
 ## Example
 
 The output below is an example with made-up data, not a real run.

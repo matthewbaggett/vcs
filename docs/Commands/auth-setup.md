@@ -14,6 +14,12 @@ vcs auth setup [--yes] [--new] [--host-wide] [--host <host>] [--repo <owner/name
 
 One row for each forge: the host, the source, and the result. The other lines go to standard error.
 
+## Forges
+
+| Forgejo | Gitea | GitHub |
+|---|---|---|
+| yes | yes | yes |
+
 ## Example
 
 The output below is an example with made-up data, not a real run.

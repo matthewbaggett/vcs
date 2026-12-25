@@ -14,6 +14,12 @@ vcs pr merge <n> [--method merge|rebase|rebase-merge|squash] [--delete-branch]
 
 One line: `merged` and the number. If the head branch stays after the merge, a note on standard error says why.
 
+## Forges
+
+| Forgejo | Gitea | GitHub |
+|---|---|---|
+| yes | yes | yes |
+
 ## Example
 
 The output below is an example with made-up data, not a real run.

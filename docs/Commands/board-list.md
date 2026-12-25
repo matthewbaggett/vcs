@@ -14,6 +14,14 @@ vcs board list [--state open|closed]
 
 One row for each board: id, title, address.
 
+## Forges
+
+| Forgejo | Gitea | GitHub |
+|---|---|---|
+| yes | not tested | yes |
+
+Forgejo and Gitea need a web session for some board calls. The live suite has none.
+
 ## Example
 
 The output below is an example with made-up data, not a real run.

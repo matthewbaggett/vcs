@@ -14,6 +14,12 @@ vcs label rename <id> <name>
 
 One row: `renamed`, the id, and the new name.
 
+## Forges
+
+| Forgejo | Gitea | GitHub |
+|---|---|---|
+| yes | yes | yes |
+
 ## Example
 
 The output below is an example with made-up data, not a real run.
