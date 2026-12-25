@@ -117,26 +117,40 @@ func (c *Client) boardPage(ctx context.Context, board string) (string, []forge.C
 	default:
 		return "", nil, &forge.Error{Status: code, Path: "projects/" + board, Body: string(body)}
 	}
+	_, cards := parseBoard(string(body))
+	return string(body), cards, nil
+}
+
+type boardColumn struct{ id, title string }
+
+// parseBoard reads the columns and the cards of a board page. A column with no cards is in the
+// first list only.
+func parseBoard(page string) ([]boardColumn, []forge.Card) {
+	var cols []boardColumn
 	var cards []forge.Card
-	var col, ctitle, iid string
+	var iid string
 	titleNext := false
-	for _, line := range strings.Split(string(body), "\n") {
+	for _, line := range strings.Split(page, "\n") {
+		if m := colRe.FindStringSubmatch(line); m != nil {
+			cols, iid, titleNext = append(cols, boardColumn{id: m[1]}), "", false
+			continue
+		}
+		if len(cols) == 0 {
+			continue
+		}
+		col := &cols[len(cols)-1]
 		if titleNext {
 			titleNext = false
-			ctitle = text(strings.TrimSpace(iconRe.ReplaceAllString(line, "")))
+			col.title = text(strings.TrimSpace(iconRe.ReplaceAllString(line, "")))
 			continue
 		}
-		if col != "" && ctitle == "" && colOpen.MatchString(line) {
-			titleNext = true
-			continue
-		}
-		if m := colRe.FindStringSubmatch(line); m != nil {
-			col, ctitle, iid = m[1], "", ""
-			continue
-		}
-		if col != "" && ctitle == "" {
+		if col.title == "" {
 			if m := colName.FindStringSubmatch(line); m != nil {
-				ctitle = text(m[1])
+				col.title = text(m[1])
+				continue
+			}
+			if colOpen.MatchString(line) {
+				titleNext = true
 				continue
 			}
 		}
@@ -147,12 +161,12 @@ func (c *Client) boardPage(ctx context.Context, board string) (string, []forge.C
 		if iid != "" {
 			if m := cardLink.FindStringSubmatch(line); m != nil {
 				n, _ := strconv.Atoi(m[1])
-				cards = append(cards, forge.Card{ColumnID: col, Column: ctitle, ItemID: iid, Number: n, Title: text(m[2])})
+				cards = append(cards, forge.Card{ColumnID: col.id, Column: col.title, ItemID: iid, Number: n, Title: text(m[2])})
 				iid = ""
 			}
 		}
 	}
-	return string(body), cards, nil
+	return cols, cards
 }
 
 // BoardView lists the cards of a board. A column with no cards gives no row.
@@ -244,13 +258,10 @@ func (c *Client) BoardMove(ctx context.Context, board, column string, numbers []
 		}
 	}
 	if col == "" { // a column with no cards has no row
-		var cur string
-		for _, line := range strings.Split(page, "\n") {
-			if m := colRe.FindStringSubmatch(line); m != nil {
-				cur = m[1]
-			}
-			if m := colName.FindStringSubmatch(line); m != nil && (strings.EqualFold(text(m[1]), column) || cur == column) {
-				col = cur
+		cols, _ := parseBoard(page)
+		for _, k := range cols {
+			if k.id == column || strings.EqualFold(k.title, column) {
+				col = k.id
 				break
 			}
 		}

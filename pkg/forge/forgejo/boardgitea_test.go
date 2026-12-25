@@ -39,3 +39,32 @@ func TestGiteaBoardPages(t *testing.T) {
 		t.Errorf("view: %+v %v", cards, err)
 	}
 }
+
+// A column with no cards gives no row, so a move to it reads the columns of the page.
+func TestGiteaBoardMoveToAnEmptyColumn(t *testing.T) {
+	const view = `<div class="project-column"  data-id="1">
+	<div class="project-column-title-text" >
+		Todo
+	</div>
+<div class="project-column"  data-id="2">
+	<div class="project-column-title-text" >
+		Done
+	</div>
+`
+	var moved string
+	c := newServer(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/o/r/projects/1":
+			_, _ = w.Write([]byte(view))
+		case "/api/v1/repos/o/r/issues/3":
+			_, _ = w.Write([]byte(`{"id":7}`))
+		default:
+			moved = r.URL.Path
+			_, _ = w.Write([]byte(`{"ok":true}`))
+		}
+	})
+	c.cfg.Cookie = "test"
+	if err := c.BoardMove(context.Background(), "1", "done", []int{3}); err != nil || moved != "/o/r/projects/1/2/move" {
+		t.Errorf("move: %q %v", moved, err)
+	}
+}
