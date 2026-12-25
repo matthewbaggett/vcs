@@ -3,410 +3,621 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>vcs watcher: web page proposal</title>
+<title>vcs server console</title>
+<link rel="icon" href="data:,">
 <style>
+/* Tokens. Light first. The dark values apply from the system setting, or from the theme menu. */
 :root {
   color-scheme: light;
-  --plane: #f6f7f9; --surface: #ffffff; --raised: #f0f2f5;
-  --fg: #191919; --muted: #5f6772; --line: #e3e6ea; --accent: #0b5cad; --accent-soft: #e6f0fa;
+  --canvas: #f4f5f7; --surface: #ffffff; --subtle: #f8f9fa; --hover: #f1f3f5;
+  --border: #dcdfe4; --border-strong: #b9bfc8;
+  --text: #16191f; --text-2: #4d5561; --text-3: #5c6470;
+  --brand: #1f5fbf; --brand-hover: #184d9d; --brand-subtle: #e9f0fb; --on-brand: #ffffff;
+  --nav-bg: #1b2230; --nav-text: #c3cad6; --nav-on: #ffffff; --nav-sel: #2c3648;
+  --ok-fg: #14612a; --ok-bg: #e6f4ea; --ok-line: #9fd0ad;
+  --run-fg: #1a4f9e; --run-bg: #e9f0fb; --run-line: #a8c3ea;
+  --warn-fg: #6e4a00; --warn-bg: #fdf3d8; --warn-line: #e6c36a;
+  --err-fg: #9b1c1f; --err-bg: #fcebec; --err-line: #e9a3a5;
+  --off-fg: #4d5561; --off-bg: #eef0f3; --off-line: #cbd0d8;
   --s1: #257de0; --s2: #f47230; --s3: #00b894;
-  --good: #0aac23; --warning: #fbb315; --serious: #f18a59; --critical: #dc3c3d;
-  --shadow: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.08);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --plane: #0d1014; --surface: #15191f; --raised: #1c222a;
-    --fg: #eceff3; --muted: #99a3af; --line: #272e37; --accent: #6cb2ff; --accent-soft: #17293d;
-    --s1: #338ced; --s2: #e76624; --s3: #00a888; --shadow: none;
+    --canvas: #0f1217; --surface: #171b22; --subtle: #1c2129; --hover: #222833;
+    --border: #2c333e; --border-strong: #48515f;
+    --text: #e8ebf0; --text-2: #b4bcc8; --text-3: #9aa3b1;
+    --brand: #6ea8f5; --brand-hover: #8dbcf8; --brand-subtle: #1b2b45; --on-brand: #0c1420;
+    --nav-bg: #0b0e13; --nav-text: #b4bcc8; --nav-on: #ffffff; --nav-sel: #222b3b;
+    --ok-fg: #8fd6a2; --ok-bg: #13291b; --ok-line: #2b5c3a;
+    --run-fg: #9cc3f7; --run-bg: #15263f; --run-line: #2d4d7c;
+    --warn-fg: #edc968; --warn-bg: #2c230d; --warn-line: #665220;
+    --err-fg: #f3a3a5; --err-bg: #32181a; --err-line: #733336;
+    --off-fg: #b4bcc8; --off-bg: #232934; --off-line: #3a4250;
+    --s1: #338ced; --s2: #e76624; --s3: #00a888;
   }
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --plane: #0d1014; --surface: #15191f; --raised: #1c222a;
-  --fg: #eceff3; --muted: #99a3af; --line: #272e37; --accent: #6cb2ff; --accent-soft: #17293d;
-  --s1: #338ced; --s2: #e76624; --s3: #00a888; --shadow: none;
+  --canvas: #0f1217; --surface: #171b22; --subtle: #1c2129; --hover: #222833;
+  --border: #2c333e; --border-strong: #48515f;
+  --text: #e8ebf0; --text-2: #b4bcc8; --text-3: #9aa3b1;
+  --brand: #6ea8f5; --brand-hover: #8dbcf8; --brand-subtle: #1b2b45; --on-brand: #0c1420;
+  --nav-bg: #0b0e13; --nav-text: #b4bcc8; --nav-on: #ffffff; --nav-sel: #222b3b;
+  --ok-fg: #8fd6a2; --ok-bg: #13291b; --ok-line: #2b5c3a;
+  --run-fg: #9cc3f7; --run-bg: #15263f; --run-line: #2d4d7c;
+  --warn-fg: #edc968; --warn-bg: #2c230d; --warn-line: #665220;
+  --err-fg: #f3a3a5; --err-bg: #32181a; --err-line: #733336;
+  --off-fg: #b4bcc8; --off-bg: #232934; --off-line: #3a4250;
+  --s1: #338ced; --s2: #e76624; --s3: #00a888;
 }
+
+/* Density. Compact is the default. The menu in the top bar sets data-density. */
+:root { --font: 12px; --font-code: 11px; --cell-y: 2px; --cell-x: 8px; --pad: 8px; --gap: 8px; --control: 22px; --row-btn: 18px; --nav-y: 3px; }
+:root[data-density="comfortable"] { --font: 13px; --font-code: 12px; --cell-y: 6px; --cell-x: 12px; --pad: 12px; --gap: 16px; --control: 28px; --row-btn: 26px; --nav-y: 6px; }
+
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--plane); color: var(--fg);
-  font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .92em; }
-button { font: inherit; color: inherit; }
-a { color: var(--accent); }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--canvas); color: var(--text);
+  font: var(--font)/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: var(--font-code); }
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
 
-.top { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
-  padding: 10px 20px; background: var(--surface); border-bottom: 1px solid var(--line); }
-.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; }
-.mark { width: 26px; height: 26px; border-radius: 7px; background: linear-gradient(135deg, var(--s1), var(--s3)); }
-.top nav { display: flex; gap: 2px; }
-.top nav a { padding: 5px 10px; border-radius: 7px; text-decoration: none; color: var(--muted); }
-.top nav a[aria-current] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-.spacer { flex: 1; }
-.btn { padding: 5px 12px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); cursor: pointer; }
-.btn:hover { background: var(--raised); }
+.app { display: grid; grid-template-columns: 208px minmax(0, 1fr); min-height: 100vh; }
+.nav { background: var(--nav-bg); color: var(--nav-text); padding-bottom: 16px; }
+.product { padding: 13px 16px; color: var(--nav-on); font-weight: 600; font-size: 14px; border-bottom: 1px solid var(--nav-sel); }
+.product span { display: block; font-weight: 400; font-size: 11px; color: var(--nav-text); }
+.nav h2 { margin: 16px 16px 4px; font-size: 11px; font-weight: 600; color: var(--nav-text); }
+.nav a { display: flex; justify-content: space-between; gap: 8px; padding: var(--nav-y) 16px var(--nav-y) 13px; border-left: 3px solid transparent; color: var(--nav-text); text-decoration: none; }
+.nav a:hover { color: var(--nav-on); background: var(--nav-sel); }
+.nav a[aria-current="page"] { color: var(--nav-on); background: var(--nav-sel); border-left-color: #6ea8f5; }
 
-main { max-width: 1240px; margin: 0 auto; padding: 20px; display: grid; gap: 16px; grid-template-columns: repeat(12, 1fr); }
-.card { grid-column: span 12; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); min-width: 0; }
-.card > header { display: flex; flex-wrap: wrap; gap: 10px; align-items: baseline; padding: 12px 16px 0; }
-.card h2 { margin: 0; font-size: 14px; }
-.card header small { color: var(--muted); }
-.body { padding: 12px 16px 16px; }
-.w3 { grid-column: span 3; } .w5 { grid-column: span 5; } .w7 { grid-column: span 7; } .w4 { grid-column: span 4; }
-@media (max-width: 960px) { .w3 { grid-column: span 6; } .w4, .w5, .w7 { grid-column: span 12; } }
+.main { min-width: 0; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 8px 20px; background: var(--surface); border-bottom: 1px solid var(--border); }
+.crumbs { color: var(--text-3); }
+.crumbs strong { color: var(--text); font-weight: 600; }
+.grow { flex: 1; }
+.view { padding: var(--gap) calc(var(--gap) + 4px) 32px; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); align-content: start; }
+.view h1 { margin: 0; font-size: 18px; font-weight: 600; }
+.lead { margin: calc(4px - var(--gap)) 0 0; color: var(--text-2); }
 
-.stat { padding: 14px 16px; }
-.stat b { display: block; font-size: 30px; line-height: 1.15; font-weight: 650; }
-.stat span { color: var(--muted); }
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: 3px; min-width: 0; }
+.panel > header { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: calc(var(--pad) - 3px) var(--pad); border-bottom: 1px solid var(--border); }
+.panel h2 { margin: 0; font-size: var(--font); font-weight: 600; }
+.panel h3 { margin: 0 0 4px; font-size: 12px; font-weight: 600; color: var(--text-2); }
+.pad { padding: var(--pad); }
+.two { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--gap); align-items: start; }
+
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 3px; }
+.facts div { padding: calc(var(--pad) - 4px) var(--pad); border-right: 1px solid var(--border); }
+.facts div:last-child { border-right: 0; }
+.facts dt { color: var(--text-3); }
+.facts dd { margin: 2px 0 0; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
 
 .scroll { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; }
-th { text-align: left; font-weight: 600; color: var(--muted); font-size: 12px; padding: 0 10px 6px 0; border-bottom: 1px solid var(--line); }
-td { padding: 8px 10px 8px 0; border-bottom: 1px solid var(--line); vertical-align: middle; white-space: nowrap; }
-tr:last-child td { border-bottom: 0; }
-td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+th { text-align: left; font-weight: 600; font-size: var(--font-code); color: var(--text-2); background: var(--subtle); padding: var(--cell-y) var(--cell-x); border-bottom: 1px solid var(--border-strong); white-space: nowrap; }
+td { padding: var(--cell-y) var(--cell-x); border-bottom: 1px solid var(--border); white-space: nowrap; }
+tbody tr:hover { background: var(--hover); }
+tbody tr:last-child td { border-bottom: 0; }
+tr[aria-selected="true"] { background: var(--brand-subtle) !important; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
 
-.pill { display: inline-flex; align-items: center; gap: 6px; padding: 1px 9px 1px 7px; border-radius: 99px; border: 1px solid var(--line); font-size: 12px; white-space: nowrap; }
-.pill i { font-style: normal; font-weight: 700; }
-.good i { color: var(--good); } .warn i { color: var(--warning); } .serious i { color: var(--serious); } .crit i { color: var(--critical); }
-.run i { color: var(--s1); }
-.tag { display: inline-block; padding: 0 7px; border-radius: 5px; background: var(--raised); color: var(--muted); font-size: 12px; }
+.badge { display: inline-flex; align-items: center; gap: 5px; height: 17px; padding: 0 5px; border: 1px solid var(--off-line); border-radius: 3px; background: var(--off-bg); color: var(--off-fg); font-size: 12px; font-weight: 500; white-space: nowrap; }
+.badge::before { content: ""; width: 6px; height: 6px; background: currentColor; border-radius: 50%; }
+.badge.ok { background: var(--ok-bg); color: var(--ok-fg); border-color: var(--ok-line); }
+.badge.run { background: var(--run-bg); color: var(--run-fg); border-color: var(--run-line); }
+.badge.warn { background: var(--warn-bg); color: var(--warn-fg); border-color: var(--warn-line); }
+.badge.warn::before { border-radius: 0; transform: rotate(45deg); }
+.badge.err { background: var(--err-bg); color: var(--err-fg); border-color: var(--err-line); }
+.badge.err::before { border-radius: 0; }
+.method { display: inline-block; min-width: 46px; padding: 0 5px; border: 1px solid var(--off-line); border-radius: 3px; text-align: center; color: var(--off-fg); font: 600 11px/17px ui-monospace, Menlo, Consolas, monospace; }
+.method.write { background: var(--warn-bg); color: var(--warn-fg); border-color: var(--warn-line); }
 
-.meter { height: 8px; border-radius: 99px; background: var(--raised); overflow: hidden; margin: 5px 0; }
-.meter > span { display: block; height: 100%; border-radius: 99px; background: var(--s1); }
-.meter.hatched > span { background: repeating-linear-gradient(45deg, var(--muted) 0 3px, transparent 3px 6px); }
-.rate + .rate { margin-top: 14px; }
-.rate div:first-child { display: flex; justify-content: space-between; gap: 8px; }
-.rate small { color: var(--muted); }
+.btn, select, input[type="search"] { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border-strong); border-radius: 3px; height: var(--control); padding: 0 8px; }
+td .btn { height: var(--row-btn); padding: 0 4px; }
+.btn { cursor: pointer; }
+.btn:hover { background: var(--hover); }
+.btn.primary { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+.btn.primary:hover { background: var(--brand-hover); }
+.btn.subtle { border-color: transparent; background: transparent; color: var(--brand); }
+.btn:disabled { opacity: .5; cursor: default; }
 
-.lanes { margin-bottom: 12px; display: grid; grid-template-columns: 110px 1fr; row-gap: 6px; align-items: center; }
-.lane { position: relative; height: 22px; background: var(--raised); border-radius: 6px; }
-.lane button { position: absolute; top: 4px; width: 14px; height: 14px; margin-left: -7px; padding: 0; border-radius: 50%; border: 2px solid var(--surface); background: var(--good); cursor: pointer; }
-.lane button.fail { background: var(--critical); border-radius: 3px; }
-.lane button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--accent); }
-.lane button.later { opacity: .22; }
-.scrub[hidden] { display: none; }
-.scrub { flex-wrap: wrap; display: flex; gap: 12px; align-items: center; margin: 12px 0; }
-.scrub input { flex: 1; accent-color: var(--accent); }
-.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
-@media (max-width: 960px) { .split { grid-template-columns: 1fr; } }
-.log tbody tr { cursor: pointer; }
-.log tbody tr[aria-selected="true"] { background: var(--accent-soft); }
-.log button { border: 0; background: none; padding: 0; cursor: pointer; }
-pre { margin: 0; padding: 12px; background: var(--raised); border-radius: 8px; overflow: auto; max-height: 260px; white-space: pre-wrap; overflow-wrap: anywhere; }
-
-.legend { display: flex; flex-wrap: wrap; gap: 14px; color: var(--muted); font-size: 12px; margin-bottom: 8px; }
-.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
-.cols { display: flex; align-items: flex-end; gap: 8px; height: 140px; border-bottom: 1px solid var(--line); }
-.col { flex: 1; display: flex; flex-direction: column-reverse; gap: 2px; height: 100%; }
-.col span { display: block; }
-.col span:last-child { border-radius: 4px 4px 0 0; }
-.axis { display: flex; gap: 8px; color: var(--muted); font-size: 11px; }
-.axis span { flex: 1; text-align: center; }
-.bars { display: grid; grid-template-columns: 130px 1fr 46px; gap: 8px 10px; align-items: center; }
-.bars .bar { height: 12px; border-radius: 0 4px 4px 0; background: var(--s1); }
-.bars .v { text-align: right; font-variant-numeric: tabular-nums; }
-
-svg.map { width: 100%; height: auto; }
-.map rect { fill: var(--raised); stroke: var(--line); }
-.map text { fill: var(--fg); font: 12px system-ui, sans-serif; }
-.map path { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+.meter { height: 6px; background: var(--off-bg); border: 1px solid var(--off-line); }
+.meter span { display: block; height: 100%; background: var(--s1); }
+.lanes { display: grid; grid-template-columns: 110px 1fr; row-gap: 4px; align-items: center; }
+.lane { position: relative; height: 20px; border-bottom: 1px solid var(--border); }
+.lane button { position: absolute; bottom: 0; width: 7px; height: 12px; margin-left: -3px; padding: 0; border: 0; background: var(--s1); cursor: pointer; }
+.lane button.write { height: 18px; background: #b7791f; }
+.lane button.fail { background: #d03b3d; }
+.lane button[aria-pressed="true"] { outline: 2px solid var(--text); outline-offset: 1px; }
+.lane button.later { opacity: .25; }
+.key { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 6px; color: var(--text-3); font-size: 12px; }
+.key i { display: inline-block; width: 7px; margin-right: 5px; }
+.transport { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+.transport input { flex: 1; min-width: 140px; accent-color: var(--brand); }
+pre { margin: 0 0 12px; padding: 10px; background: var(--subtle); border: 1px solid var(--border); border-radius: 3px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 220px; overflow: auto; }
 
 .tree, .tree ul { list-style: none; margin: 0; padding: 0; }
-.tree ul { margin-left: 11px; padding-left: 16px; border-left: 2px solid var(--line); }
+.tree ul { margin-left: 6px; padding-left: 16px; border-left: 1px solid var(--border-strong); }
 .tree ul.guess { border-left-style: dashed; }
-.tree li { padding: 5px 0; }
-.tree li > span { margin-right: 8px; }
-.who { font-weight: 600; }
-.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
-.sw { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
-.sw div { height: 44px; }
-.sw p { margin: 0; padding: 6px 8px; font-size: 12px; }
-.sw code { display: block; color: var(--muted); }
-.parts { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 16px; }
+.tree li { padding: var(--cell-y) 0; }
+.tree .badge { margin: 0 6px; }
+.muted { color: var(--text-3); }
+
+.legend { display: flex; flex-wrap: wrap; gap: 14px; color: var(--text-2); margin-bottom: 8px; }
+.legend i { display: inline-block; width: 9px; height: 9px; margin-right: 5px; }
+.cols { display: flex; align-items: flex-end; gap: 10px; height: 130px; border-bottom: 1px solid var(--border-strong); }
+.col { flex: 1; max-width: 40px; display: flex; flex-direction: column-reverse; gap: 2px; height: 100%; }
+.axis { display: flex; gap: 10px; color: var(--text-3); font-size: 11px; }
+.axis span { flex: 1; max-width: 40px; }
+
+.chip { display: inline-flex; align-items: center; gap: 8px; min-width: 130px; }
+.chip b { width: 36px; height: 20px; border: 1px solid var(--border-strong); border-radius: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+.plan { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 4px var(--gap); align-items: center; }
+.track { position: relative; height: 18px; border-bottom: 1px solid var(--border); }
+.track i { position: absolute; top: 1px; height: 15px; padding: 0 4px; overflow: hidden; white-space: nowrap; font-style: normal; font-size: 11px; line-height: 13px; border: 1px solid; border-radius: 2px; }
+.track .work { background: var(--run-bg); color: var(--run-fg); border-color: var(--run-line); }
+.track .merge { background: var(--ok-bg); color: var(--ok-fg); border-color: var(--ok-line); }
+.track .wait { background: var(--warn-bg); color: var(--warn-fg); border-color: var(--warn-line); }
+.track .bad { background: var(--err-bg); color: var(--err-fg); border-color: var(--err-line); }
+.track b { position: absolute; top: 4px; width: 10px; height: 10px; margin-left: -5px; background: var(--err-fg); transform: rotate(45deg); }
+.ticks { display: flex; justify-content: space-between; color: var(--text-3); font-size: 11px; }
+#session a, td a { color: var(--brand); }
+#s-news td:nth-child(3), #s-lead { white-space: normal; }
+.events { margin: var(--gap) 0 0; padding-left: 18px; }
+#clashes td:last-child, #agents td:nth-child(5) { white-space: normal; }
+
+@media (max-width: 1000px) { .two { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 720px) {
+  .app { grid-template-columns: minmax(0, 1fr); align-content: start; }
+  .nav h2 { display: none; }
+  .nav nav { display: flex; flex-wrap: wrap; }
+  .nav a { border-left: 0; padding: 6px 12px; }
+}
 </style>
 </head>
 <body>
-<div class="top">
-  <div class="brand"><span class="mark" aria-hidden="true"></span> vcs watcher</div>
-  <nav aria-label="Sections">
-    <a href="#now" aria-current="page">Now</a><a href="#order">Merge order</a><a href="#history">History</a><a href="#news">News</a><a href="#charts">Charts</a><a href="#parts">Parts</a>
-  </nav>
-  <span class="spacer"></span>
-  <span class="pill good"><i aria-hidden="true">●</i> running</span>
-  <span class="pill warn"><i aria-hidden="true">▲</i> store unlocked</span>
-  <button class="btn" id="theme" type="button">Theme: auto</button>
-</div>
+<div class="app">
+  <div class="nav">
+    <div class="product">vcs server<span>this computer, your user only</span></div>
+    <nav aria-label="Views">
+      <h2>Work</h2>
+      <a href="#forecast">Forecast <span>2</span></a>
+      <a href="#pulls">Pull requests <span>6</span></a>
+      <a href="#sessions">Sessions <span>4</span></a>
+      <h2>Server</h2>
+      <a href="#requests">Requests</a>
+      <a href="#limits">Rate limits <span>1</span></a>
+      <a href="#store">Store</a>
+      <h2>Reference</h2>
+      <a href="#design">Design system</a>
+    </nav>
+  </div>
 
-<main id="now">
-  <section class="card stat w3"><span>Clients connected</span><b>3</b><span>2 agents, 1 person</span></section>
-  <section class="card stat w3"><span>Items followed</span><b>7</b><span>4 pulls, 2 jobs, 1 issue</span></section>
-  <section class="card stat w3"><span>Reads saved today</span><b>412</b><span>shared by more than one client</span></section>
-  <section class="card stat w3"><span>Store</span><b>38 MiB</b><div class="meter" role="meter" aria-label="Store use" aria-valuemin="0" aria-valuemax="512" aria-valuenow="38"><span style="width:7.4%"></span></div><span>of 512 MiB</span></section>
-
-  <section class="card w7">
-    <header><h2>Read queue</h2><small>one item for each read</small></header>
-    <div class="body scroll">
-      <table>
-        <thead><tr><th>Due</th><th>Read</th><th>Why</th><th class="num">Every</th></tr></thead>
-        <tbody>
-          <tr><td><span class="pill run"><i aria-hidden="true">▶</i> now</span></td><td><code>example/app #14</code></td><td>moved to the front by agent A</td><td class="num">30 s</td></tr>
-          <tr><td>12 s</td><td><code>example/app job 991</code></td><td>near its expected end</td><td class="num">15 s</td></tr>
-          <tr><td>40 s</td><td><code>example/app #12</code></td><td>a client waits</td><td class="num">30 s</td></tr>
-          <tr><td>4 min</td><td><code>example/lib #3</code></td><td>open, no client waits</td><td class="num">5 min</td></tr>
-          <tr><td>28 min</td><td><code>example/lib #7</code></td><td>quiet for one day</td><td class="num">30 min</td></tr>
-        </tbody>
-      </table>
+  <div class="main">
+    <div class="bar">
+      <span class="crumbs">Server / <strong id="crumb">Forecast</strong></span>
+      <span class="grow"></span>
+      <span class="badge ok">Running</span>
+      <span class="badge warn">Store unlocked</span>
+      <span class="badge run">Debug log on</span>
+      <label for="density">Density</label>
+      <select id="density"><option value="compact">Compact</option><option value="comfortable">Comfortable</option></select>
+      <label for="theme">Theme</label>
+      <select id="theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select>
     </div>
-  </section>
 
-  <section class="card w5">
-    <header><h2>Rate limits</h2><small>for each forge and token</small></header>
-    <div class="body">
-      <div class="rate">
-        <div><strong>github.com</strong><span class="tag">told by the forge</span></div>
-        <div class="meter" role="meter" aria-label="github.com calls left" aria-valuemin="0" aria-valuemax="5000" aria-valuenow="4812"><span style="width:96%"></span></div>
-        <small>4812 of 5000 left, resets 14:00</small>
-      </div>
-      <div class="rate">
-        <div><strong>git.example.com</strong><span class="tag">our own cap</span></div>
-        <div class="meter hatched" role="meter" aria-label="git.example.com use of our cap" aria-valuemin="0" aria-valuemax="60" aria-valuenow="22"><span style="width:37%"></span></div>
-        <small>22 of 60 reads in this minute. The forge reports no limit</small>
-      </div>
-      <div class="rate">
-        <div><strong>ci.example.org</strong><span class="pill serious"><i aria-hidden="true">◆</i> detected</span></div>
-        <div class="meter" role="meter" aria-label="ci.example.org wait" aria-valuemin="0" aria-valuemax="90" aria-valuenow="54"><span style="width:60%;background:var(--serious)"></span></div>
-        <small>Refused at 13:41 with <code>Retry-After: 90</code>. 54 s left</small>
-      </div>
-    </div>
-  </section>
-
-  <section class="card w5" id="order">
-    <header><h2>Merge order</h2><small>top merges first. A dashed line is a guess</small></header>
-    <div class="body">
-      <ul class="tree">
-        <li><code>app #12</code><span></span> <span class="pill run"><i aria-hidden="true">▶</i> running</span> <small>add export</small>
-          <ul>
-            <li><code>app #14</code> <span class="pill crit"><i aria-hidden="true">✕</i> red</span> <small>stacked on #12</small>
-              <ul class="guess">
-                <li><code>app #17</code> <span class="pill warn"><i aria-hidden="true">▲</i> draft</span> <small>same files as #14</small></li>
-              </ul>
-            </li>
-          </ul>
-        </li>
-        <li><code>lib #3</code> <span class="pill warn"><i aria-hidden="true">▲</i> conflict</span> <small>retry the fetch</small>
-          <ul><li><code>app #15</code> <span class="pill good"><i aria-hidden="true">✓</i> green</span> <small>declares: depends on lib #3</small></li></ul>
-        </li>
-      </ul>
-    </div>
-  </section>
-
-  <section class="card w7">
-    <header><h2>Waiting on</h2><small>who has the next move</small></header>
-    <div class="body scroll">
-      <table>
-        <thead><tr><th>Pull</th><th>Waits on</th><th>Next move</th><th class="num">Since</th></tr></thead>
-        <tbody>
-          <tr><td><code>app #12</code></td><td>1 of 2 approvals</td><td><span class="who">maria</span>, review requested</td><td class="num">2 d</td></tr>
-          <tr><td><code>app #12</code></td><td>a running check</td><td><span class="who">CI</span>, about 3 min left</td><td class="num">5 min</td></tr>
-          <tr><td><code>app #14</code></td><td>a red check, and #12</td><td><span class="who">agent A</span>, author</td><td class="num">40 min</td></tr>
-          <tr><td><code>app #15</code></td><td>requested changes by <span class="who">sam</span></td><td><span class="who">lee</span>, author</td><td class="num">1 d</td></tr>
-          <tr><td><code>app #17</code></td><td>draft</td><td><span class="who">agent B</span>, author</td><td class="num">3 h</td></tr>
-          <tr><td><code>lib #3</code></td><td>a comment with no reply</td><td><span class="who">lee</span>, asked by maria</td><td class="num">6 h</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </section>
-
-  <section class="card" id="history">
-    <header><h2>Request timeline</h2><span class="pill good" id="mode" role="status"></span><span class="spacer"></span><button class="btn" id="reveal" type="button" aria-expanded="false" aria-controls="transport">Time controls</button></header>
-    <div class="body">
-      <div class="lanes" id="lanes"></div>
-      <div class="scrub" id="transport" hidden>
-        <button class="btn" id="back" type="button" aria-label="Previous request">⏮</button>
-        <button class="btn" id="play" type="button" aria-label="Play or pause">⏸</button>
-        <button class="btn" id="next" type="button" aria-label="Next request">⏭</button>
-        <label for="scrub">Time</label><input id="scrub" type="range" min="0" max="600" value="600"><output id="when" class="mono"></output>
-        <button class="btn" id="live" type="button">Live</button>
-      </div>
-      <div class="split">
-        <div class="scroll"><table class="log"><thead><tr><th>Time</th><th>Request</th><th>Status</th><th class="num">Took</th><th>Asked by</th></tr></thead><tbody id="rows"></tbody></table></div>
-        <div>
-          <p style="margin:0 0 6px"><strong>Answer</strong> <span class="tag">tokens removed</span></p>
-          <pre><code id="answer"></code></pre>
+    <main>
+      <section class="view" id="forecast" data-title="Forecast">
+        <h1>Forecast</h1>
+        <p class="lead">What will block, what will conflict, and who works on what. Times come from earlier runs, so each one is an estimate.</p>
+        <div class="panel">
+          <header><h2>Agents at work</h2><span class="muted">From the last vcs command of each session.</span></header>
+          <div class="scroll"><table id="agents">
+            <thead><tr><th>Agent</th><th>Branch and pull request</th><th>Changing now</th><th>Blocked by</th><th>Next</th><th class="num">Last seen</th></tr></thead>
+            <tbody>
+              <tr><td><a href="#session-a">agent A</a></td><td><code>fix/retry · app #14</code></td><td><code>fetch.go, fetch_test.go</code></td><td><span class="badge err">Red check</span></td><td>read job 991, then push</td><td class="num">20 s</td></tr>
+              <tr><td><a href="#session-b">agent B</a></td><td><code>add/export · app #12</code></td><td><code>export.go, fetch.go</code></td><td><span class="badge warn">1 approval</span></td><td>wait for maria</td><td class="num">3 min</td></tr>
+              <tr><td><a href="#session-c">agent C</a></td><td><code>chore/timeouts · no pull request yet</code></td><td><code>fetch.go, config.go</code></td><td><span class="badge">Nothing</span></td><td>open a pull request</td><td class="num">41 min</td></tr>
+            </tbody>
+          </table></div>
         </div>
-      </div>
-    </div>
-  </section>
+        <div class="panel">
+          <header><h2>Predicted conflicts</h2><span class="muted">Found before a merge, from trial merges and uncommitted files.</span></header>
+          <div class="scroll"><table id="clashes">
+            <thead><tr><th>How sure</th><th>Between</th><th>Where</th><th>When it bites</th><th>Do this</th></tr></thead>
+            <tbody>
+              <tr><td><span class="badge err">Will conflict</span></td><td>app #12 (agent B) and app #14 (agent A)</td><td><code>fetch.go</code> lines 40 to 58</td><td>when the first of the two merges</td><td>merge app #12 first, then agent A merges main</td></tr>
+              <tr><td><span class="badge warn">Likely</span></td><td>app #14 (agent A) and chore/timeouts (agent C)</td><td><code>fetch.go</code>, not committed yet</td><td>when agent C pushes</td><td>tell agent C now</td></tr>
+              <tr><td><span class="badge">Watch</span></td><td>lib #3 (lee) and main</td><td><code>go.mod</code></td><td>now, the forge reports it</td><td>lee merges main</td></tr>
+            </tbody>
+          </table></div>
+        </div>
+        <div class="panel">
+          <header><h2>Next 60 minutes</h2><span class="muted">A bar is work that runs. A diamond is a block that starts.</span></header>
+          <div class="pad">
+            <div class="plan" id="plan">
+              <span>app #12</span><div class="track"><i class="work" style="left:0;width:15%">checks</i><i class="wait" style="left:15%;width:45%">needs maria</i><i class="work merge" style="left:60%;width:8%">merge</i></div>
+              <span>app #14</span><div class="track"><i class="bad" style="left:0;width:20%">red check</i><i class="work" style="left:20%;width:22%">checks again</i><i class="wait" style="left:42%;width:26%">after app #12</i><b style="left:68%" title="14:13 app #14 conflicts in fetch.go"></b></div>
+              <span>agent C</span><div class="track"><i class="work" style="left:0;width:35%">editing fetch.go</i><b style="left:35%" title="13:53 first push meets app #14"></b></div>
+              <span>github.com</span><div class="track"><i class="wait" style="left:0;width:45%">limit resets 14:00</i></div>
+              <span></span><div class="ticks"><span>13:32</span><span>13:47</span><span>14:02</span><span>14:17</span><span>14:32</span></div>
+            </div>
+            <ol class="events">
+              <li><strong>13:41</strong> app #12 checks end. It then waits on one approval from maria.</li>
+              <li><strong>13:53</strong> agent C is likely to push. Its <code>fetch.go</code> meets app #14.</li>
+              <li><strong>14:13</strong> app #12 merges, and app #14 gets a conflict in <code>fetch.go</code>.</li>
+            </ol>
+          </div>
+        </div>
+      </section>
 
-  <section class="card w7" id="news">
-    <header><h2>Sessions and their news</h2><small>a session hears only about what it named</small></header>
-    <div class="body scroll">
-      <table>
-        <thead><tr><th>Session</th><th>Project and worktree</th><th>Follows</th><th>Unread</th></tr></thead>
-        <tbody>
-          <tr><td>agent A <span class="tag">agent</span></td><td><code title="app/.claude/worktrees/fix-retry">app · fix-retry</code></td><td><span class="tag">#14</span> <span class="tag">job 991</span></td><td><span class="pill crit"><i aria-hidden="true">✕</i> 1 red job</span></td></tr>
-          <tr><td>agent B <span class="tag">agent</span></td><td><code title="app/.claude/worktrees/add-export">app · add-export</code></td><td><span class="tag">#12</span> <span class="tag">issue 9</span></td><td><span class="pill run"><i aria-hidden="true">✉</i> 2 comments</span></td></tr>
-          <tr><td>shell <span class="tag">person</span></td><td><code>lib · main</code></td><td><span class="tag">#3</span> <span class="tag">#7</span></td><td><span class="pill good"><i aria-hidden="true">✓</i> none</span></td></tr>
-        </tbody>
-      </table>
-    </div>
-  </section>
+      <section class="view" id="session" data-title="Session" hidden>
+        <h1 id="s-name">Session</h1>
+        <p class="lead" id="s-lead"></p>
+        <dl class="facts" id="s-facts"></dl>
+        <div class="panel"><header><h2>News and forecasts</h2><span class="muted">What the server told this session, and what waits.</span></header>
+          <div class="scroll"><table id="s-news"><thead><tr><th>Time</th><th>Kind</th><th>Message</th><th>State</th></tr></thead><tbody></tbody></table></div></div>
+        <div class="two">
+          <div class="panel"><header><h2>Commands</h2></header><div class="scroll"><table id="s-cmds"><thead><tr><th>Time</th><th>Command</th><th class="num">Exit</th><th class="num">Took</th><th class="num">Requests</th></tr></thead><tbody></tbody></table></div></div>
+          <div class="panel"><header><h2>Files with changes</h2></header><div class="scroll"><table id="s-files"><thead><tr><th>File</th><th>Lines</th><th>Committed</th><th>Also changed by</th></tr></thead><tbody></tbody></table></div></div>
+        </div>
+      </section>
 
-  <section class="card w5">
-    <header><h2>Followed pull requests</h2></header>
-    <div class="body scroll">
-      <table>
-        <thead><tr><th>Pull</th><th>State</th><th>Checks</th></tr></thead>
-        <tbody>
-          <tr><td><code>app #14</code></td><td>open</td><td><span class="pill crit"><i aria-hidden="true">✕</i> red</span></td></tr>
-          <tr><td><code>app #12</code></td><td>open</td><td><span class="pill run"><i aria-hidden="true">▶</i> running</span></td></tr>
-          <tr><td><code>lib #3</code></td><td>conflict</td><td><span class="pill warn"><i aria-hidden="true">▲</i> blocked</span></td></tr>
-          <tr><td><code>lib #7</code></td><td>merged</td><td><span class="pill good"><i aria-hidden="true">✓</i> green</span></td></tr>
-        </tbody>
-      </table>
-    </div>
-  </section>
+      <section class="view" id="pulls" data-title="Pull requests" hidden>
+        <h1>Pull requests</h1>
+        <p class="lead">Merge order, and who has the next move on each open pull request.</p>
+        <div class="panel">
+          <header><h2>Waiting on</h2><span class="grow"></span>
+            <label for="filter">Filter</label><input id="filter" type="search" placeholder="Pull request or person">
+          </header>
+          <div class="scroll">
+            <table id="waiting">
+              <thead><tr><th>Pull request</th><th>State</th><th>Waits on</th><th>Next move</th><th class="num">Since</th></tr></thead>
+              <tbody>
+                <tr><td><code>app #12</code></td><td><span class="badge run">Checks running</span></td><td>1 of 2 approvals</td><td>maria, review requested</td><td class="num">2 d</td></tr>
+                <tr><td><code>app #14</code></td><td><span class="badge err">Checks failed</span></td><td>a red check, and app #12</td><td>agent A, opened it</td><td class="num">40 min</td></tr>
+                <tr><td><code>app #15</code></td><td><span class="badge warn">Changes requested</span></td><td>changes that sam asked for</td><td>lee, opened it</td><td class="num">1 d</td></tr>
+                <tr><td><code>app #17</code></td><td><span class="badge">Draft</span></td><td>draft state</td><td>agent B, opened it</td><td class="num">3 h</td></tr>
+                <tr><td><code>lib #3</code></td><td><span class="badge warn">Conflict</span></td><td>a comment with no reply</td><td>lee, asked by maria</td><td class="num">6 h</td></tr>
+                <tr><td><code>lib #7</code></td><td><span class="badge ok">Merged</span></td><td>nothing</td><td>none</td><td class="num">12 min</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="panel">
+          <header><h2>Merge order</h2><span class="muted">The top merges first. A dashed line is a guess.</span></header>
+          <div class="pad">
+            <ul class="tree">
+              <li><code>app #12</code><span class="badge run">Checks running</span>add export
+                <ul><li><code>app #14</code><span class="badge err">Checks failed</span>stacked on app #12
+                  <ul class="guess"><li><code>app #17</code><span class="badge">Draft</span>same files as app #14</li></ul>
+                </li></ul>
+              </li>
+              <li><code>lib #3</code><span class="badge warn">Conflict</span>retry the fetch
+                <ul><li><code>app #15</code><span class="badge warn">Changes requested</span>declares: depends on lib #3</li></ul>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
 
-  <section class="card w7" id="charts">
-    <header><h2>Events in the last eight hours</h2></header>
-    <div class="body">
-      <div class="legend"><span><i style="background:var(--s1)"></i>checks</span><span><i style="background:var(--s2)"></i>comments and reviews</span><span><i style="background:var(--s3)"></i>pushes and merges</span></div>
-      <div class="cols" id="cols"></div>
-      <div class="axis" id="axis"></div>
-      <details><summary>Show as a table</summary><div class="scroll"><table id="events"><thead><tr><th>Hour</th><th class="num">Checks</th><th class="num">Comments</th><th class="num">Pushes</th></tr></thead><tbody></tbody></table></div></details>
-    </div>
-  </section>
+      <section class="view" id="sessions" data-title="Sessions" hidden>
+        <h1>Sessions</h1>
+        <p class="lead">A session hears only about the items that it named.</p>
+        <div class="panel"><div class="scroll">
+          <table>
+            <thead><tr><th>Session</th><th>Kind</th><th>Project and worktree</th><th>Follows</th><th>Unread</th><th class="num">Connected</th></tr></thead>
+            <tbody>
+              <tr><td><a href="#session-a">agent A</a></td><td>Claude Code</td><td><code>app / fix-retry</code></td><td><code>#14, job 991</code></td><td><span class="badge err">1 failed job</span></td><td class="num">2 h</td></tr>
+              <tr><td><a href="#session-b">agent B</a></td><td>OpenCode</td><td><code>app / add-export</code></td><td><code>#12, issue 9</code></td><td><span class="badge run">2 comments</span></td><td class="num">35 min</td></tr>
+              <tr><td><a href="#session-c">agent C</a></td><td>Claude Code</td><td><code>app / chore-timeouts</code></td><td><code>chore/timeouts</code></td><td><span class="badge warn">1 forecast</span></td><td class="num">41 min</td></tr>
+              <tr><td>shell</td><td>Person</td><td><code>lib / main</code></td><td><code>#3, #7</code></td><td><span class="badge">None</span></td><td class="num">4 min</td></tr>
+            </tbody>
+          </table>
+        </div></div>
+        <div class="panel">
+          <header><h2>Events in the last eight hours</h2></header>
+          <div class="pad">
+            <div class="legend"><span><i style="background:var(--s1)"></i>Checks</span><span><i style="background:var(--s2)"></i>Comments and reviews</span><span><i style="background:var(--s3)"></i>Pushes and merges</span></div>
+            <div class="cols" id="cols" aria-hidden="true"></div>
+            <div class="axis" id="axis" aria-hidden="true"></div>
+            <details><summary>Show as a table</summary><div class="scroll"><table id="events"><thead><tr><th>Hour</th><th class="num">Checks</th><th class="num">Comments</th><th class="num">Pushes</th></tr></thead><tbody></tbody></table></div></details>
+          </div>
+        </div>
+      </section>
 
-  <section class="card w5">
-    <header><h2>Reads today, by forge</h2></header>
-    <div class="body">
-      <div class="bars">
-        <span>github.com</span><div><div class="bar" style="width:100%"></div></div><span class="v">688</span>
-        <span>git.example.com</span><div><div class="bar" style="width:61%"></div></div><span class="v">420</span>
-        <span>ci.example.org</span><div><div class="bar" style="width:14%"></div></div><span class="v">96</span>
-      </div>
-      <h2 style="margin:18px 0 10px">Job time, last five runs of <code>quality gate</code></h2>
-      <div class="bars">
-        <span>run 102101</span><div><div class="bar" style="width:82%"></div></div><span class="v">8:12</span>
-        <span>run 102133</span><div><div class="bar" style="width:86%"></div></div><span class="v">8:36</span>
-        <span>run 102150</span><div><div class="bar" style="width:100%"></div></div><span class="v">10:01</span>
-        <span>run 102166</span><div><div class="bar" style="width:79%"></div></div><span class="v">7:55</span>
-        <span>run 102179</span><div><div class="bar" style="width:84%"></div></div><span class="v">8:24</span>
-      </div>
-    </div>
-  </section>
+      <section class="view" id="requests" data-title="Requests" hidden>
+        <h1>Requests</h1>
+        <p class="lead">Each request of each client goes through the server. It reads next what the queue holds.</p>
+        <div class="panel">
+          <header><h2>Queue</h2><span class="muted">One item for each read. A write is never queued.</span></header>
+          <div class="scroll"><table>
+            <thead><tr><th>Due</th><th>Read</th><th>Reason</th><th class="num">Every</th></tr></thead>
+            <tbody>
+              <tr><td><span class="badge run">Now</span></td><td><code>example/app #14</code></td><td>moved to the front by agent A</td><td class="num">30 s</td></tr>
+              <tr><td>12 s</td><td><code>example/app job 991</code></td><td>near its expected end</td><td class="num">15 s</td></tr>
+              <tr><td>4 min</td><td><code>example/lib #3</code></td><td>open, no client waits</td><td class="num">5 min</td></tr>
+              <tr><td>28 min</td><td><code>example/lib #7</code></td><td>quiet for one day</td><td class="num">30 min</td></tr>
+            </tbody>
+          </table></div>
+        </div>
+        <div class="panel" id="timeline">
+          <header><h2>Timeline</h2><span class="badge ok" id="mode" role="status">Live</span><span class="grow"></span>
+            <button class="btn" id="reveal" type="button" aria-expanded="false" aria-controls="transport">Time controls</button>
+          </header>
+          <div class="pad">
+            <div class="lanes" id="lanes"></div>
+            <div class="key"><span><i style="height:12px;background:var(--s1)"></i>Read</span><span><i style="height:12px;background:#b7791f"></i>Write, drawn taller</span><span><i style="height:12px;background:#d03b3d"></i>Failed</span></div>
+            <div class="transport" id="transport" hidden>
+              <button class="btn" id="back" type="button">Previous</button>
+              <button class="btn" id="play" type="button">Pause</button>
+              <button class="btn" id="next" type="button">Next</button>
+              <label for="scrub">Time</label><input id="scrub" type="range" min="0" max="600" value="600"><output id="when" class="mono"></output>
+              <button class="btn primary" id="live" type="button">Return to live</button>
+            </div>
+          </div>
+        </div>
+        <div class="two">
+          <div class="panel"><div class="scroll"><table id="log"><thead><tr><th>Time</th><th>Method</th><th>Request</th><th>Status</th><th class="num">Took</th><th>Asked by</th></tr></thead><tbody id="rows"></tbody></table></div></div>
+          <div class="panel">
+            <header><h2 id="what">Exchange</h2><span class="grow"></span><span class="muted">Tokens removed.</span></header>
+            <div class="pad">
+              <p id="note" class="muted" style="margin:0 0 8px"></p>
+              <div id="sentbox"><h3>Sent</h3><pre><code id="sent"></code></pre></div>
+              <h3>Answer</h3><pre><code id="answer"></code></pre>
+            </div>
+          </div>
+        </div>
+      </section>
 
-  <section class="card">
-    <header><h2>Who waits on what</h2></header>
-    <div class="body">
-      <svg class="map" viewBox="0 0 760 170" role="img" aria-label="Agent A and agent B share one watch on pull request 14. A shell follows pull request 3. The watcher reads two forges.">
-        <path d="M150 35 C230 35 230 55 300 55"/><path d="M150 85 C230 85 230 55 300 55"/><path d="M150 135 C230 135 230 125 300 125"/>
-        <path d="M430 55 C470 55 470 85 500 85"/><path d="M430 125 C470 125 470 85 500 85"/>
-        <path d="M580 85 C610 85 610 55 640 55"/><path d="M580 85 C610 85 610 125 640 125"/>
-        <rect x="10" y="20" width="140" height="30" rx="7"/><text x="22" y="40">agent A</text>
-        <rect x="10" y="70" width="140" height="30" rx="7"/><text x="22" y="90">agent B</text>
-        <rect x="10" y="120" width="140" height="30" rx="7"/><text x="22" y="140">shell</text>
-        <rect x="300" y="40" width="130" height="30" rx="7"/><text x="312" y="60">app #14</text>
-        <rect x="300" y="110" width="130" height="30" rx="7"/><text x="312" y="130">lib #3</text>
-        <rect x="500" y="70" width="80" height="30" rx="7"/><text x="512" y="90">watcher</text>
-        <rect x="640" y="40" width="110" height="30" rx="7"/><text x="650" y="60">github.com</text>
-        <rect x="640" y="110" width="110" height="30" rx="7"/><text x="650" y="130">git.example</text>
-      </svg>
-    </div>
-  </section>
+      <section class="view" id="limits" data-title="Rate limits" hidden>
+        <h1>Rate limits</h1>
+        <p class="lead">For each forge and token. Reads and writes both count.</p>
+        <div class="panel"><div class="scroll"><table>
+          <thead><tr><th>Forge</th><th>Source</th><th>Use</th><th class="num">Left</th><th>Detail</th></tr></thead>
+          <tbody>
+            <tr><td>github.com</td><td>Reported by the forge</td><td style="width:220px"><div class="meter" role="meter" aria-label="github.com use" aria-valuemin="0" aria-valuemax="5000" aria-valuenow="188"><span style="width:4%"></span></div></td><td class="num">4812 of 5000</td><td>resets at 14:00</td></tr>
+            <tr><td>git.example.com</td><td>Set by vcs</td><td><div class="meter" role="meter" aria-label="git.example.com use" aria-valuemin="0" aria-valuemax="60" aria-valuenow="22"><span style="width:37%"></span></div></td><td class="num">38 of 60</td><td>each minute, the forge reports none</td></tr>
+            <tr><td>ci.example.org</td><td><span class="badge warn">Detected</span></td><td><div class="meter" role="meter" aria-label="ci.example.org wait" aria-valuemin="0" aria-valuemax="90" aria-valuenow="36"><span style="width:40%"></span></div></td><td class="num">54 s wait</td><td>refused at 13:41 with <code>Retry-After: 90</code></td></tr>
+          </tbody>
+        </table></div></div>
+      </section>
 
-  <section class="card" id="parts">
-    <header><h2>Swatches and parts</h2><small>each color has a light and a dark value</small></header>
-    <div class="body">
-      <div class="swatches" id="swatches"></div>
-      <div class="parts">
-        <button class="btn" type="button">Button</button>
-        <span class="tag">tag</span>
-        <span class="pill good"><i aria-hidden="true">✓</i> green</span>
-        <span class="pill run"><i aria-hidden="true">▶</i> running</span>
-        <span class="pill warn"><i aria-hidden="true">▲</i> warning</span>
-        <span class="pill serious"><i aria-hidden="true">◆</i> slowed</span>
-        <span class="pill crit"><i aria-hidden="true">✕</i> red</span>
-        <code>monospace 0.92em</code>
-      </div>
-    </div>
-  </section>
-</main>
+      <section class="view" id="store" data-title="Store" hidden>
+        <h1>Store</h1>
+        <p class="lead">One encrypted file. This page shows no secret.</p>
+        <dl class="facts">
+          <div><dt>Size</dt><dd>38 of 512 MiB</dd></div>
+          <div><dt>Key</dt><dd>Password</dd></div>
+          <div><dt>Waiting to write</dt><dd>12 changes</dd></div>
+          <div><dt>Last prune</dt><dd>13:00</dd></div>
+        </dl>
+        <div class="panel"><div class="scroll"><table>
+          <thead><tr><th>Bucket</th><th>Content</th><th class="num">Records</th><th class="num">Size</th></tr></thead>
+          <tbody>
+            <tr><td><code>secrets</code></td><td>tokens and web sessions</td><td class="num">4</td><td class="num">6 KiB</td></tr>
+            <tr><td><code>ledger</code></td><td>followed items and subscriptions</td><td class="num">31</td><td class="num">210 KiB</td></tr>
+            <tr><td><code>history</code></td><td>requests of the last 24 hours</td><td class="num">1204</td><td class="num">9 MiB</td></tr>
+            <tr><td><code>logs</code></td><td>job logs</td><td class="num">86</td><td class="num">29 MiB</td></tr>
+          </tbody>
+        </table></div></div>
+        <div class="panel"><header><h2>Files on disk</h2></header><div class="scroll"><table id="files">
+          <thead><tr><th>File</th><th>Content</th><th>Encrypted</th><th class="num">Size</th></tr></thead>
+          <tbody>
+            <tr><td><code>~/.config/vcs/vcs.db</code></td><td>the four buckets above</td><td>yes</td><td class="num">38 MiB</td></tr>
+            <tr><td><code>~/.config/vcs/debug.vcslog</code></td><td>debug log, 41 days</td><td>yes, same key</td><td class="num">1.2 GiB</td></tr>
+            <tr><td><code>~/.config/vcs/auth.json</code></td><td>which token each project uses</td><td>no, holds no token</td><td class="num">1 KiB</td></tr>
+          </tbody>
+        </table></div></div>
+      </section>
+
+      <section class="view" id="design" data-title="Design system" hidden>
+        <h1>Design system</h1>
+        <p class="lead">Swatches and parts. Each token has a light and a dark value.</p>
+        <div class="panel"><header><h2>Color tokens</h2></header><div class="scroll">
+          <table><thead><tr><th>Token</th><th>Use</th><th>Light</th><th>Dark</th></tr></thead><tbody id="swatches"></tbody></table>
+        </div></div>
+        <div class="two">
+          <div class="panel"><header><h2>Buttons and fields</h2></header><div class="pad row">
+            <button class="btn primary" type="button">Primary</button>
+            <button class="btn" type="button">Default</button>
+            <button class="btn subtle" type="button">Subtle</button>
+            <button class="btn" type="button" disabled>Disabled</button>
+            <input type="search" aria-label="Example search field" placeholder="Search">
+            <select aria-label="Example menu"><option>Menu</option></select>
+          </div></div>
+          <div class="panel"><header><h2>Badges and methods</h2></header><div class="pad row">
+            <span class="badge ok">Passed</span><span class="badge run">Running</span><span class="badge warn">Attention</span><span class="badge err">Failed</span><span class="badge">Inactive</span>
+            <span class="method">GET</span><span class="method write">POST</span><span class="method write">PATCH</span><span class="method write">DELETE</span>
+          </div></div>
+        </div>
+        <div class="panel"><header><h2>Type, space, and shape</h2></header><div class="scroll"><table>
+          <thead><tr><th>Role</th><th>Value</th><th>Sample</th></tr></thead>
+          <tbody>
+            <tr><td>Density</td><td>compact (default), comfortable</td><td>The menu in the top bar</td></tr>
+            <tr><td>Page title</td><td>18 px, 600</td><td style="font-size:18px;font-weight:600">Pull requests</td></tr>
+            <tr><td>Panel title and table head</td><td>12 px and 11 px, 600</td><td style="font-weight:600">Waiting on</td></tr>
+            <tr><td>Body</td><td>12 px, 400</td><td>One item for each read.</td></tr>
+            <tr><td>Code</td><td>11 px, monospace</td><td><code>example/app #14</code></td></tr>
+            <tr><td>Space</td><td>2, 4, 8, 12, 16 px</td><td>A table cell is 2 by 8 px, or 6 by 12 px</td></tr>
+            <tr><td>Corner</td><td>3 px</td><td>Panels, buttons, and badges</td></tr>
+          </tbody>
+        </table></div></div>
+      </section>
+    </main>
+  </div>
+</div>
 
 <script>
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
+  var all = function (sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); };
   function el(tag, text, cls) { var n = document.createElement(tag); if (text) n.textContent = text; if (cls) n.className = cls; return n; }
 
+  // Views. The address holds the view, so a link and the back button work.
+  var sessions = {
+    a: { name: "agent A", lead: "Claude Code in app / fix-retry, on branch fix/retry, pull request app #14.",
+      facts: { "Connected": "2 h", "Last seen": "20 s", "Blocked by": "a red check", "Unread news": "1" },
+      news: [["13:42", "forecast", "Will conflict with app #12 (agent B) in fetch.go, lines 40 to 58. Merge main after app #12 lands.", "Unread"],
+             ["13:40", "forecast", "chore/timeouts (agent C) changes fetch.go too, not committed yet.", "Read"],
+             ["13:39", "check", "quality gate failed on app #14.", "Read"]],
+      cmds: [["13:42:00", "vcs pr status 14", 0, "0.4 s", 1], ["13:41:20", "vcs pr create", 0, "1.9 s", 3], ["13:40:02", "vcs git push", 0, "6.2 s", 2]],
+      files: [["fetch.go", "40-58, 91", "yes", "agent B, agent C"], ["fetch_test.go", "10-44", "no", "nobody"]] },
+    b: { name: "agent B", lead: "OpenCode in app / add-export, on branch add/export, pull request app #12.",
+      facts: { "Connected": "35 min", "Last seen": "3 min", "Blocked by": "1 approval", "Unread news": "1" },
+      news: [["13:42", "forecast", "app #14 (agent A) changes the same lines of fetch.go. Merge first, or tell agent A.", "Unread"],
+             ["13:36", "comment", "maria commented on app #12.", "Read"]],
+      cmds: [["13:37:40", "vcs comment list 12", 0, "0.6 s", 1], ["13:36:50", "vcs comment add 12", 0, "0.9 s", 1]],
+      files: [["export.go", "1-120", "yes", "nobody"], ["fetch.go", "44-52", "yes", "agent A, agent C"]] },
+    c: { name: "agent C", lead: "Claude Code in app / chore-timeouts, on branch chore/timeouts, with no pull request yet.",
+      facts: { "Connected": "41 min", "Last seen": "41 min", "Blocked by": "nothing", "Unread news": "1" },
+      news: [["13:40", "forecast", "Your uncommitted fetch.go meets app #14 (agent A). Talk before you push.", "Waits for the next command"]],
+      cmds: [["13:01:12", "vcs git branch create chore/timeouts", 0, "0.8 s", 0]],
+      files: [["fetch.go", "55-60", "no", "agent A, agent B"], ["config.go", "7-19", "no", "nobody"]] } };
+
+  function fill(id, rows, nums) {
+    var body = $(id).tBodies[0];
+    body.textContent = "";
+    rows.forEach(function (row) {
+      var tr = el("tr");
+      row.forEach(function (v, i) { tr.appendChild(el("td", String(v), nums.indexOf(i) < 0 ? "" : "num")); });
+      body.appendChild(tr);
+    });
+  }
+  function detail(s) {
+    $("s-name").textContent = s.name;
+    $("s-lead").textContent = s.lead;
+    $("s-facts").textContent = "";
+    Object.keys(s.facts).forEach(function (k) {
+      var box = el("div");
+      box.append(el("dt", k), el("dd", s.facts[k]));
+      $("s-facts").appendChild(box);
+    });
+    fill("s-news", s.news, []);
+    fill("s-cmds", s.cmds, [2, 3, 4]);
+    fill("s-files", s.files, []);
+  }
+
+  function route() {
+    var id = location.hash.slice(1), who = null;
+    if (id.indexOf("session-") === 0 && sessions[id.slice(8)]) { who = sessions[id.slice(8)]; detail(who); id = "session"; }
+    var views = all(".view");
+    if (!views.some(function (v) { return v.id === id; })) id = "forecast";
+    views.forEach(function (v) { v.hidden = v.id !== id; });
+    all(".nav a").forEach(function (a) {
+      if (a.hash === "#" + (who ? "sessions" : id)) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    });
+    $("crumb").textContent = who ? "Sessions / " + who.name : $(id).dataset.title;
+    scrollTo(0, 0);
+  }
+  addEventListener("hashchange", route);
+
+  // The CSS follows the system by itself. The menu only overrides it.
+  $("theme").addEventListener("change", function () {
+    var v = $("theme").value;
+    if (v === "system") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = v;
+  });
+
+  // The address keeps no setting, so the browser does. A file page may refuse the store.
+  function setDensity(v) { document.documentElement.dataset.density = v; $("density").value = v; }
+  try { setDensity(localStorage.getItem("density") === "comfortable" ? "comfortable" : "compact"); } catch (e) { setDensity("compact"); }
+  $("density").addEventListener("change", function () {
+    setDensity($("density").value);
+    try { localStorage.setItem("density", $("density").value); } catch (e) {}
+  });
+
+  $("filter").addEventListener("input", function () {
+    var q = $("filter").value.toLowerCase();
+    all("#waiting tbody tr").forEach(function (tr) { tr.hidden = tr.textContent.toLowerCase().indexOf(q) < 0; });
+  });
+
+  function request(t, lane, method, path, status, took, by, answer, sent) {
+    return { t: t, lane: lane, method: method, path: path, status: status, took: took, by: by, answer: answer, sent: sent || "" };
+  }
   var requests = [
-    { t: 40, lane: "github.com", req: "GET pulls/3", status: 200, took: "210 ms", by: "watcher", body: '{ "state": "open", "mergeable": false }' },
-    { t: 130, lane: "git.example", req: "GET pulls/14", status: 200, took: "180 ms", by: "agent A", body: '{ "state": "open", "head": "29a8b0f" }' },
-    { t: 205, lane: "ci.example", req: "GET jobs/990", status: 200, took: "95 ms", by: "watcher", body: '{ "status": "success" }' },
-    { t: 300, lane: "git.example", req: "GET pulls/12/comments", status: 200, took: "240 ms", by: "agent B", body: '[ { "user": "maria", "body": "(quoted text of a person)" } ]' },
-    { t: 395, lane: "github.com", req: "GET pulls/7", status: 304, took: "88 ms", by: "watcher", body: "304 Not Modified. The stored answer stays." },
-    { t: 470, lane: "ci.example", req: "GET jobs/991/logs", status: 504, took: "30 s", by: "watcher", body: "504 Gateway Timeout. The watcher tries again, one log at a time." },
-    { t: 560, lane: "git.example", req: "GET pulls/14", status: 200, took: "176 ms", by: "agent A", body: '{ "state": "open", "checks": [ { "context": "quality gate", "status": "failure" } ] }' }
+    request(40, "github.com", "GET", "pulls/3", 200, "210 ms", "server", '{ "state": "open", "mergeable": false }'),
+    request(130, "git.example", "GET", "pulls/14", 200, "180 ms", "agent A", '{ "state": "open", "head": "29a8b0f" }'),
+    request(205, "ci.example", "GET", "jobs/990", 200, "95 ms", "server", '{ "status": "success" }'),
+    request(250, "git.example", "POST", "issues/12/comments", 201, "320 ms", "agent B", '{ "id": 97702 }', '{\n  "body": "Fixed in 29a8b0f. The retry now waits."\n}'),
+    request(300, "git.example", "GET", "pulls/12/comments", 200, "240 ms", "agent B", '[ { "user": "maria", "body": "(quoted text of a person)" } ]'),
+    request(350, "github.com", "PATCH", "pulls/3", 422, "190 ms", "shell", '{ "message": "Validation Failed" }', '{\n  "base": "release"\n}'),
+    request(395, "github.com", "GET", "pulls/7", 304, "88 ms", "server", "304 Not Modified. The stored answer stays."),
+    request(470, "ci.example", "GET", "jobs/991/logs", 504, "30 s", "server", "504 Gateway Timeout. The server tries again, one log at a time."),
+    request(520, "git.example", "POST", "pulls", 201, "410 ms", "agent A", '{ "number": 14 }', '{\n  "title": "Retry the fetch",\n  "head": "fix/retry",\n  "base": "main",\n  "draft": true\n}'),
+    request(560, "git.example", "GET", "pulls/14", 200, "176 ms", "agent A", '{ "state": "open", "checks": [ { "context": "quality gate", "status": "failure" } ] }')
   ];
+  var samples = requests.slice();
   var lanes = ["github.com", "git.example", "ci.example"];
   // The window holds ten minutes. "latest" is the newest moment, "at" is the moment on show.
   var WINDOW = 600, latest = WINDOW, at = WINDOW, live = true, playing = true, fed = 0;
   var chosen = requests[requests.length - 1];
 
   function clock(t) { var s = 13 * 3600 + 32 * 60 + 40 + t; return [s / 3600 | 0, (s / 60 | 0) % 60, s % 60].map(function (n) { return String(n).padStart(2, "0"); }).join(":"); }
-  function seen() { return requests.filter(function (r) { return r.t <= at; }); }
+  function method(r) { return el("span", r.method, "method" + (r.method === "GET" ? "" : " write")); }
+  function label(r) { return clock(r.t) + "  " + r.method + " " + r.path + "  " + r.status; }
 
   function draw() {
-    var start = latest - WINDOW, past = seen();
+    var start = latest - WINDOW;
+    var past = requests.filter(function (r) { return r.t <= at; });
     if (live || past.indexOf(chosen) < 0) chosen = past[past.length - 1];
     $("scrub").min = start; $("scrub").max = latest; $("scrub").value = at;
     $("when").textContent = clock(at);
     $("scrub").setAttribute("aria-valuetext", clock(at));
-    $("mode").textContent = (live ? "● live  " : "⏸ at  ") + clock(at);
-    $("mode").className = "pill " + (live ? "good" : "warn");
-    $("play").textContent = playing ? "⏸" : "▶";
+    $("mode").textContent = (live ? "Live " : "Paused at ") + clock(at);
+    $("mode").className = "badge " + (live ? "ok" : "warn");
+    $("play").textContent = playing ? "Pause" : "Play";
     $("lanes").textContent = "";
     lanes.forEach(function (name) {
       var lane = el("div", "", "lane");
       requests.forEach(function (r) {
         if (r.lane !== name || r.t < start) return;
-        var dot = el("button", "", (r.status >= 400 ? "fail" : "") + (r.t > at ? " later" : ""));
-        dot.type = "button";
-        dot.style.left = ((r.t - start) / WINDOW * 100) + "%";
-        dot.setAttribute("aria-label", clock(r.t) + " " + r.req + " " + r.status);
-        dot.setAttribute("aria-pressed", String(r === chosen));
-        dot.title = clock(r.t) + "  " + r.req + "  " + r.status;
-        dot.addEventListener("click", function () { hold(Math.max(at, r.t)); chosen = r; draw(); });
-        lane.appendChild(dot);
+        var cls = [r.method === "GET" ? "" : "write", r.status >= 400 ? "fail" : "", r.t > at ? "later" : ""].join(" ").trim();
+        var mark = el("button", "", cls);
+        mark.type = "button";
+        mark.style.left = ((r.t - start) / WINDOW * 100) + "%";
+        mark.title = label(r);
+        mark.setAttribute("aria-label", mark.title);
+        mark.setAttribute("aria-pressed", String(r === chosen));
+        mark.addEventListener("click", function () { hold(Math.max(at, r.t)); chosen = r; draw(); });
+        lane.appendChild(mark);
       });
       $("lanes").append(el("span", name), lane);
     });
     $("rows").textContent = "";
-    past.slice(-8).reverse().forEach(function (r) {
+    past.slice(-10).reverse().forEach(function (r) {
       var tr = el("tr");
       tr.setAttribute("aria-selected", String(r === chosen));
-      var time = el("td", "", "mono"), pick = el("button", clock(r.t));
+      var time = el("td"), pick = el("button", clock(r.t), "btn subtle mono");
       pick.type = "button";
+      pick.addEventListener("click", function () { hold(at); chosen = r; draw(); });
       time.appendChild(pick);
-      var status = el("td");
-      var pill = el("span", "", "pill " + (r.status >= 400 ? "crit" : "good"));
-      var icon = el("i", r.status >= 400 ? "✕" : "✓");
-      icon.setAttribute("aria-hidden", "true");
-      pill.append(icon, String(r.status));
-      status.appendChild(pill);
-      tr.append(time, el("td", r.req, "mono"), status, el("td", r.took, "num"), el("td", r.by));
-      tr.addEventListener("click", function () { hold(at); chosen = r; draw(); });
+      var verb = el("td"), status = el("td");
+      verb.appendChild(method(r));
+      status.appendChild(el("span", String(r.status), "badge " + (r.status >= 400 ? "err" : "ok")));
+      tr.append(time, verb, el("td", r.path, "mono"), status, el("td", r.took, "num"), el("td", r.by));
       $("rows").appendChild(tr);
     });
-    $("answer").textContent = chosen ? chosen.body : "No request yet at this time.";
+    var write = chosen && chosen.method !== "GET";
+    $("what").textContent = chosen ? chosen.method + " " + chosen.path : "Exchange";
+    $("note").textContent = !write ? "" : chosen.status < 400 ?
+      "A write from " + chosen.by + ". The server passed it on once. It never repeats or shares a write." :
+      "A write from " + chosen.by + " that the forge refused. The server did not repeat it.";
+    $("sentbox").hidden = !(write && chosen.sent);
+    $("sent").textContent = chosen ? chosen.sent : "";
+    $("answer").textContent = chosen ? chosen.answer : "No request yet at this time.";
   }
+  function show(open) { $("transport").hidden = !open; $("reveal").setAttribute("aria-expanded", String(open)); }
   // hold leaves live mode, shows the controls, and stops at one moment.
   function hold(t) { live = false; playing = false; at = t; show(true); }
   function goLive() { live = true; playing = true; at = latest; }
-  function show(open) { $("transport").hidden = !open; $("reveal").setAttribute("aria-expanded", String(open)); }
   function step(dir) {
-    var list = requests.filter(function (r) { return dir < 0 ? r.t < (chosen ? chosen.t : at) : r.t > (chosen ? chosen.t : at); });
+    var from = chosen ? chosen.t : at;
+    var list = requests.filter(function (r) { return dir < 0 ? r.t < from : r.t > from; });
     var r = dir < 0 ? list[list.length - 1] : list[0];
     if (r) { hold(r.t); chosen = r; draw(); }
   }
@@ -414,27 +625,27 @@ svg.map { width: 100%; height: auto; }
   $("scrub").addEventListener("input", function () { hold(Number($("scrub").value)); draw(); });
   $("back").addEventListener("click", function () { step(-1); });
   $("next").addEventListener("click", function () { step(1); });
-  $("play").addEventListener("click", function () { if (live) { hold(at); } else { playing = !playing; } draw(); });
+  $("play").addEventListener("click", function () { if (live) hold(at); else playing = !playing; draw(); });
   $("live").addEventListener("click", function () { goLive(); draw(); });
-  // The mockup makes its own traffic, so that live mode has something to show.
+  // The mockup makes its own reads, so that live mode has something to show.
+  var reads = samples.filter(function (r) { return r.method === "GET"; });
   setInterval(function () {
     latest += 1;
     if (latest % 15 === 0) {
-      var from = requests[fed % 7];
-      requests.push({ t: latest, lane: from.lane, req: from.req, status: from.status, took: from.took, by: from.by, body: from.body });
-      fed += 1;
+      var s = reads[fed++ % reads.length];
+      requests.push(request(latest, s.lane, s.method, s.path, s.status, s.took, s.by, s.answer));
     }
     while (requests.length > 40) requests.shift();
     if (live) at = latest;
     else if (playing) { at = Math.min(at + 2, latest); if (at >= latest) goLive(); }
     at = Math.max(at, latest - WINDOW);
     // Do not redraw under a pointer or a keyboard user.
-    if (!$("history").matches(":hover") && !$("history").contains(document.activeElement)) draw();
-    else if (live) $("mode").textContent = "● live  " + clock(at);
+    var panel = $("requests");
+    if (!panel.matches(":hover") && !panel.contains(document.activeElement)) draw();
+    else if (live) $("mode").textContent = "Live " + clock(at);
   }, 1000);
 
-  var hours = [["06", 3, 1, 0], ["07", 5, 0, 2], ["08", 4, 3, 1], ["09", 8, 2, 3], ["10", 6, 5, 2], ["11", 2, 1, 1], ["12", 7, 4, 4], ["13", 9, 3, 2]];
-  hours.forEach(function (h) {
+  [["06", 3, 1, 0], ["07", 5, 0, 2], ["08", 4, 3, 1], ["09", 8, 2, 3], ["10", 6, 5, 2], ["11", 2, 1, 1], ["12", 7, 4, 4], ["13", 9, 3, 2]].forEach(function (h) {
     var col = el("div", "", "col");
     col.title = h[0] + ":00  checks " + h[1] + ", comments " + h[2] + ", pushes " + h[3];
     [1, 2, 3].forEach(function (k) {
@@ -451,30 +662,34 @@ svg.map { width: 100%; height: auto; }
     $("events").tBodies[0].appendChild(tr);
   });
 
-  var tokens = [["plane", "page"], ["surface", "card"], ["raised", "well"], ["fg", "text"], ["muted", "second text"], ["line", "border"], ["accent", "link, choice"],
-    ["s1", "series 1"], ["s2", "series 2"], ["s3", "series 3"], ["good", "green"], ["warning", "warning"], ["serious", "slowed"], ["critical", "red"]];
-  function swatches() {
-    var css = getComputedStyle(document.documentElement);
-    $("swatches").textContent = "";
-    tokens.forEach(function (t) {
-      var box = el("div", "", "sw"), color = el("div"), label = el("p", t[1]);
-      color.style.background = "var(--" + t[0] + ")";
-      label.appendChild(el("code", "--" + t[0] + " " + css.getPropertyValue("--" + t[0]).trim()));
-      box.append(color, label);
-      $("swatches").appendChild(box);
-    });
+  // The swatch table reads both values from the stylesheet, so it cannot drift from it.
+  var uses = { canvas: "page", surface: "panel", subtle: "table head, code block", hover: "row under the pointer",
+    border: "lines", "border-strong": "field and head lines", text: "text", "text-2": "second text", "text-3": "notes",
+    brand: "primary action, link", "brand-hover": "primary under the pointer", "brand-subtle": "chosen row", "on-brand": "text on brand",
+    "nav-bg": "side menu", "nav-text": "menu text", "nav-on": "menu text, chosen", "nav-sel": "menu row, chosen",
+    "ok-fg": "passed", "ok-bg": "passed fill", "ok-line": "passed edge", "run-fg": "running", "run-bg": "running fill", "run-line": "running edge",
+    "warn-fg": "attention, write", "warn-bg": "attention fill", "warn-line": "attention edge", "err-fg": "failed", "err-bg": "failed fill", "err-line": "failed edge",
+    "off-fg": "inactive", "off-bg": "inactive fill", "off-line": "inactive edge", s1: "chart series 1", s2: "chart series 2", s3: "chart series 3" };
+  function declared(selector) {
+    var found = null;
+    Array.prototype.forEach.call(document.styleSheets[0].cssRules, function (rule) { if (rule.selectorText === selector && rule.style.getPropertyValue("--canvas")) found = rule.style; });
+    return found;
   }
-  // The CSS follows the system by itself. The button only overrides it, and "auto" gives it back.
-  $("theme").addEventListener("click", function () {
-    var root = document.documentElement;
-    var next = { auto: "light", light: "dark", dark: "auto" }[root.dataset.theme || "auto"];
-    if (next === "auto") delete root.dataset.theme; else root.dataset.theme = next;
-    $("theme").textContent = "Theme: " + next;
-    swatches();
+  var light = declared(":root"), dark = declared(':root[data-theme="dark"]');
+  Object.keys(uses).forEach(function (name) {
+    var tr = el("tr");
+    tr.append(el("td", "--" + name, "mono"), el("td", uses[name]));
+    [light, dark].forEach(function (style) {
+      var value = style.getPropertyValue("--" + name).trim(), td = el("td"), chip = el("span", "", "chip"), box = el("b");
+      box.style.background = value;
+      chip.append(box, el("code", value));
+      td.appendChild(chip);
+      tr.appendChild(td);
+    });
+    $("swatches").appendChild(tr);
   });
 
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", swatches);
-  swatches();
+  route();
   draw();
 })();
 </script>
