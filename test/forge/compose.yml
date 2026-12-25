@@ -56,3 +56,17 @@ services:
       - /data:exec
     volumes:
       - ${FORGE_STATE:-./.state}/gitea/certs:/certs:ro
+
+  # The CI runner of Gitea, set up the same way. It registers itself with the token file.
+  gitea-runner:
+    image: docker.gitea.com/runner:${GITEA_RUNNER_VERSION:-6.2.1}
+    network_mode: service:gitea
+    environment:
+      SSL_CERT_FILE: /certs/cert.pem
+      GITEA_INSTANCE_URL: https://127.0.0.3/
+      GITEA_RUNNER_NAME: test
+      GITEA_RUNNER_LABELS: ubuntu-latest:host
+      GITEA_RUNNER_REGISTRATION_TOKEN_FILE: /etc/runner/token
+    volumes:
+      - ${FORGE_STATE:-./.state}/gitea/certs:/certs:ro
+      - ${FORGE_STATE:-./.state}/gitea/runner:/etc/runner:ro
