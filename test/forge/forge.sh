@@ -42,7 +42,9 @@ version_var() {
 
 # In a CI job, FORGE_CI=1. FORGE_RUN then keeps jobs that share one Docker apart.
 project() {
-  echo "vcs-forge-$1${FORGE_RUN:+-$FORGE_RUN}"
+  local run=${FORGE_RUN:-}
+  # A Compose project name takes no dot, and a version has one.
+  echo "vcs-forge-$1${run:+-${run//./}}"
 }
 
 compose() {

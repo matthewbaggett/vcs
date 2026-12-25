@@ -29,7 +29,7 @@ jobs:
           - { forge: gitea, version: "1.27" }
     env:
       FORGE_CI: "1"
-      FORGE_RUN: ${{ github.run_id }}-${{ strategy.job-index }}
+      FORGE_RUN: ${{ github.run_id }}-${{ matrix.version }}
       # Fewer compiles at once, and an earlier memory cleanup. See issue 212.
       GOFLAGS: -p=4
       GOGC: "50"
