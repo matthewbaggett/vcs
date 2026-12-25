@@ -15,7 +15,7 @@ driver yet.
 ## Forge detection
 
 `vcs` asks the host once what forge it runs. It saves the answer in the config directory, in a file
-named `forge-<host>`. Later runs read the file and make no extra call.
+named `kind-<host>`. Later runs read the file and make no extra call.
 
 ## Optional calls
 

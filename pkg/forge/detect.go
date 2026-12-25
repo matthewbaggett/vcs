@@ -59,7 +59,8 @@ func Detect(ctx context.Context, hc *http.Client, host string) (Kind, error) {
 			Version string `json:"version"`
 		}
 		if json.Unmarshal(b, &v) == nil && v.Version != "" {
-			if strings.Contains(strings.ToLower(v.Version), "forgejo") {
+			// Forgejo gives the Gitea version that it grew from, as in 16.0.5+gitea-1.22.0.
+			if s := strings.ToLower(v.Version); strings.Contains(s, "forgejo") || strings.Contains(s, "+gitea-") {
 				return KindForgejo, nil
 			}
 			return KindGitea, nil

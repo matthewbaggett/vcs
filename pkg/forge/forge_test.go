@@ -11,7 +11,10 @@ import (
 func TestParseRemote(t *testing.T) {
 	good := map[string][2]string{
 		"https://git.grey.ooo/packages/vcs.git":       {"git.grey.ooo", "packages/vcs"},
-		"https://user@git.grey.ooo:8443/packages/vcs": {"git.grey.ooo", "packages/vcs"},
+		"https://user@git.grey.ooo:8443/packages/vcs": {"git.grey.ooo:8443", "packages/vcs"},
+		"https://git.grey.ooo:443/packages/vcs":       {"git.grey.ooo", "packages/vcs"},
+		"http://forge.test:3000/packages/vcs.git":     {"forge.test:3000", "packages/vcs"},
+		"ssh://git@git.grey.ooo:222/packages/vcs.git": {"git.grey.ooo", "packages/vcs"},
 		"git@github.com:matthewbaggett/vcs.git":       {"github.com", "matthewbaggett/vcs"},
 		"ssh://git@git.grey.ooo/packages/vcs.git":     {"git.grey.ooo", "packages/vcs"},
 	}
@@ -46,6 +49,7 @@ func TestDetect(t *testing.T) {
 	}{
 		"forgejo":    {map[string]string{"/api/v1/version": `{"version":"11.0.0+gitea-1.22.0 (forgejo)"}`}, KindForgejo},
 		"forgejo v2": {map[string]string{"/api/v1/version": `{"version":"9.0.0-forgejo"}`}, KindForgejo},
+		"forgejo v3": {map[string]string{"/api/v1/version": `{"version":"16.0.5+gitea-1.22.0"}`}, KindForgejo},
 		"gitea":      {map[string]string{"/api/v1/version": `{"version":"1.22.0"}`}, KindGitea},
 		"enterprise": {map[string]string{"/api/v3/meta": `{"verifiable_password_authentication":true}`}, KindGitHubEnterprise},
 	} {
