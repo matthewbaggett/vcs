@@ -1,5 +1,5 @@
 [tools]
-"github:matthewbaggett/vcs" = { version = "0.0.17", rename_exe = "vcs" }
+"github:matthewbaggett/vcs" = { version = "0.0.18", rename_exe = "vcs" }
 hk = "2.13.0"
 pkl = "0.33.1"
 go = "latest"
