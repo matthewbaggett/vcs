@@ -1,14 +1,16 @@
+# `vcs`
+
+One Go Version Control System (VCS) command for Forgejo, Gitea, and GitHub. The plan is
+[docs/Plans/vcs-go-cli.md](docs/Plans/vcs-go-cli.md). Read it before you build.
+
 @.claude/agent-standards/CLAUDE.md
 @.claude/agent-standards/docs/Topics/VCS-Digest.md
 @.claude/agent-standards/docs/Topics/Tooling.md
 
-# vcs
-
-One Go command for Forgejo, Gitea, and GitHub. The plan is
-[docs/Plans/vcs-go-cli.md](docs/Plans/vcs-go-cli.md). Read it before you build.
-
 Forgejo at `git.grey.ooo/packages/vcs` is canonical. GitHub at `matthewbaggett/vcs` is a
 push mirror. Never push to GitHub.
+
+You should be dogfooding the vcs tool.
 
 ## Working agreement mode
 
@@ -28,7 +30,7 @@ scope is complete. Never merge without the owner's word.
 
 ## Quality gate
 
-Run all of these before each commit. Chain them and read the exit code.
+Run these checks before each commit. Chain them and read the exit code.
 
 | Check | Command |
 |---|---|
