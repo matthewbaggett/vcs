@@ -41,6 +41,8 @@ type Verb struct {
 	Flags   []Flag
 	// Session is true when the verb needs a web session.
 	Session bool
+	// Hidden keeps a verb that still runs out of the help list and the command pages.
+	Hidden bool
 	// Sends is true when the verb sends text that the prose linters check first.
 	Sends bool
 	Exits []string
@@ -53,6 +55,28 @@ type Verb struct {
 type Flag struct {
 	Name string
 	Help string
+}
+
+// listed gives the verbs that the help list and the command pages show.
+func listed() []Verb {
+	out := make([]Verb, 0, len(Tree))
+	for _, v := range Tree {
+		if !v.Hidden {
+			out = append(out, v)
+		}
+	}
+	return out
+}
+
+// lintHints gives the agent messages of a `vcs lint` verb.
+func lintHints(usage string) map[string]string {
+	return map[string]string{
+		OutOK:          "",
+		OutFail:        "read the error, then run the command again",
+		OutUsage:       usage,
+		OutUnavailable: "stop and tell the user what the error says",
+		OutLint:        "fix each finding that vcs printed, then run the command again",
+	}
 }
 
 // Tree is the command tree.
@@ -1558,7 +1582,59 @@ var Tree = []Verb{
 		},
 	},
 	{
+		Noun: "lint", Name: "files",
+		Usage:   "vcs lint files [<path>...]",
+		Summary: "Check files on disk with the prose checks of the project. A directory stands for the Markdown files in it. With no path, it checks the Markdown files that git tracks in the current directory.",
+		Output:  "`vcs: lint files: ok (<n> file(s))`. Each finding goes to stderr, with its file, line, column, rule, and checker.",
+		Exits:   []string{"0 no finding, or no Markdown", "1 vcs cannot read a path", "64 usage error", "65 a finding, or a checker cannot run"},
+		Hints:   lintHints("give paths of files or directories, or no argument"),
+	},
+	{
+		Noun: "lint", Name: "staged",
+		Usage:   "vcs lint staged",
+		Summary: "Check the staged Markdown of the index. Vale runs when the top of the work tree has a `.vale.ini`, as in `vcs git commit`. The inclusive-language check runs too, and a commit does not run it on files.",
+		Output:  "`vcs: lint staged: ok (<n> file(s))`. Each finding goes to stderr, with its file, line, column, rule, and checker.",
+		Exits:   []string{"0 no finding, or nothing to check", "1 not in a git work tree, or git cannot read the index", "64 usage error", "65 a finding, or a checker cannot run", "69 this build cannot run git"},
+		Hints:   lintHints("run vcs lint staged with no argument"),
+	},
+	{
+		Noun: "lint", Name: "text",
+		Usage:   "vcs lint text",
+		Summary: "Check a title or a body from stdin, as a send would. It looks for an AI credit line, then runs the prose checks. It sends nothing.",
+		Output:  "`vcs: lint text: ok`. Each finding goes to stderr.",
+		Exits:   []string{"0 no finding", "1 vcs cannot read stdin", "64 usage error", "65 a finding, or a checker cannot run"},
+		Hints:   lintHints("give the text on stdin, and no argument"),
+	},
+	{
+		Noun: "lint", Name: "rules",
+		Usage:   "vcs lint rules",
+		Summary: "List the rules that a send from this directory checks, and the file that sets each one. lexi has no list of each rule, so it shows as its two rule lists.",
+		Output:  "One row for each rule, tab-separated: checker, rule, level, file. The level is error, advisory, or allowed.",
+		Exits:   []string{"0 printed the rows", "1 vcs cannot read a config file", "64 usage error", "69 the prose linter cannot start"},
+		Hints:   lintHints("run vcs lint rules with no argument"),
+	},
+	{
+		Noun: "lint", Name: "why",
+		Usage:   "vcs lint why <rule>",
+		Summary: "Explain one rule and how to fix a finding of it. Give the rule that the finding names.",
+		Output:  "The rule and its checker, the message, a link when the rule has one, the file that defines it, and how to fix it.",
+		Exits:   []string{"0 printed", "1 no such rule, or vcs cannot read a config file", "64 usage error", "69 the prose linter cannot start"},
+		Hints:   lintHints("run vcs lint why <rule> with one rule"),
+	},
+	{
+		Noun: "lint", Name: "allow",
+		Usage:   "vcs lint allow <rule or word> [--by-agent]",
+		Summary: "Add an exception to the `.vcs.toml` at the top of the work tree. A rule stops giving findings. Both checkers skip a word. The exception applies to each send and commit of the project. In the session of an agent, the verb refuses without `--by-agent`. A session with no terminal counts as one.",
+		Flags: []Flag{
+			{"--by-agent", "An agent passes this flag after the user agrees. A permission rule can match it, and then each use waits for the user."},
+		},
+		Output: "`vcs: lint allow: added <entry> to <file>`, or a note that the file already has it.",
+		Exits:  []string{"0 the file has the entry", "1 vcs cannot change the file, or an agent gave no --by-agent", "64 usage error", "69 the prose linter cannot start"},
+		Hints:  lintHints("give one rule or one word"),
+	},
+	{
 		Noun: "lexi", Name: "",
+		Hidden:  true,
 		Usage:   "vcs lexi [<flags>] [<globs>...]",
 		Summary: "Run lexi, the inclusive-language checker, with the flags and the output of the lexi binary. Every argument goes to lexi unchanged, so the flag parser of vcs never sees it. `vcs alex` does the same.",
 		Output:  "What lexi prints: the report on stderr, in the format of alex. With --reporter=json, the JSON report.",
@@ -1582,6 +1658,7 @@ var Tree = []Verb{
 	},
 	{
 		Noun: "alex", Name: "",
+		Hidden:  true,
 		Usage:   "vcs alex [<flags>] [<globs>...]",
 		Summary: "The same command as `vcs lexi`, under the name of alex. It runs lexi with the flags and the output of alex.",
 		Output:  "The same as `vcs lexi`.",
@@ -1595,6 +1672,7 @@ var Tree = []Verb{
 	},
 	{
 		Noun: "vale", Name: "",
+		Hidden:  true,
 		Usage:   "vcs vale [<flags>] [<files, directories, or text>...]",
 		Summary: "Run Vale, the prose linter, with the flags and the output of the vale binary. Every argument goes to Vale unchanged, so the flag parser of vcs never sees it. It reads the `.vale.ini` of the project, as the binary does.",
 		Output:  "What Vale prints: the report on stdout, in the format of --output.",

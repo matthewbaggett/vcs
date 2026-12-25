@@ -3,6 +3,8 @@
 This plan answers [issue 233](https://git.grey.ooo/packages/vcs/issues/233) and the later
 requirements of the owner. It makes no code change. The owner approved the design and the
 [mockup](watcher-ui/mockup.html) on 2026-12-25.
+The owner approved the later changes on the same day: requests through the watcher, the
+forecast, the debug log, and the new page layout.
 
 ## Answer
 
@@ -28,13 +30,16 @@ commands what changed. It is the same `vcs` binary as the client.
 | Job logs, size limit, and prune | [282](https://git.grey.ooo/packages/vcs/issues/282) | 5, with the ledger |
 | Model Context Protocol (MCP) server | [279](https://git.grey.ooo/packages/vcs/issues/279) | 6 |
 | Web page | [281](https://git.grey.ooo/packages/vcs/issues/281) | 7 |
-| Merge order and blockers | [285](https://git.grey.ooo/packages/vcs/issues/285) | 8 |
+| Merge order, blockers, and forecast | [285](https://git.grey.ooo/packages/vcs/issues/285) | 8 |
+| Debug log | [287](https://git.grey.ooo/packages/vcs/issues/287) | 9 |
 
 ## Who does what
 
 | Job | Where |
 |---|---|
 | Verbs, lint, guard, git, output | Client |
+| What to send to the forge, and what the answer means | Client |
+| Carry each forge request and its answer | Watcher |
 | Conflict check with `git merge-tree` | Client |
 | Timed reads of the forge | Watcher |
 | Compare, trust rule, events | The same code in both |
@@ -84,6 +89,38 @@ open pull request. A client leaves when its connection drops.
 | `vcs watcher web` | Print a new link to the web page, and open it |
 
 After a restart of the machine, the first `vcs` command starts the watcher again.
+
+## Every request goes through the watcher
+
+The client owns each exchange with the forge. It builds the request and reads the answer. The
+watcher carries both. The owner added this on 2026-12-25.
+
+| Part | Rule |
+|---|---|
+| Message | `call`: method, address, headers, and body. The watcher answers with status, headers, and body |
+| Token | The client sends it as today. The watcher does not store it because of a `call` |
+| Write | Sent once. The watcher never queues, repeats, or shares a write |
+| Read | A read that the queue holds moves to the front, and each client gets the one answer |
+| Rate limit | Each request counts, from each client |
+| Record | The timeline keeps the method, address, status, duration, and bodies, with secrets removed |
+| Lost connection during a write | The client reports an unknown result. It does not send the write again |
+| No watcher | The client calls the forge itself |
+| `git` push and fetch | Not carried. `git` talks to the forge itself |
+
+A request with a secret value, for example `vcs secret set`, has no body in the record.
+
+### Other programs can use the proxy later
+
+The owner wants to think about this proxy for other programs.
+
+| Option | What a program gets | Cost |
+|---|---|---|
+| A. Keep it private (recommended for now) | Nothing. Only `vcs` uses the socket | None |
+| B. A documented `call` on the socket | Any program of the same user sends a request with its own token | The message becomes a public contract |
+| C. A local HTTP proxy that adds the token | `curl` and scripts work with no token | Each local program can use the token of the user |
+
+Option B shares the queue and the rate limit, and gives out no token. Option C needs a secret for
+each program, a list of allowed forges, and writes off by default.
 
 ## The queue and the tick
 
@@ -247,6 +284,106 @@ project starts a job or shows that the agent waits on one: `git push`, `ci dispa
 - `vcs ci log` takes a stored log from the watcher. With no stored log, it reads the forge.
 - A log can hold a secret. So each log goes into the encrypted store, compressed first.
 
+## The forecast
+
+The first view of the page says what will block, what will conflict, and who works on what.
+
+The watcher runs no git. So each command of a session reports these to it:
+
+- the branch, and the pull request if one exists,
+- the files with changes, with their line ranges, also before a commit,
+- a `git merge-tree` trial of the branch with `main` and with each other branch in the clone.
+
+| Mark | Source |
+|---|---|
+| Will conflict | A trial merge of two committed branches fails |
+| Likely | Two sessions change the same lines, and one has not committed them |
+| Watch | The same file, or a conflict that the forge reports |
+
+The view also draws the next 60 minutes: when checks end, when a pull request can merge, when a
+rate limit resets, and when a conflict starts. It takes these times from earlier runs, so each one
+is an estimate.
+
+Each forecast is also news. It goes to each session whose branch or pull request the forecast
+names, and to no other session.
+
+| Case | What the session gets |
+|---|---|
+| A new forecast | One `forecast` event: the mark, the other branch and session, the files, and what to do |
+| The mark rises, such as Likely to Will conflict | The event again, with the new mark |
+| The forecast no longer holds | A `forecast` event that says it cleared |
+| A block that comes, such as a rate limit or a needed approval | One event, when it first appears |
+
+An agent in agent mode reads it at the end of its next `vcs` command. An agent that wants it at
+once keeps `vcs news --wait` running. The web page has one view for each session, with its news,
+commands, files, and follows.
+
+| Limit | Effect |
+|---|---|
+| A session that runs no `vcs` command | Its work is old. The view shows when the watcher last saw it |
+| Work on another machine | Seen only after a push |
+| Two changes that merge but break a test | Not predicted |
+
+A file name stays on this machine, in the encrypted store.
+
+## The debug log
+
+The live view forgets. The debug log keeps what happened, so a person can study it later.
+
+| Choice | Rule |
+|---|---|
+| Turn on | `--debug` on a command, or a host in `debug_hosts` of the user file |
+| Default hosts | `git.grey.ooo`. So a project there logs with no flag |
+| Turn off | `--debug=false`, or `debug_hosts = []` |
+| File | `debug.vcslog`, next to `vcs.db` |
+| Key | The store key, with its own label, as each bucket has |
+| Format | A header, then frames. Each frame is one batch of JSON lines, compressed with gzip, then encrypted |
+| Frame check | Each frame binds the file name and its own number, so a moved frame fails |
+| Write | Append only. After a crash, the reader skips a cut last frame |
+| Size | 4 GiB by default. Past it, the watcher copies the newer frames to a new file, with no decrypt |
+| Locked store | The watcher holds 16 MiB in memory, then drops and counts the lost records |
+
+Each record has a time, a kind, and the session, project, and branch.
+
+| Kind | Content |
+|---|---|
+| `command` | Arguments, exit code, duration, agent kind |
+| `request` | Method, address, status, duration, headers, and bodies |
+| `event` | A change the watcher saw on the forge |
+| `news` | What a session got, and when it read it |
+| `forecast` | What the watcher predicted, and whether it happened |
+| `fault` | Errors, rate limits, and restarts |
+
+It removes tokens, cookies, `Authorization` headers, and secret values before the write. It never
+holds a password. Bodies hold the text of other people, so the file is as private as the store.
+
+| Verb | Job |
+|---|---|
+| `vcs debug export` | Print records as JSON lines, with filters for time, session, and kind |
+| `vcs debug stats` | Print the size, the age, and the count of each kind |
+| `vcs debug purge` | Remove the file, or the records before a date |
+
+## Files on disk
+
+| Today | Path | Content | Secret |
+|---|---|---|---|
+| Vault | `~/.config/vcs/secrets.vault`, and `.lock` | Tokens and web sessions | Encrypted |
+| Vault key | System keyring, or `~/.local/share/vcs/keys/` | Key of the vault | Yes |
+| Old tokens | `~/.config/vcs/tokens/`, `session.<host>.json` | Files of an earlier `vcs`, until the next sign-in | **Readable** |
+| Choice of token | `~/.config/vcs/auth.json`, and `.vcs-auth.json` in a clone | Which token a project uses | No |
+| Forge kind | `~/.config/vcs/kind-<host>` | Forgejo, Gitea, or GitHub | No |
+| Settings and timers | `~/.config/vcs/update.json`, `timers.json` | Update choice, running timers | No |
+| Cache | `~/.cache/vcs/pushed.json`, `update.json` | Pushed commits, last update check | No |
+| In the clone | `.git/events-<repo>-<n>.json`, `watch-pr-<n>.pid`, `feedback-seen.tsv` | Places and process numbers | No |
+
+`vcs` also reads, and does not write, the token files of `tea`, `fj`, and `gh`.
+
+| This plan adds | Path | Content |
+|---|---|---|
+| Store | `~/.config/vcs/vcs.db` | Replaces the vault |
+| Debug log | `~/.config/vcs/debug.vcslog` | See [the debug log](#the-debug-log) |
+| Socket | `$XDG_RUNTIME_DIR/vcs/` | The watcher |
+
 ## One file for the store
 
 One file, `vcs.db`, holds all that `vcs` keeps in secret. It is an embedded `bbolt` database in
@@ -320,6 +457,7 @@ The transport is a Unix socket. Each message is one JSON object on one line.
 | Message | From | Content |
 |---|---|---|
 | `hello` | Both | Protocol number, version, and for a client its folder, process, and kind of caller |
+| `call` | Both | One forge request, and its answer |
 | `watch` | Client | Host kind, base address, repository, pull request, token, interval |
 | `mention` | Client | A pull request or a job for the ledger |
 | `log` | Both | A stored job log |
@@ -385,7 +523,9 @@ limit, and the log. Its charts and diagrams show these:
 - The link holds a code that works one time. The page then keeps a cookie with `HttpOnly` and
   `SameSite=Strict`.
 - It checks the `Host` and `Origin` of each request, so another web site cannot reach it.
-- It reads only. It takes no password, shows no token, and starts no action.
+- The page changes nothing. It takes no password, shows no token, and starts no action.
+- It starts compact. A menu at the top gives a comfortable density.
+- [Playwright tests](watcher-ui/ui.spec.js) check the mockup. The built page must pass them too.
 - It shows forge text as text, and loads nothing from outside the binary.
 - It follows the light or dark setting of the system with no action. A button can override that
   setting, and can give it back.
@@ -465,6 +605,9 @@ administrator. A later version can use one as a hint that makes a read due now.
 |---|---|
 | Password in `vcs auth setup` | Ask, with yes as the default answer. Do not require one |
 | A stored token for a client of the same user | The watcher gives it. Else each command asks for the password |
+| Forge requests | Through the watcher. The client owns them |
+| The proxy for other programs | Open |
+| Debug log | On for `git.grey.ooo`, off elsewhere, in its own file |
 | MCP transport | Standard input and output |
 | MCP tools | Each verb but sign-in and secrets, with merge |
 | `--json` from an environment signal | No. Only `--json` or `--agent` change the output |

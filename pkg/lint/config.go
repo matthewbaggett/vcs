@@ -29,6 +29,9 @@ type Config struct {
 	// on it. Use it for an issue key such as APP-1640.
 	Ignore []string
 
+	// `Allow` holds the rules and words that .vcs.toml excepts.
+	Allow []string
+
 	ignore []*regexp.Regexp
 }
 
@@ -43,6 +46,18 @@ type configFile struct {
 // empty Config when none has it. A file that doesn't parse, or a pattern that doesn't compile,
 // is an error, because a silent skip would let a text out that the project wants stopped.
 func LoadConfig(dir string) (*Config, error) {
+	c, err := loadYAML(dir)
+	if err != nil {
+		return nil, err
+	}
+	c.Allow, err = loadAllow(dir)
+	if err != nil {
+		return nil, err
+	}
+	return c, nil
+}
+
+func loadYAML(dir string) (*Config, error) {
 	for d := dir; ; d = filepath.Dir(d) {
 		raw, err := os.ReadFile(filepath.Join(d, ConfigName))
 		if err == nil {

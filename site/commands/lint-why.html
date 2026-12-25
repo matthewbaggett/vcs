@@ -3,79 +3,35 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The vcs vale command | vcs</title>
+<title>The vcs lint why command | vcs</title>
 <link rel="stylesheet" href="../assets/style.css">
 </head>
 <body>
 <header class="top"><a class="brand" href="../index.html">vcs</a><a class="jump" href="#pages">Pages</a></header>
 <div class="layout">
 <main>
-<h1 id="the-vcs-vale-command">The <code>vcs vale</code> command</h1>
-<p>Run Vale, the prose linter, with the flags and the output of the vale binary. Every argument goes to Vale unchanged, so the flag parser of vcs never sees it. It reads the <code>.vale.ini</code> of the project, as the binary does.</p>
+<h1 id="the-vcs-lint-why-command">The <code>vcs lint why</code> command</h1>
+<p>Explain one rule and how to fix a finding of it. Give the rule that the finding names.</p>
 <p>The command tree generates this page, so change the tree and not the page.</p>
 <h2 id="usage">Usage</h2>
-<pre><code class="language-text">vcs vale [&lt;flags&gt;] [&lt;files, directories, or text&gt;...]
+<pre><code class="language-text">vcs lint why &lt;rule&gt;
 </code></pre>
 <h2 id="output">Output</h2>
-<p>What Vale prints: the report on stdout, in the format of --output.</p>
+<p>The rule and its checker, the message, a link when the rule has one, the file that defines it, and how to fix it.</p>
 <h2 id="example">Example</h2>
 <p>The output below is an example with made-up data, not a real run.</p>
-<pre><code class="language-text">$ echo &quot;The thing was done by him.&quot; | vcs vale --ext=.md
- stdin.md
- 1:15  warning  'was done' may be passive voice  ASD-STE100.Passive
+<pre><code class="language-text">$ vcs lint why ASD-STE100.Passive
+ASD-STE100.Passive (vale)
 
-✖ 0 errors, 1 warning and 0 suggestions in 1 file.
+'&lt;text&gt;' looks like passive voice.
+Defined in: /work/repo/styles/ASD-STE100/Passive.yml
 </code></pre>
-<h2 id="flags">Flags</h2>
-<table>
-<thead>
-<tr>
-<th>Flag</th>
-<th>Meaning</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>--config=&lt;path&gt;</code></td>
-<td>Use this .vale.ini.</td>
-</tr>
-<tr>
-<td><code>--output=&lt;format&gt;</code></td>
-<td>Print the report as CLI, JSON, or line, or from a template file.</td>
-</tr>
-<tr>
-<td><code>--ext=&lt;ext&gt;</code></td>
-<td>The extension to assume for a text on stdin, such as .md.</td>
-</tr>
-<tr>
-<td><code>--glob=&lt;glob&gt;</code></td>
-<td>Lint only the files that match.</td>
-</tr>
-<tr>
-<td><code>--no-wrap</code></td>
-<td>Do not wrap the lines of the CLI report.</td>
-</tr>
-<tr>
-<td><code>--minAlertLevel=&lt;level&gt;</code></td>
-<td>Show only findings at this level or higher.</td>
-</tr>
-<tr>
-<td><code>sync</code></td>
-<td>Download the packages named by the .vale.ini.</td>
-</tr>
-<tr>
-<td><code>ls-config</code></td>
-<td>Print the configuration that Vale resolved.</td>
-</tr>
-<tr>
-<td><code>--version</code></td>
-<td>Print the version of Vale.</td>
-</tr>
-</tbody>
-</table>
 <h2 id="exit-codes">Exit codes</h2>
 <ul>
-<li>The exit code of Vale: 0 no error-level finding, 1 an error-level finding, 2 a runtime error</li>
+<li>0 printed</li>
+<li>1 no such rule, or vcs cannot read a config file</li>
+<li>64 usage error</li>
+<li>69 the prose linter cannot start</li>
 </ul>
 <h2 id="agent-hints">Agent hints</h2>
 <p>A person never sees these. An agent sees one as a <code>vcs: next:</code> line on stderr.</p>
@@ -89,7 +45,11 @@
 <tbody>
 <tr>
 <td>fail</td>
-<td>none</td>
+<td>read the error, then run the command again</td>
+</tr>
+<tr>
+<td>lint</td>
+<td>fix each finding that vcs printed, then run the command again</td>
 </tr>
 <tr>
 <td>ok</td>
@@ -97,11 +57,11 @@
 </tr>
 <tr>
 <td>unavailable</td>
-<td>none</td>
+<td>stop and tell the user what the error says</td>
 </tr>
 <tr>
 <td>usage</td>
-<td>run vcs vale --help</td>
+<td>run vcs lint why <rule> with one rule</td>
 </tr>
 </tbody>
 </table>
@@ -130,10 +90,6 @@
 <li><a href="../contributing.html">Contributing</a></li>
 <li><a href="../commands.html">Commands</a></li>
 <li><a href="../exit-codes.html">Exit codes and agent hints</a></li>
-</ul>
-<h2>vcs alex</h2>
-<ul>
-<li><a href="../commands/alex.html">alex</a></li>
 </ul>
 <h2>vcs attach</h2>
 <ul>
@@ -228,9 +184,14 @@
 <li><a href="../commands/label-list.html">label list</a></li>
 <li><a href="../commands/label-rename.html">label rename</a></li>
 </ul>
-<h2>vcs lexi</h2>
+<h2>vcs lint</h2>
 <ul>
-<li><a href="../commands/lexi.html">lexi</a></li>
+<li><a href="../commands/lint-allow.html">lint allow</a></li>
+<li><a href="../commands/lint-files.html">lint files</a></li>
+<li><a href="../commands/lint-rules.html">lint rules</a></li>
+<li><a href="../commands/lint-staged.html">lint staged</a></li>
+<li><a href="../commands/lint-text.html">lint text</a></li>
+<li><a href="../commands/lint-why.html" aria-current="page">lint why</a></li>
 </ul>
 <h2>vcs milestone</h2>
 <ul>
@@ -322,10 +283,6 @@
 <h2>vcs update</h2>
 <ul>
 <li><a href="../commands/update.html">update</a></li>
-</ul>
-<h2>vcs vale</h2>
-<ul>
-<li><a href="../commands/vale.html" aria-current="page">vale</a></li>
 </ul>
 <h2>vcs version</h2>
 <ul>

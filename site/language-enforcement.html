@@ -90,6 +90,61 @@ agent can turn off.</li>
 </table>
 <p>lexi reads the same <code>.alexrc</code> options as alex. See <a href="dependencies.html">Dependencies</a> for what each
 project does, and <a href="configuration.html">Configuration</a> for the variables.</p>
+<h2 id="check-before-you-send">Check before you send</h2>
+<p><code>vcs lint</code> runs the same checks and sends nothing. A finding gives exit code 65.</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it checks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>vcs lint files [&lt;path&gt;...]</code></td>
+<td>Files on disk. With no path, the Markdown that git tracks here</td>
+</tr>
+<tr>
+<td><code>vcs lint staged</code></td>
+<td>The staged Markdown, with Vale as in <code>vcs git commit</code>, and the inclusive-language check</td>
+</tr>
+<tr>
+<td><code>vcs lint text</code></td>
+<td>A title or a body from stdin, as a send does</td>
+</tr>
+</tbody>
+</table>
+<h2 id="rules-and-exceptions">Rules and exceptions</h2>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Job</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>vcs lint rules</code></td>
+<td>List the active rules and the file that sets each one</td>
+</tr>
+<tr>
+<td><code>vcs lint why &lt;rule&gt;</code></td>
+<td>Explain one rule and how to fix a finding</td>
+</tr>
+<tr>
+<td><code>vcs lint allow &lt;rule or word&gt;</code></td>
+<td>Add an exception to <code>.vcs.toml</code></td>
+</tr>
+</tbody>
+</table>
+<p>In the session of an agent, <code>vcs lint allow</code> refuses without <code>--by-agent</code>. Put the rule
+<code>Bash(vcs lint allow *--by-agent*)</code> on the ask list, so that you approve each exception. An agent can
+still edit the file, so review each change to it.</p>
+<p>An exception is a line in <code>.vcs.toml</code>. Commit the file, so that each person gets the same result.</p>
+<pre><code class="language-toml">[lint.allow]
+&quot;her-him&quot; = true
+&quot;hostname&quot; = true
+</code></pre>
 <h2 id="why-a-controlled-language">Why a controlled language</h2>
 <p>Agents and people read the text that <code>vcs</code> sends. A short, plain sentence leaves less room for a
 wrong guess. The <a href="dependencies.html#the-writing-standard">ASD-STE100</a> standard gives a clear rule set for such
@@ -212,10 +267,6 @@ come from the folder of that Vale config. A path that is not a file stops <code>
 <li><a href="commands.html">Commands</a></li>
 <li><a href="exit-codes.html">Exit codes and agent hints</a></li>
 </ul>
-<h2>vcs alex</h2>
-<ul>
-<li><a href="commands/alex.html">alex</a></li>
-</ul>
 <h2>vcs attach</h2>
 <ul>
 <li><a href="commands/attach.html">attach</a></li>
@@ -309,9 +360,14 @@ come from the folder of that Vale config. A path that is not a file stops <code>
 <li><a href="commands/label-list.html">label list</a></li>
 <li><a href="commands/label-rename.html">label rename</a></li>
 </ul>
-<h2>vcs lexi</h2>
+<h2>vcs lint</h2>
 <ul>
-<li><a href="commands/lexi.html">lexi</a></li>
+<li><a href="commands/lint-allow.html">lint allow</a></li>
+<li><a href="commands/lint-files.html">lint files</a></li>
+<li><a href="commands/lint-rules.html">lint rules</a></li>
+<li><a href="commands/lint-staged.html">lint staged</a></li>
+<li><a href="commands/lint-text.html">lint text</a></li>
+<li><a href="commands/lint-why.html">lint why</a></li>
 </ul>
 <h2>vcs milestone</h2>
 <ul>
@@ -403,10 +459,6 @@ come from the folder of that Vale config. A path that is not a file stops <code>
 <h2>vcs update</h2>
 <ul>
 <li><a href="commands/update.html">update</a></li>
-</ul>
-<h2>vcs vale</h2>
-<ul>
-<li><a href="commands/vale.html">vale</a></li>
 </ul>
 <h2>vcs version</h2>
 <ul>

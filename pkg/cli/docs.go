@@ -11,7 +11,7 @@ import (
 // Pages renders one Markdown page for each verb, keyed by file name.
 func Pages() map[string]string {
 	pages := map[string]string{}
-	for _, v := range Tree {
+	for _, v := range listed() {
 		var b strings.Builder
 		fmt.Fprintf(&b, "# The `vcs %s` command\n\n", v.Key())
 		fmt.Fprintf(&b, "%s\n\n", v.Summary)

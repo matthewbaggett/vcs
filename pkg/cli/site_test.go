@@ -39,7 +39,7 @@ func TestSiteHasPageForEachVerb(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, v := range Tree {
+	for _, v := range listed() {
 		p := "commands/" + strings.ReplaceAll(v.Key(), " ", "-") + ".html"
 		if _, ok := files[p]; !ok {
 			t.Errorf("no page %s", p)
@@ -74,6 +74,9 @@ func TestEachVerbHasExample(t *testing.T) {
 	keys := map[string]bool{}
 	for _, v := range Tree {
 		keys[v.Key()] = true
+		if v.Hidden {
+			continue
+		}
 		if strings.TrimSpace(Examples[v.Key()]) == "" {
 			t.Errorf("verb %q has no example", v.Key())
 		}

@@ -42,13 +42,14 @@ var NounPurpose = map[string]string{
 	"alex":       "The same as lexi, under the name of alex.",
 	"vale":       "Check prose against style rules, like the vale binary.",
 	"workflow":   "Read and run workflows.",
+	"lint":       "Check prose before a commit or a send.",
 }
 
 // nouns lists each noun of the tree once, in the order of its first verb.
 func nouns() []string {
 	var out []string
 	seen := map[string]bool{}
-	for _, v := range Tree {
+	for _, v := range listed() {
 		if !seen[v.Noun] {
 			seen[v.Noun] = true
 			out = append(out, v.Noun)

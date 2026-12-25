@@ -38,7 +38,7 @@
 driver yet.</p>
 <h2 id="forge-detection">Forge detection</h2>
 <p><code>vcs</code> asks the host once what forge it runs. It saves the answer in the config directory, in a file
-named <code>forge-&lt;host&gt;</code>. Later runs read the file and make no extra call.</p>
+named <code>kind-&lt;host&gt;</code>. Later runs read the file and make no extra call.</p>
 <h2 id="optional-calls">Optional calls</h2>
 <p>A driver holds a core set of calls. Some calls are optional: edit a pull request, merge, edit an
 issue, manage labels, manage milestones, track time, and rename a branch. A driver that lacks one
@@ -210,10 +210,6 @@ that it can recognise in that text.</p>
 <li><a href="commands.html">Commands</a></li>
 <li><a href="exit-codes.html">Exit codes and agent hints</a></li>
 </ul>
-<h2>vcs alex</h2>
-<ul>
-<li><a href="commands/alex.html">alex</a></li>
-</ul>
 <h2>vcs attach</h2>
 <ul>
 <li><a href="commands/attach.html">attach</a></li>
@@ -307,9 +303,14 @@ that it can recognise in that text.</p>
 <li><a href="commands/label-list.html">label list</a></li>
 <li><a href="commands/label-rename.html">label rename</a></li>
 </ul>
-<h2>vcs lexi</h2>
+<h2>vcs lint</h2>
 <ul>
-<li><a href="commands/lexi.html">lexi</a></li>
+<li><a href="commands/lint-allow.html">lint allow</a></li>
+<li><a href="commands/lint-files.html">lint files</a></li>
+<li><a href="commands/lint-rules.html">lint rules</a></li>
+<li><a href="commands/lint-staged.html">lint staged</a></li>
+<li><a href="commands/lint-text.html">lint text</a></li>
+<li><a href="commands/lint-why.html">lint why</a></li>
 </ul>
 <h2>vcs milestone</h2>
 <ul>
@@ -401,10 +402,6 @@ that it can recognise in that text.</p>
 <h2>vcs update</h2>
 <ul>
 <li><a href="commands/update.html">update</a></li>
-</ul>
-<h2>vcs vale</h2>
-<ul>
-<li><a href="commands/vale.html">vale</a></li>
 </ul>
 <h2>vcs version</h2>
 <ul>
