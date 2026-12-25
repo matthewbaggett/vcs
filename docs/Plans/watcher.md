@@ -3,6 +3,8 @@
 This plan answers [issue 233](https://git.grey.ooo/packages/vcs/issues/233) and the later
 requirements of the owner. It makes no code change. The owner approved the design and the
 [mockup](watcher-ui/mockup.html) on 2026-12-25.
+The owner approved the later changes on the same day: requests through the watcher, the
+forecast, the debug log, and the new page layout.
 
 ## Answer
 
@@ -28,7 +30,8 @@ commands what changed. It is the same `vcs` binary as the client.
 | Job logs, size limit, and prune | [282](https://git.grey.ooo/packages/vcs/issues/282) | 5, with the ledger |
 | Model Context Protocol (MCP) server | [279](https://git.grey.ooo/packages/vcs/issues/279) | 6 |
 | Web page | [281](https://git.grey.ooo/packages/vcs/issues/281) | 7 |
-| Merge order and blockers | [285](https://git.grey.ooo/packages/vcs/issues/285) | 8 |
+| Merge order, blockers, and forecast | [285](https://git.grey.ooo/packages/vcs/issues/285) | 8 |
+| Debug log | [287](https://git.grey.ooo/packages/vcs/issues/287) | 9 |
 
 ## Who does what
 
