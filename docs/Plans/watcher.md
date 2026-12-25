@@ -1,8 +1,8 @@
 # Plan: One watcher follows each pull request for every `vcs` client
 
 This plan answers [issue 233](https://git.grey.ooo/packages/vcs/issues/233) and the later
-requirements of the owner. It makes no code change. The sections that the owner has not agreed
-with yet are in [Open choices](#open-choices).
+requirements of the owner. It makes no code change. The owner approved the design and the
+[mockup](watcher-ui/mockup.html) on 2026-12-25.
 
 ## Answer
 
@@ -449,9 +449,9 @@ administrator. A later version can use one as a hint that makes a read due now.
 - An agent that the watcher starts by itself.
 - Actions from the web page.
 
-## Open choices
+## Choices
 
-| Choice | Recommendation |
+| Choice | Decision |
 |---|---|
 | Password in `vcs auth setup` | Ask, with yes as the default answer. Do not require one |
 | A stored token for a client of the same user | The watcher gives it. Else each command asks for the password |
