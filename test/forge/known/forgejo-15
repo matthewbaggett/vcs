@@ -1,0 +1,4 @@
+TestSecretsAndPackages/package # a second link of a package gets 400. Issue 294.
+TestCI/jobs # no jobs call in this version. Issue 294.
+TestCI/log # needs the job ID from ci jobs.
+TestCI/artifacts # no artifacts call in this version. Issue 294.

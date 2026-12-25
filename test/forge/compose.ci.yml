@@ -1,0 +1,29 @@
+# The changes to compose.yml for a CI job, which forge.sh uses with FORGE_CI=1. The job runs in
+# a container, so it cannot mount a file on a server or reach a published port. It joins the
+# network of the server, which speaks http, and test/forge/proxy ends the TLS in the job.
+
+services:
+  forgejo:
+    ports: !reset []
+    volumes: !reset []
+    environment:
+      FORGEJO__server__PROTOCOL: http
+      FORGEJO__server__LOCAL_ROOT_URL: http://localhost:443/
+
+  forgejo-runner:
+    volumes: !reset []
+    environment:
+      SSL_CERT_FILE: ""
+
+  gitea-runner:
+    volumes: !reset []
+    environment:
+      SSL_CERT_FILE: ""
+      GITEA_INSTANCE_URL: http://127.0.0.1:443/
+
+  gitea:
+    ports: !reset []
+    volumes: !reset []
+    environment:
+      GITEA__server__PROTOCOL: http
+      GITEA__server__LOCAL_ROOT_URL: http://localhost:443/
