@@ -15,7 +15,7 @@ commands what changed. It is the same `vcs` binary as the client.
  agent ── vcs pr events ┤                    │
  agent ── vcs mcp ──────┴─▶ Unix socket ─▶ vcs watcher run ──▶ Forgejo, GitHub
           (clients)                          │
-                                             └── encrypted store: tokens, ledger
+                                             └── encrypted store: tokens, ledger, job logs
 ```
 
 | Piece | Issue | Build order |
@@ -25,6 +25,7 @@ commands what changed. It is the same `vcs` binary as the client.
 | Data store review and docs | [280](https://git.grey.ooo/packages/vcs/issues/280) | 3 |
 | Password and key providers | [277](https://git.grey.ooo/packages/vcs/issues/277) | 4 |
 | Ledger and news | [278](https://git.grey.ooo/packages/vcs/issues/278) | 5 |
+| Job logs, size limit, and prune | [282](https://git.grey.ooo/packages/vcs/issues/282) | 5, with the ledger |
 | Model Context Protocol (MCP) server | [279](https://git.grey.ooo/packages/vcs/issues/279) | 6 |
 | Web page | [281](https://git.grey.ooo/packages/vcs/issues/281) | 7 |
 
@@ -60,10 +61,20 @@ open pull request. A client leaves when its connection drops.
 
 After a restart of the machine, the first `vcs` command starts the watcher again.
 
-## The tick
+## The queue and the tick
 
-The tick runs every 5 seconds and reads only what is due. Clients that ask for the same pull
-request with the same token share one read.
+The watcher keeps a queue of the reads that it plans to make. Each item says what to read, when,
+and why: the state of a pull request, the state of a job, or the log of a job. The queue survives
+a restart. `vcs watcher status` and the web page show it.
+
+The queue holds one item for each read, so the watcher never reads the same thing twice. When an
+agent asks for a read now, the watcher moves the planned item to the front of the queue. When that
+read already runs, the agent waits for its result. Each client that waits gets the same answer, and
+the next planned read counts from it. A front item still obeys the rate limit of its forge.
+
+The tick runs every 5 seconds and takes only the items that are due. Clients share a read only with
+the same token. For a running job, the watcher uses the times of
+its earlier runs: it reads less often at the start, and more often near the expected end.
 
 | State of a pull request | Read each |
 |---|---|
@@ -92,6 +103,46 @@ person, and the link. It holds no quoted text, so a stranger cannot put words in
 an unrelated command. It prints at most 10 lines, then a count. Text from a person who does not
 count makes no news line.
 
+## Job logs
+
+The watcher downloads a job log before a person asks for it. It does this when a command of the
+project starts a job or shows that the agent waits on one: `git push`, `ci dispatch`, `ci rerun`,
+`pr watch`, `ci watch`, `ci runs`, or `ci jobs`.
+
+- It queues the log of each such job for the moment the job ends, with red jobs first.
+- It reads one log at a time from each forge, and tries again after a server timeout.
+- `vcs ci log` takes a stored log from the watcher. With no stored log, it reads the forge.
+- A log can hold a secret. So each log goes into the encrypted store, compressed first.
+
+## How the store writes
+
+A rewrite of one large file for each change costs too much. So the store has three parts, with one
+key:
+
+| Part | Form | Writes |
+|---|---|---|
+| Tokens and web sessions | The file of today | On sign-in and sign-out |
+| Ledger, queue, and news places | `bbolt`, an embedded database in pure Go, with each value encrypted | In batches |
+| Job logs | One encrypted file for each log | One time, because a log does not change |
+
+The watcher holds the changes in memory. It commits them every 30 seconds, after 100 changes, and
+when it stops. A new ledger entry and a merge commit at once. Only the changed records go through
+encryption. After a crash, the watcher reads the forge again, so news can repeat but does not get
+lost. Each record and file has a keyed hash as its name, so a name shows no repository.
+
+## The size limit and the prune
+
+The logs and the database have a limit of 512 MiB by default. A person can change it. The prune
+runs each hour, and when the store goes over the limit. It removes the least useful logs first:
+
+1. logs of merged or closed pull requests,
+2. logs that a newer run of the same job replaced,
+3. logs of green jobs,
+4. the logs that no command read for the longest time.
+
+It keeps the red logs of the current head of an open pull request to the last. It removes no
+token, no web session, and no open ledger entry.
+
 ## The data store and the password
 
 Today each token and web session is in one file with Advanced Encryption Standard (AES) in Galois/Counter Mode (GCM). Its key is in the system
@@ -110,8 +161,8 @@ keyring, or else in a key file. No password opens it. This plan changes that dec
 - `vcs auth setup` recommends a password, and `vcs auth status` warns without one.
 - No argument and no environment variable carries the password.
 - A new store version holds this. An older `vcs` already says that a newer one wrote the file.
-- The ledger is a second file of the same format and key. So a ledger write never rewrites the
-  secrets. Only the watcher writes it.
+- The database and the logs use keys that come from the same store key. Only the watcher writes
+  them.
 
 With a password, the watcher holds the open key in memory, and gives a client the token that it
 needs. So a person types the password one time. `vcs auth lock` drops the key. While the store
@@ -129,7 +180,8 @@ The transport is a Unix socket. Each message is one JSON object on one line.
 |---|---|---|
 | `hello` | Both | Protocol number, version, and for a client its folder, process, and kind of caller |
 | `watch` | Client | Host kind, base address, repository, pull request, token, interval |
-| `mention` | Client | A pull request for the ledger |
+| `mention` | Client | A pull request or a job for the ledger |
+| `log` | Both | A stored job log |
 | `news` | Both | The new events of a project |
 | `unlock`, `secret` | Client | Open the store, and ask for one token |
 | `snapshot`, `error`, `restart` | Watcher | The state, a fault, or a request to connect again |
@@ -238,5 +290,8 @@ administrator. A later version can use one as a hint that makes a read due now.
 | MCP tools | Each verb but sign-in and secrets, with merge |
 | Quoted text in news lines | None. `vcs pr events` shows it |
 | Pull requests of the ledger | Those that a command names or creates |
+| Which logs to download | Each job of a watched run, red jobs first |
+| Store size limit | 512 MiB |
+| Database | `bbolt`. The other way is one encrypted file for each record, with no new module |
 | Charts and diagrams | Of the data of the watcher only. A way for an agent to post its own is a later piece |
 | `Do not unready it` | The pull request of the web page stays a draft |
