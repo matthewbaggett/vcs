@@ -14,6 +14,12 @@ vcs ci graph [<run-id|run-address> | --branch <name|#n>] [--draw]
 
 At a terminal a person gets a drawing: state, name, time, and a bar for each job. NO_COLOR turns the colour off. Pipes and agents get one tab-separated row for each job, with no header: job-id, name, status, start, duration, needs, run-id. The start counts seconds from the start of the run. Needs holds job ids with commas. An unknown start or duration is empty.
 
+## Forges
+
+| Forgejo | Gitea | GitHub |
+|---|---|---|
+| yes | yes | yes |
+
 ## Example
 
 The output below is an example with made-up data, not a real run.

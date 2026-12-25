@@ -14,6 +14,12 @@ vcs comment delete <id> [--inline] [--pr <n>]
 
 One line: `ok`.
 
+## Forges
+
+| Forgejo | Gitea | GitHub |
+|---|---|---|
+| yes | yes | yes |
+
 ## Example
 
 The output below is an example with made-up data, not a real run.
@@ -27,7 +33,7 @@ ok
 
 | Flag | Meaning |
 |---|---|
-| `--inline` | Go straight to the inline comments of GitHub. Without it, a thread comment with this id wins. |
+| `--inline` | Go straight to the inline comments. Without it, a thread comment with this id wins. |
 
 ## Exit codes
 

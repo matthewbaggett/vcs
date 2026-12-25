@@ -14,6 +14,12 @@ vcs protection list [<branch>]
 
 One row for each rule: rule, required contexts (a comma list), required approvals, push (none, whitelist, or all), admins (yes or no). No row means the branch has no protection.
 
+## Forges
+
+| Forgejo | Gitea | GitHub |
+|---|---|---|
+| yes | yes | yes |
+
 ## Example
 
 The output below is an example with made-up data, not a real run.

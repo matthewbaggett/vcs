@@ -14,6 +14,12 @@ vcs pr feedback seen [--repo owner/name] < rows
 
 Nothing.
 
+## Forges
+
+| Forgejo | Gitea | GitHub |
+|---|---|---|
+| yes | yes | yes |
+
 ## Example
 
 The output below is an example with made-up data, not a real run.

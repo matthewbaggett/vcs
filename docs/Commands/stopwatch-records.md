@@ -14,6 +14,14 @@ vcs stopwatch records
 
 One row for each record, oldest stop first: repository, issue, seconds, the duration as 1h25m0s, started, stopped, and `local:` and its host.
 
+## Forges
+
+| Forgejo | Gitea | GitHub |
+|---|---|---|
+| yes | yes | yes |
+
+On a forge with no timer, `vcs` keeps the timer on this machine.
+
 ## Example
 
 The output below is an example with made-up data, not a real run.

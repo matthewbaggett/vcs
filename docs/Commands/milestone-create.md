@@ -14,6 +14,12 @@ vcs milestone create <title> [--due <date>] [--desc <text>]
 
 One row: `created` and the title.
 
+## Forges
+
+| Forgejo | Gitea | GitHub |
+|---|---|---|
+| yes | yes | yes |
+
 ## Example
 
 The output below is an example with made-up data, not a real run.

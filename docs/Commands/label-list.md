@@ -14,6 +14,12 @@ vcs label list
 
 One row for each label, tab-separated: id, name, color, description.
 
+## Forges
+
+| Forgejo | Gitea | GitHub |
+|---|---|---|
+| yes | yes | yes |
+
 ## Example
 
 The output below is an example with made-up data, not a real run.

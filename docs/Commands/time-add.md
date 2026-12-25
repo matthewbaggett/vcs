@@ -14,6 +14,14 @@ vcs time add <n> <duration>
 
 One row: `ok`, the new total in seconds, and the new total as 1h25m0s. If vcs cannot read the total, one line `ok`.
 
+## Forges
+
+| Forgejo | Gitea | GitHub |
+|---|---|---|
+| yes | yes | no |
+
+A forge with `no` exits 69.
+
 ## Example
 
 The output below is an example with made-up data, not a real run.

@@ -14,6 +14,12 @@ vcs release upload <tag> <file>... [--replace]
 
 One row for each file: uploaded or replaced, name, address.
 
+## Forges
+
+| Forgejo | Gitea | GitHub |
+|---|---|---|
+| yes | yes | yes |
+
 ## Example
 
 The output below is an example with made-up data, not a real run.

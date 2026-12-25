@@ -14,6 +14,12 @@ vcs pr statuses <sha> [--latest] [--description]
 
 Rows, tab-separated, no header: context, state, address. The server lists every row it ever got, newest first. A state is success, pending, failure, error, or warning. On GitHub the rows hold the check runs too, and a cancelled or skipped check run shows as success. With --description, a fourth column holds the description of the check. An empty list is not an error.
 
+## Forges
+
+| Forgejo | Gitea | GitHub |
+|---|---|---|
+| yes | yes | yes |
+
 ## Example
 
 The output below is an example with made-up data, not a real run.

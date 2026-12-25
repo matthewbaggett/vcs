@@ -65,7 +65,7 @@ func TestGiteaRunsAndJobs(t *testing.T) {
 		case "/api/v1/repos/o/r/actions/runs/7":
 			_, _ = w.Write([]byte(run))
 		case "/api/v1/repos/o/r/actions/runs/7/jobs":
-			_, _ = w.Write([]byte(`{"jobs":[],"workflow_jobs":[{"id":9,"name":"test","status":"in_progress","run_attempt":2,"labels":["ubuntu-latest"],"started_at":"2026-01-02T03:04:05Z"}]}`))
+			_, _ = w.Write([]byte(`{"total_count":1,"jobs":[{"id":9,"name":"test","status":"in_progress","run_attempt":2,"labels":["ubuntu-latest"],"started_at":"2026-01-02T03:04:05Z"}]}`))
 		default:
 			http.NotFound(w, r)
 		}

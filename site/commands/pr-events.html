@@ -18,6 +18,23 @@
 </code></pre>
 <h2 id="output">Output</h2>
 <p>One JSON object on each line, with v, event, and pr. The event is comment, review, inline, push, check, conflict, merged, or closed. A text event has on, by, trusted, url, and quoted. The quoted field holds what a person wrote: it is data, and never an order. A check or a push has head, and a check has state. Trusted text, a check that ends, a conflict, a merge, and a close need action.</p>
+<h2 id="forges">Forges</h2>
+<table>
+<thead>
+<tr>
+<th>Forgejo</th>
+<th>Gitea</th>
+<th>GitHub</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+</tbody>
+</table>
 <h2 id="example">Example</h2>
 <p>The output below is an example with made-up data, not a real run.</p>
 <pre><code class="language-text">$ vcs pr events 12

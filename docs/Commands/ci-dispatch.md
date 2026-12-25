@@ -14,6 +14,12 @@ vcs ci dispatch <workflow-file> --ref <branch|tag> [--input key=value]...
 
 ok, then one line: the run address when the server gives one, else the vcs ci runs command that finds the run.
 
+## Forges
+
+| Forgejo | Gitea | GitHub |
+|---|---|---|
+| yes | yes | yes |
+
 ## Example
 
 The output below is an example with made-up data, not a real run.

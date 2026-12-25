@@ -18,6 +18,23 @@
 </code></pre>
 <h2 id="output">Output</h2>
 <p>One row for each run, tab-separated: run-id, index, status, branch, head sha, title, url. A pull request run has <code>#&lt;n&gt;</code> in the branch column.</p>
+<h2 id="forges">Forges</h2>
+<table>
+<thead>
+<tr>
+<th>Forgejo</th>
+<th>Gitea</th>
+<th>GitHub</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+</tbody>
+</table>
 <h2 id="example">Example</h2>
 <p>The output below is an example with made-up data, not a real run.</p>
 <pre><code class="language-text">$ vcs ci runs --branch '#12' --limit 2

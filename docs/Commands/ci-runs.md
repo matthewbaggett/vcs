@@ -14,6 +14,12 @@ vcs ci runs [--branch <name|#n>] [--sha <sha>] [--status <status>] [--limit <n>]
 
 One row for each run, tab-separated: run-id, index, status, branch, head sha, title, url. A pull request run has `#<n>` in the branch column.
 
+## Forges
+
+| Forgejo | Gitea | GitHub |
+|---|---|---|
+| yes | yes | yes |
+
 ## Example
 
 The output below is an example with made-up data, not a real run.

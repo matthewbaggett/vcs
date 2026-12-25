@@ -18,6 +18,23 @@
 </code></pre>
 <h2 id="output">Output</h2>
 <p>A person at a terminal also gets the job graph of a run. It shows the state and time of each job. A line runs to each job that waits on it. Pipes and agents get no graph. A line for each job that changes state: time, run, job name, and state. A red job adds the vcs ci log command. Then a RESULT line.</p>
+<h2 id="forges">Forges</h2>
+<table>
+<thead>
+<tr>
+<th>Forgejo</th>
+<th>Gitea</th>
+<th>GitHub</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+</tbody>
+</table>
 <h2 id="example">Example</h2>
 <p>The output below is an example with made-up data, not a real run.</p>
 <pre><code class="language-text">$ vcs ci watch feature/x

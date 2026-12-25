@@ -914,7 +914,7 @@ var Tree = []Verb{
 		Usage:   "vcs comment delete <id> [--inline] [--pr <n>]",
 		Summary: "Delete one comment. Find the id with vcs comment list, or with vcs pr feedback list for an inline comment. On GitHub, an id that no thread comment has falls back to the inline comments. A deleted comment cannot come back.",
 		Output:  "One line: `ok`.",
-		Flags:   []Flag{{"--inline", "Go straight to the inline comments of GitHub. Without it, a thread comment with this id wins."}},
+		Flags:   []Flag{{"--inline", "Go straight to the inline comments. Without it, a thread comment with this id wins."}},
 		Exits:   []string{"0 deleted", "1 the call failed or the comment is not found", "64 usage error", "69 no usable driver, or the driver has no comment support"},
 		Hints: map[string]string{
 			OutOK:          "",

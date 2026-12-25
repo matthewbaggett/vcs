@@ -14,6 +14,14 @@ vcs package list [<name>] [--stale-days <n>]
 
 One row for each version, newest first within a name: name, version, created, age in days, status. The status is newest, old (at least --stale-days old, default 30), or recent. A name gets a note on stderr when old versions exist.
 
+## Forges
+
+| Forgejo | Gitea | GitHub |
+|---|---|---|
+| yes | yes | no |
+
+A forge with `no` exits 69.
+
 ## Example
 
 The output below is an example with made-up data, not a real run.

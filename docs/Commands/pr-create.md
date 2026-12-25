@@ -14,6 +14,12 @@ vcs pr create <title> --head <branch> [--base <branch>] (--body <text> | --body-
 
 One row: the number and the web address.
 
+## Forges
+
+| Forgejo | Gitea | GitHub |
+|---|---|---|
+| yes | yes | yes |
+
 ## Example
 
 The output below is an example with made-up data, not a real run.
