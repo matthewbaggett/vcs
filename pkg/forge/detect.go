@@ -23,9 +23,10 @@ const (
 
 // Detect finds the forge of a host. The first hit wins:
 //  1. github.com is GitHub.
-//  2. GET /api/v1/version answers: Forgejo or Gitea. A version with +gitea- is Gitea. A version
-//     that names forgejo is Forgejo. A plain version is Gitea.
-//  3. GET /api/v3/meta answers: GitHub Enterprise.
+//  2. GET /api/forgejo/v1/version gives a version: Forgejo. Gitea has no such route.
+//  3. GET /api/v1/version answers: Forgejo or Gitea. A version with +gitea- or one that names
+//     forgejo is Forgejo. A plain version is Gitea.
+//  4. GET /api/v3/meta answers: GitHub Enterprise.
 //
 // When nothing answers, the error names each address that it tried.
 func Detect(ctx context.Context, hc *http.Client, host string) (Kind, error) {
@@ -54,17 +55,24 @@ func Detect(ctx context.Context, hc *http.Client, host string) (Kind, error) {
 		b, err := io.ReadAll(io.LimitReader(resp.Body, 1<<16))
 		return b, err == nil
 	}
-	if b, ok := get("/api/v1/version"); ok {
+	version := func(path string) string {
 		var v struct {
 			Version string `json:"version"`
 		}
-		if json.Unmarshal(b, &v) == nil && v.Version != "" {
-			// Forgejo gives the Gitea version that it grew from, as in 16.0.5+gitea-1.22.0.
-			if s := strings.ToLower(v.Version); strings.Contains(s, "forgejo") || strings.Contains(s, "+gitea-") {
-				return KindForgejo, nil
-			}
-			return KindGitea, nil
+		if b, ok := get(path); !ok || json.Unmarshal(b, &v) != nil {
+			return ""
 		}
+		return strings.ToLower(v.Version)
+	}
+	if version("/api/forgejo/v1/version") != "" {
+		return KindForgejo, nil
+	}
+	if s := version("/api/v1/version"); s != "" {
+		// Forgejo gives the Gitea version that it grew from, as in 16.0.5+gitea-1.22.0.
+		if strings.Contains(s, "forgejo") || strings.Contains(s, "+gitea-") {
+			return KindForgejo, nil
+		}
+		return KindGitea, nil
 	}
 	if b, ok := get("/api/v3/meta"); ok && json.Valid(b) {
 		return KindGitHubEnterprise, nil

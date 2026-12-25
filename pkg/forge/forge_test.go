@@ -47,11 +47,13 @@ func TestDetect(t *testing.T) {
 		routes map[string]string
 		want   Kind
 	}{
-		"forgejo":    {map[string]string{"/api/v1/version": `{"version":"11.0.0+gitea-1.22.0 (forgejo)"}`}, KindForgejo},
-		"forgejo v2": {map[string]string{"/api/v1/version": `{"version":"9.0.0-forgejo"}`}, KindForgejo},
-		"forgejo v3": {map[string]string{"/api/v1/version": `{"version":"16.0.5+gitea-1.22.0"}`}, KindForgejo},
-		"gitea":      {map[string]string{"/api/v1/version": `{"version":"1.22.0"}`}, KindGitea},
-		"enterprise": {map[string]string{"/api/v3/meta": `{"verifiable_password_authentication":true}`}, KindGitHubEnterprise},
+		"forgejo":                  {map[string]string{"/api/v1/version": `{"version":"11.0.0+gitea-1.22.0 (forgejo)"}`}, KindForgejo},
+		"forgejo v2":               {map[string]string{"/api/v1/version": `{"version":"9.0.0-forgejo"}`}, KindForgejo},
+		"forgejo v3":               {map[string]string{"/api/v1/version": `{"version":"16.0.5+gitea-1.22.0"}`}, KindForgejo},
+		"forgejo by its own route": {map[string]string{"/api/forgejo/v1/version": `{"version":"17.0.0"}`, "/api/v1/version": `{"version":"17.0.0"}`}, KindForgejo},
+		"an empty own route":       {map[string]string{"/api/forgejo/v1/version": `{}`, "/api/v1/version": `{"version":"1.27.0"}`}, KindGitea},
+		"gitea":                    {map[string]string{"/api/v1/version": `{"version":"1.22.0"}`}, KindGitea},
+		"enterprise":               {map[string]string{"/api/v3/meta": `{"verifiable_password_authentication":true}`}, KindGitHubEnterprise},
 	} {
 		srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if body, ok := tc.routes[r.URL.Path]; ok {

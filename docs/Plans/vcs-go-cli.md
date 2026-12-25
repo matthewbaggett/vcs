@@ -81,9 +81,10 @@ Detection runs in this order. The first hit wins. `vcs` keeps the result for eac
 |---|---|---|
 | 1 | `--host` flag, or `.vcs.toml` has `forge = "..."` | Use it |
 | 2 | Host is `github.com` | GitHub |
-| 3 | `GET /api/v1/version` answers | Forgejo or Gitea. The version string has `+gitea-` for Gitea, and `forgejo` for Forgejo |
-| 4 | `GET /api/v3/meta` answers | GitHub Enterprise |
-| 5 | Nothing answers | Exit 69 with the hosts tried |
+| 3 | `GET /api/forgejo/v1/version` gives a version | Forgejo. Gitea has no such route |
+| 4 | `GET /api/v1/version` answers | Forgejo if the version has `+gitea-` or `forgejo`, else Gitea |
+| 5 | `GET /api/v3/meta` answers | GitHub Enterprise |
+| 6 | Nothing answers | Exit 69 with the hosts tried |
 
 A verb that a host lacks exits 69 with one line that names the host and the verb.
 
