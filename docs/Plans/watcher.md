@@ -81,7 +81,7 @@ open pull request. A client leaves when its connection drops.
 | `vcs watcher run` | Run the watcher in this terminal. A client uses the same verb to start it |
 | `vcs watcher status` | Show each watch, ledger entry, client, last read, and the version |
 | `vcs watcher stop` | Stop the watcher |
-| `vcs watcher web` | Turn on the web page, and print its link |
+| `vcs watcher web` | Print a new link to the web page, and open it |
 
 After a restart of the machine, the first `vcs` command starts the watcher again.
 
@@ -362,7 +362,17 @@ and lint, and connects to the watcher through the socket. So MCP opens no networ
 The [mockup](watcher-ui/mockup.html) shows the proposed layout, parts, and colors in real markup.
 Open the file in a browser. It shows example data.
 
-The page is off until `vcs watcher web`. It shows each watch, ledger entry, job, client, rate
+The page starts with the watcher. The command line session that starts the watcher opens the page
+in the default browser of the user.
+
+- The watcher comes up first. The client opens the page when the socket answers.
+- It opens no tab when a page already has a connection.
+- With no display, for example over SSH or in a CI job, it prints the link on standard error.
+- `web_open = false` in the user file turns this off. `vcs watcher web` prints a new link and
+  opens it at any time.
+- The watcher stops when it has nothing to follow, so a later start opens a tab again.
+
+It shows each watch, ledger entry, job, client, rate
 limit, and the log. Its charts and diagrams show these:
 
 - who waits on what,
