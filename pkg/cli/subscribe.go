@@ -475,6 +475,8 @@ func subscribeWait(ctx context.Context, v Verb, c forge.Client, env Env, o opts,
 			return ExitClosed
 		}
 		wake := false
+		// The repo item and the item itself can both find one assignment or review request.
+		printed := map[string]bool{}
 		for i := range items {
 			events, err := w.poll(ctx, &items[i])
 			if err != nil {
@@ -486,6 +488,13 @@ func subscribeWait(ctx context.Context, v Verb, c forge.Client, env Env, o opts,
 			for _, e := range events {
 				if on != nil && !slices.Contains(on, e.Event) {
 					continue
+				}
+				if e.Event == "assigned" || e.Event == "review_requested" {
+					key := fmt.Sprintf("%s:%d:%d", e.Event, e.PR, e.Issue)
+					if printed[key] {
+						continue
+					}
+					printed[key] = true
 				}
 				if err := enc.Encode(e); err != nil {
 					return fail(env, err)

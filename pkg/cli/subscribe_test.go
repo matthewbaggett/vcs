@@ -19,7 +19,7 @@ import (
 type subHost struct {
 	issueState, comment, commentBy, ci, run string
 	issues, pulls, releases                 string
-	broken                                  bool
+	broken, mine                            bool
 }
 
 func (h *subHost) serve(t *testing.T) forge.Client {
@@ -35,7 +35,11 @@ func (h *subHost) serve(t *testing.T) forge.Client {
 				w.WriteHeader(http.StatusInternalServerError)
 				return
 			}
-			put(`{"number":3,"state":"` + h.issueState + `","title":"x"}`)
+			holder := ""
+			if h.mine {
+				holder = `{"login":"bot"}`
+			}
+			put(`{"number":3,"state":"` + h.issueState + `","title":"x","assignees":[` + holder + `]}`)
 		case "/repos/o/r/issues/3/comments":
 			if h.comment == "" || req.URL.Query().Get("page") > "1" {
 				put("[]")
@@ -269,5 +273,18 @@ func TestPushSubscribesItsBranch(t *testing.T) {
 	gitRunner{ctx: ctx, env: env}.watchHint([]string{"origin", "v9"})
 	if got := must(t, c, "subscribe list", 0); got != "branch\tfeature/y\n" {
 		t.Errorf("list: %q", got)
+	}
+}
+
+func TestAssignedPrintsOnce(t *testing.T) {
+	watchRepo(t, false)
+	h := &subHost{issueState: "open", issues: `{"number":3,"title":"x"}`}
+	c := h.serve(t)
+	must(t, c, "subscribe repo", 0)
+	must(t, c, "subscribe issue 3", 0)
+	must(t, c, "subscribe wait --timeout 0", 4)
+	h.issues, h.mine = `{"number":3,"title":"x","assignees":[{"login":"bot"}]}`, true
+	if out := must(t, c, "subscribe wait", 0); strings.Count(out, `"event":"assigned"`) != 1 {
+		t.Errorf("assigned: %q", out)
 	}
 }
