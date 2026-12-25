@@ -81,8 +81,8 @@ the token of the throwaway server.
   request shows as merged.
 - Each forge gets its own CI runner in the stack. A job runs inside the runner container, with
   no Docker socket.
-- A rerun of a job needs a web login. The stack has none, so `VCS_LIVE_SESSION=0` skips that
-  one test.
+- A rerun of a Forgejo job needs a web login. The stack has none, so `VCS_LIVE_SESSION=0`
+  skips that one test there. Gitea reruns a job with the token.
 
 ### Run by the workflow
 

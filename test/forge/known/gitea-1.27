@@ -1,2 +1,0 @@
-TestCI/jobs # ci jobs does not read the Gitea job list. Issue 294.
-TestCI/log # needs the job ID from ci jobs.
