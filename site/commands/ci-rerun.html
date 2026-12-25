@@ -30,12 +30,12 @@
 <tbody>
 <tr>
 <td>yes</td>
-<td>not tested</td>
+<td>yes</td>
 <td>yes</td>
 </tr>
 </tbody>
 </table>
-<p>Forgejo and Gitea need a web session. The live suite has none.</p>
+<p>Forgejo needs a web session, because it has no API route for a rerun. Gitea takes a token.</p>
 <h2 id="example">Example</h2>
 <p>The output below is an example with made-up data, not a real run.</p>
 <pre><code class="language-text">$ vcs ci rerun 331 --failed

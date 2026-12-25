@@ -66,15 +66,9 @@ func (c *Client) JobTimes(ctx context.Context, runID int64) (map[int64]forge.Job
 		Started   time.Time `json:"started_at"`
 		Completed time.Time `json:"completed_at"`
 	}
-	var jobs []job
-	if json.Unmarshal(body, &jobs) != nil {
-		var wrapped struct {
-			Jobs []job `json:"workflow_jobs"`
-		}
-		if err := json.Unmarshal(body, &wrapped); err != nil {
-			return nil, fmt.Errorf("the server did not return a job list for run %d", runID)
-		}
-		jobs = wrapped.Jobs
+	jobs, ok := jobRows[job](body)
+	if !ok {
+		return nil, fmt.Errorf("the server did not return a job list for run %d", runID)
 	}
 	var ids []int64
 	for _, j := range jobs {

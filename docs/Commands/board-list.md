@@ -20,7 +20,7 @@ One row for each board: id, title, address.
 |---|---|---|
 | yes | not tested | yes |
 
-Forgejo and Gitea need a web session for some board calls. The live suite has none.
+Forgejo and Gitea need a web session for some board calls. Gitea has no API for boards, and the live suite has no web session.
 
 ## Example
 

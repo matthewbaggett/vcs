@@ -18,9 +18,9 @@ One row: `rerun` and the run-id.
 
 | Forgejo | Gitea | GitHub |
 |---|---|---|
-| yes | not tested | yes |
+| yes | yes | yes |
 
-Forgejo and Gitea need a web session. The live suite has none.
+Forgejo needs a web session, because it has no API route for a rerun. Gitea takes a token.
 
 ## Example
 

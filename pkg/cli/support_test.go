@@ -61,7 +61,7 @@ func TestForgeSupportTable(t *testing.T) {
 		"time-add.md":         "| yes | yes | no |",
 		"pr-statuses.md":      "| yes | yes | yes |",
 		"pr-feedback-list.md": "| yes | yes | yes |",
-		"ci-rerun.md":         "| yes | not tested | yes |",
+		"board-list.md":       "| yes | not tested | yes |",
 	} {
 		if !strings.Contains(pages[page], row) {
 			t.Errorf("%s has no row %q", page, row)

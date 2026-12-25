@@ -73,8 +73,8 @@ var supportLimits = map[string]struct {
 	"pr rebase":    {cells: map[string]string{"GitHub": "no"}, note: "The rebase box is a part of a Renovate pull request on Forgejo."},
 	"ci jobs":      {note: "Forgejo 15 has no job list, and the verb exits 69 there."},
 	"ci artifacts": {note: "An older Forgejo server has no artifact route, and the verb exits 69 there."},
-	"ci rerun":     {cells: map[string]string{"Gitea": "not tested"}, note: "Forgejo and Gitea need a web session. The live suite has none."},
-	"board":        {cells: map[string]string{"Gitea": "not tested"}, note: "Forgejo and Gitea need a web session for some board calls. The live suite has none."},
+	"ci rerun":     {note: "Forgejo needs a web session, because it has no API route for a rerun. Gitea takes a token."},
+	"board":        {cells: map[string]string{"Gitea": "not tested"}, note: "Forgejo and Gitea need a web session for some board calls. Gitea has no API for boards, and the live suite has no web session."},
 	"stopwatch":    {note: "On a forge with no timer, `vcs` keeps the timer on this machine."},
 }
 

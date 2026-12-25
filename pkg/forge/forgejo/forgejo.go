@@ -520,6 +520,23 @@ type jobJSON struct {
 	Conclusion string   `json:"conclusion"`
 }
 
+// jobRows reads a job list. Forgejo sends a bare array, Gitea wraps it as jobs, and GitHub-like
+// servers wrap it as workflow_jobs.
+func jobRows[T any](body []byte) ([]T, bool) {
+	var rows []T
+	if json.Unmarshal(body, &rows) == nil {
+		return rows, true
+	}
+	var wrapped struct {
+		Jobs         []T `json:"jobs"`
+		WorkflowJobs []T `json:"workflow_jobs"`
+	}
+	if json.Unmarshal(body, &wrapped) != nil || (wrapped.Jobs == nil && wrapped.WorkflowJobs == nil) {
+		return nil, false
+	}
+	return append(wrapped.Jobs, wrapped.WorkflowJobs...), true
+}
+
 // CIJobs lists the jobs of one run. The server sends a bare array, and a newer one may wrap it.
 func (c *Client) CIJobs(ctx context.Context, runID int64) ([]forge.Job, error) {
 	body, err := c.get(ctx, fmt.Sprintf("repos/%s/actions/runs/%d/jobs", c.cfg.Repo, runID))
@@ -532,15 +549,9 @@ func (c *Client) CIJobs(ctx context.Context, runID int64) ([]forge.Job, error) {
 	if err != nil {
 		return nil, err
 	}
-	var rows []jobJSON
-	if err := json.Unmarshal(body, &rows); err != nil {
-		var wrapped struct {
-			Jobs []jobJSON `json:"workflow_jobs"`
-		}
-		if err2 := json.Unmarshal(body, &wrapped); err2 != nil || wrapped.Jobs == nil {
-			return nil, fmt.Errorf("the server did not return a job list for run %d", runID)
-		}
-		rows = wrapped.Jobs
+	rows, ok := jobRows[jobJSON](body)
+	if !ok {
+		return nil, fmt.Errorf("the server did not return a job list for run %d", runID)
 	}
 	sort.Slice(rows, func(i, j int) bool { return rows[i].ID < rows[j].ID })
 	jobs := make([]forge.Job, 0, len(rows))

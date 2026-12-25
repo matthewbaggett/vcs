@@ -75,3 +75,27 @@ func TestInlineDeleteUsesTheCommentRoute(t *testing.T) {
 		t.Error("no pull request was accepted")
 	}
 }
+
+func TestCIRerunUsesTheAPI(t *testing.T) {
+	var calls []string
+	c := server(t, &calls, map[string]string{
+		"GET actions/runs/7/jobs":               `{"jobs":[{"id":1,"status":"completed","conclusion":"success"}]}`,
+		"GET actions/runs/8/jobs":               `{"jobs":[{"id":2,"status":"completed","conclusion":"failure"}]}`,
+		"POST actions/runs/7/rerun":             ``,
+		"POST actions/runs/8/rerun-failed-jobs": ``,
+	})
+	ctx := context.Background()
+	if err := c.CIRerun(ctx, 7, false); err != nil {
+		t.Error(err)
+	}
+	if err := c.CIRerun(ctx, 8, true); err != nil {
+		t.Error(err)
+	}
+	calls = nil
+	if err := c.CIRerun(ctx, 7, true); err == nil {
+		t.Error("a run with no failed job was accepted")
+	}
+	if strings.Contains(strings.Join(calls, " "), "POST") {
+		t.Errorf("a rerun went out: %v", calls)
+	}
+}
