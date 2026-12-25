@@ -82,7 +82,35 @@ func (c *Client) PackageLink(ctx context.Context, name string) error {
 	if errors.As(err, &he) && he.Status == http.StatusBadRequest && strings.Contains(strings.ToLower(he.Message()), "already") {
 		return nil
 	}
+	// Some servers answer a second link with 400 and no word of why. Ask whether the link holds.
+	if errors.As(err, &he) && he.Status == http.StatusBadRequest && c.linked(ctx, name) {
+		return nil
+	}
 	return err
+}
+
+// linked tells whether a generic package of this name is already linked to the repository.
+func (c *Client) linked(ctx context.Context, name string) bool {
+	owner, _ := c.packageOwner()
+	body, err := c.get(ctx, fmt.Sprintf("packages/%s?type=generic&limit=50&q=%s", url.PathEscape(owner), url.QueryEscape(name)))
+	if err != nil {
+		return false
+	}
+	var rows []struct {
+		Name       string `json:"name"`
+		Repository struct {
+			FullName string `json:"full_name"`
+		} `json:"repository"`
+	}
+	if json.Unmarshal(body, &rows) != nil {
+		return false
+	}
+	for _, r := range rows {
+		if r.Name == name && strings.EqualFold(r.Repository.FullName, c.cfg.Repo) {
+			return true
+		}
+	}
+	return false
 }
 
 // PackageDelete removes one version.

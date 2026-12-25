@@ -22,16 +22,18 @@ func (c *Client) RunDetail(ctx context.Context, runID int64) (forge.RunDetail, e
 		return forge.RunDetail{}, err
 	}
 	var r struct {
-		Workflow string    `json:"workflow_id"`
-		SHA      string    `json:"commit_sha"`
-		Status   string    `json:"status"`
-		Ref      string    `json:"prettyref"`
-		Title    string    `json:"title"`
-		Started  time.Time `json:"started"`
-		Stopped  time.Time `json:"stopped"`
+		runJSON
+		Started     time.Time `json:"started"`
+		Stopped     time.Time `json:"stopped"`
+		StartedAt   time.Time `json:"started_at"`
+		CompletedAt time.Time `json:"completed_at"`
 	}
 	if err := json.Unmarshal(body, &r); err != nil {
 		return forge.RunDetail{}, fmt.Errorf("the server did not return run %d", runID)
+	}
+	r.fill()
+	if r.Started.IsZero() {
+		r.Started, r.Stopped = r.StartedAt, r.CompletedAt
 	}
 	return forge.RunDetail{Workflow: r.Workflow, SHA: r.SHA, Status: r.Status, Ref: r.Ref, Title: r.Title, Started: known(r.Started), Stopped: known(r.Stopped)}, nil
 }
@@ -60,6 +62,9 @@ func (c *Client) JobTimes(ctx context.Context, runID int64) (map[int64]forge.Job
 	type job struct {
 		ID   int64 `json:"id"`
 		Task int64 `json:"task_id"`
+		// Gitea puts the times on the job itself.
+		Started   time.Time `json:"started_at"`
+		Completed time.Time `json:"completed_at"`
 	}
 	var jobs []job
 	if json.Unmarshal(body, &jobs) != nil {
@@ -83,6 +88,10 @@ func (c *Client) JobTimes(ctx context.Context, runID int64) (map[int64]forge.Job
 	}
 	out := map[int64]forge.JobTime{}
 	for _, j := range jobs {
+		if j.Task == 0 && !known(j.Started).IsZero() {
+			out[j.ID] = forge.JobTime{Started: j.Started, Stopped: known(j.Completed)}
+			continue
+		}
 		t, ok := tasks[j.Task]
 		if !ok || known(t.Started).IsZero() {
 			continue

@@ -401,6 +401,54 @@ type runJSON struct {
 	HTMLURL string `json:"html_url"`
 	// Workflow is the file name, such as ci.yml.
 	Workflow string `json:"workflow_id"`
+	giteaRunJSON
+}
+
+// giteaRunJSON holds the fields that Gitea names differently. A Forgejo server sends none of them.
+type giteaRunJSON struct {
+	Number     int64  `json:"run_number"`
+	HeadBranch string `json:"head_branch"`
+	HeadSHA    string `json:"head_sha"`
+	Shown      string `json:"display_title"`
+	Conclusion string `json:"conclusion"`
+	// Path is the file name and the ref, such as ci.yml@refs/heads/main.
+	Path string `json:"path"`
+}
+
+// fill copies the fields of a Gitea run to the names that the rest of this driver reads.
+func (r *runJSON) fill() {
+	r.Status = runStatus(r.Status, r.Conclusion)
+	if r.Index == 0 {
+		r.Index = r.Number
+	}
+	if r.Ref == "" {
+		r.Ref = r.HeadBranch
+	}
+	if r.SHA == "" {
+		r.SHA = r.HeadSHA
+	}
+	if r.Title == "" {
+		r.Title = r.Shown
+	}
+	if r.Workflow == "" {
+		r.Workflow, _, _ = strings.Cut(r.Path, "@")
+	}
+}
+
+// runStatus gives the one status word of a run or a job. Gitea splits it into a state and a
+// conclusion, and Forgejo sends one word.
+func runStatus(status, conclusion string) string {
+	switch status {
+	case "completed":
+		if conclusion != "" {
+			return conclusion
+		}
+	case "in_progress":
+		return "running"
+	case "queued", "pending":
+		return "waiting"
+	}
+	return status
 }
 
 // CIRuns lists runs, newest first. The server ignores some filters, so this side applies them.
@@ -428,6 +476,7 @@ func (c *Client) CIRuns(ctx context.Context, f forge.RunFilter) ([]forge.Run, er
 		}
 		fresh := 0
 		for _, r := range out.Runs {
+			r.fill()
 			if seen[r.ID] {
 				continue
 			}
@@ -465,11 +514,21 @@ type jobJSON struct {
 	Status  string   `json:"status"`
 	Attempt int      `json:"attempt"`
 	RunsOn  []string `json:"runs_on"`
+	// Gitea names the next three differently.
+	Labels     []string `json:"labels"`
+	RunAttempt int      `json:"run_attempt"`
+	Conclusion string   `json:"conclusion"`
 }
 
 // CIJobs lists the jobs of one run. The server sends a bare array, and a newer one may wrap it.
 func (c *Client) CIJobs(ctx context.Context, runID int64) ([]forge.Job, error) {
 	body, err := c.get(ctx, fmt.Sprintf("repos/%s/actions/runs/%d/jobs", c.cfg.Repo, runID))
+	if errors.Is(err, forge.ErrNotFound) {
+		// An older server has runs and no job list. A run that it can read proves that.
+		if _, runErr := c.get(ctx, fmt.Sprintf("repos/%s/actions/runs/%d", c.cfg.Repo, runID)); runErr == nil {
+			return nil, fmt.Errorf("this server has no job list for a run: %w", forge.ErrUnsupported)
+		}
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -486,11 +545,11 @@ func (c *Client) CIJobs(ctx context.Context, runID int64) ([]forge.Job, error) {
 	sort.Slice(rows, func(i, j int) bool { return rows[i].ID < rows[j].ID })
 	jobs := make([]forge.Job, 0, len(rows))
 	for _, r := range rows {
-		a := r.Attempt
+		a := max(r.Attempt, r.RunAttempt)
 		if a == 0 {
 			a = 1
 		}
-		jobs = append(jobs, forge.Job{ID: r.ID, Name: r.Name, Status: r.Status, Attempt: a, NoLog: len(r.RunsOn) == 0})
+		jobs = append(jobs, forge.Job{ID: r.ID, Name: r.Name, Status: runStatus(r.Status, r.Conclusion), Attempt: a, NoLog: len(r.RunsOn)+len(r.Labels) == 0})
 	}
 	return jobs, nil
 }

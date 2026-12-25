@@ -18,6 +18,7 @@ import (
 	"git.grey.ooo/packages/vcs/pkg/cli"
 	"git.grey.ooo/packages/vcs/pkg/forge"
 	"git.grey.ooo/packages/vcs/pkg/forge/forgejo"
+	"git.grey.ooo/packages/vcs/pkg/forge/gitea"
 	"git.grey.ooo/packages/vcs/pkg/forge/github"
 	"git.grey.ooo/packages/vcs/pkg/lint"
 	"git.grey.ooo/packages/vcs/pkg/session"
@@ -92,7 +93,8 @@ func openBrowser(url string) error {
 // detectKind finds the forge of a host. It keeps the answer for each host in the config
 // directory, so only the first run asks the network.
 func detectKind(host string) (forge.Kind, error) {
-	cache := filepath.Join(configDir(), "forge-"+strings.NewReplacer("/", "_", ":", "_").Replace(host))
+	// An older vcs took Forgejo for Gitea under the name forge-<host>, so that file is not read.
+	cache := filepath.Join(configDir(), "kind-"+strings.NewReplacer("/", "_", ":", "_").Replace(host))
 	if b, err := os.ReadFile(cache); err == nil {
 		switch k := forge.Kind(strings.TrimSpace(string(b))); k {
 		case forge.KindForgejo, forge.KindGitea, forge.KindGitHub, forge.KindGitHubEnterprise:
@@ -244,7 +246,7 @@ func client(warn io.Writer) func(host, repo string) (forge.Client, error) {
 		if _, err := authSystem().Vault().Names(); err != nil {
 			_, _ = fmt.Fprintf(warn, "vcs: %v\n", err)
 		}
-		// Forgejo and Gitea share one driver. GitHub has its own. GitHub Enterprise has none yet.
+		// The Gitea driver builds on the Forgejo one. GitHub has its own. GitHub Enterprise has none yet.
 		switch kind {
 		case forge.KindGitHub:
 			return github.New(github.Config{Repo: repo, Token: token(kind, host, repo)}), nil
@@ -258,6 +260,9 @@ func client(warn io.Writer) func(host, repo string) (forge.Client, error) {
 		}
 		// A missing session is not an error here. A verb that needs one says so.
 		cfg.CookieName, cfg.Cookie, _ = session.Load(authSystem().Vault(), host)
+		if kind == forge.KindGitea {
+			return gitea.New(cfg), nil
+		}
 		return forgejo.New(cfg), nil
 	}
 }

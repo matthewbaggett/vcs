@@ -65,20 +65,30 @@ func (c *Client) InlineEdit(ctx context.Context, id int64, body string) error {
 // answers ok for an inline comment and removes nothing, so this goes through the review that
 // holds the comment. That route needs the number of the pull request.
 func (c *Client) InlineDelete(ctx context.Context, pr int, id int64) error {
+	review, err := c.ReviewOfComment(ctx, pr, id)
+	if err != nil {
+		return err
+	}
+	_, err = c.call(ctx, http.MethodDelete, fmt.Sprintf("repos/%s/pulls/%d/reviews/%d/comments/%d", c.cfg.Repo, pr, review, id), nil)
+	return err
+}
+
+// ReviewOfComment finds the review of a pull request that holds one inline comment.
+func (c *Client) ReviewOfComment(ctx context.Context, pr int, id int64) (int64, error) {
 	if pr < 1 {
-		return fmt.Errorf("deleting an inline comment on Forgejo needs the pull request. Pass --pr <number>")
+		return 0, fmt.Errorf("deleting an inline comment needs the pull request. Pass --pr <number>")
 	}
 	for page := 1; page <= 20; page++ {
 		raw, err := c.get(ctx, fmt.Sprintf("repos/%s/pulls/%d/reviews?page=%d&limit=50", c.cfg.Repo, pr, page))
 		if err != nil {
-			return err
+			return 0, err
 		}
 		var reviews []struct {
 			ID            int64 `json:"id"`
 			CommentsCount int   `json:"comments_count"`
 		}
 		if err := json.Unmarshal(raw, &reviews); err != nil {
-			return fmt.Errorf("the server did not return reviews for %d", pr)
+			return 0, fmt.Errorf("the server did not return reviews for %d", pr)
 		}
 		for _, r := range reviews {
 			if r.CommentsCount == 0 {
@@ -86,18 +96,17 @@ func (c *Client) InlineDelete(ctx context.Context, pr int, id int64) error {
 			}
 			cm, err := c.get(ctx, fmt.Sprintf("repos/%s/pulls/%d/reviews/%d/comments", c.cfg.Repo, pr, r.ID))
 			if err != nil {
-				return err
+				return 0, err
 			}
 			var rows []struct {
 				ID int64 `json:"id"`
 			}
 			if err := json.Unmarshal(cm, &rows); err != nil {
-				return fmt.Errorf("the server did not return the comments of review %d", r.ID)
+				return 0, fmt.Errorf("the server did not return the comments of review %d", r.ID)
 			}
 			for _, row := range rows {
 				if row.ID == id {
-					_, err := c.call(ctx, http.MethodDelete, fmt.Sprintf("repos/%s/pulls/%d/reviews/%d/comments/%d", c.cfg.Repo, pr, r.ID, id), nil)
-					return err
+					return r.ID, nil
 				}
 			}
 		}
@@ -105,5 +114,5 @@ func (c *Client) InlineDelete(ctx context.Context, pr int, id int64) error {
 			break
 		}
 	}
-	return fmt.Errorf("pull request %d has no inline comment %d: %w", pr, id, forge.ErrNotFound)
+	return 0, fmt.Errorf("pull request %d has no inline comment %d: %w", pr, id, forge.ErrNotFound)
 }
