@@ -1,6 +1,6 @@
 # The `vcs thread resolve` command
 
-Mark one review thread as resolved. Take the thread id from vcs pr feedback list. GitHub has this call, through GraphQL. Forgejo and Gitea have no API call for it, so the command exits 69 there.
+Mark one review thread as resolved. Take the thread id from vcs pr feedback list. GitHub and Gitea have this call. Forgejo has no API call for it, so the command exits 69 there.
 
 The command tree generates this page, so change the tree and not the page.
 
@@ -18,7 +18,7 @@ One line: `ok`.
 
 | Forgejo | Gitea | GitHub |
 |---|---|---|
-| no | no | yes |
+| no | yes | yes |
 
 A forge with `no` exits 69.
 

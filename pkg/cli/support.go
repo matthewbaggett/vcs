@@ -70,13 +70,15 @@ var supportLimits = map[string]struct {
 	cells map[string]string
 	note  string
 }{
-	"attach":       {cells: map[string]string{"GitHub": "no"}, note: "GitHub has no public route for a file on an issue."},
-	"pr rebase":    {cells: map[string]string{"GitHub": "no"}, note: "The rebase box is a part of a Renovate pull request on Forgejo."},
-	"ci jobs":      {note: "Forgejo 15 has no job list, and the verb exits 69 there."},
-	"ci artifacts": {note: "An older Forgejo server has no artifact route, and the verb exits 69 there."},
-	"ci rerun":     {note: "Forgejo needs a web session, because it has no API route for a rerun. Gitea takes a token."},
-	"board":        {cells: map[string]string{"Gitea": "not tested"}, note: "Forgejo and Gitea need a web session for some board calls. Gitea has no API for boards, and the live suite has no web session."},
-	"stopwatch":    {note: "On a forge with no timer, `vcs` keeps the timer on this machine."},
+	"attach":        {cells: map[string]string{"GitHub": "no"}, note: "GitHub has no public route for a file on an issue."},
+	"pr rebase":     {cells: map[string]string{"GitHub": "no"}, note: "The rebase box is a part of a Renovate pull request on Forgejo."},
+	"ci jobs":       {note: "Forgejo 15 has no job list, and the verb exits 69 there."},
+	"ci artifacts":  {note: "An older Forgejo server has no artifact route, and the verb exits 69 there."},
+	"ci rerun":      {note: "Forgejo needs a web session, because it has no API route for a rerun. Gitea takes a token."},
+	"board add":     {cells: map[string]string{"Gitea": "not tested"}, note: "Forgejo and Gitea need a web session for this. The live suite has none."},
+	"board move":    {cells: map[string]string{"Gitea": "not tested"}, note: "Forgejo and Gitea need a web session for this. The live suite has none."},
+	"comment reply": {note: "Gitea replies from 1.27, and only on an open pull request. An older server exits 69."},
+	"stopwatch":     {note: "On a forge with no timer, `vcs` keeps the timer on this machine."},
 }
 
 // localNouns are the verbs that work the same with no forge at all, so their pages say nothing.

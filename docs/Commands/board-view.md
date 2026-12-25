@@ -18,9 +18,7 @@ One row for each card: column id, column title, item id, number, title. A column
 
 | Forgejo | Gitea | GitHub |
 |---|---|---|
-| yes | not tested | yes |
-
-Forgejo and Gitea need a web session for some board calls. Gitea has no API for boards, and the live suite has no web session.
+| yes | yes | yes |
 
 ## Example
 

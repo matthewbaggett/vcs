@@ -18,9 +18,11 @@ One row: the id of the reply and its web address.
 
 | Forgejo | Gitea | GitHub |
 |---|---|---|
-| no | no | yes |
+| no | yes | yes |
 
 A forge with `no` exits 69.
+
+Gitea replies from 1.27, and only on an open pull request. An older server exits 69.
 
 ## Example
 

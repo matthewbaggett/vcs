@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"slices"
 	"strconv"
 
@@ -71,5 +72,6 @@ func (c *Client) CIRerun(ctx context.Context, runID int64, failedOnly bool) erro
 		}
 		verb = "rerun-failed-jobs"
 	}
-	return c.Post(ctx, fmt.Sprintf("repos/%s/actions/runs/%d/%s", c.repo, runID, verb))
+	_, err := c.Send(ctx, http.MethodPost, fmt.Sprintf("repos/%s/actions/runs/%d/%s", c.repo, runID, verb), nil)
+	return err
 }

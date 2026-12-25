@@ -37,6 +37,7 @@ VCS_TOKEN=<token> go test -tags live ./live/ -count=1 -timeout 15m -v
 | `VCS_LIVE_CI` | none | Set it to `0` to skip `TestCI` on a server with no runner |
 | `VCS_LIVE_WORKFLOWS` | `.forgejo/workflows` | The folder that the forge reads workflows from |
 | `VCS_LIVE_SESSION` | none | Set it to `0` to skip the rerun test on a server with no web login |
+| `VCS_LIVE_THREADS` | none | Set it to `1` on a server that replies to and resolves review threads, such as Gitea |
 
 ## Run it on a throwaway forge
 

@@ -905,7 +905,7 @@ var Tree = []Verb{
 	{
 		Noun: "thread", Name: "resolve",
 		Usage:   "vcs thread resolve <thread-id>",
-		Summary: "Mark one review thread as resolved. Take the thread id from vcs pr feedback list. GitHub has this call, through GraphQL. Forgejo and Gitea have no API call for it, so the command exits 69 there.",
+		Summary: "Mark one review thread as resolved. Take the thread id from vcs pr feedback list. GitHub and Gitea have this call. Forgejo has no API call for it, so the command exits 69 there.",
 		Output:  "One line: `ok`.",
 		Exits:   []string{"0 resolved, or the thread had that state already", "1 the call failed or the thread is not found", "64 usage error", "69 no usable driver, or this host cannot resolve a review thread"},
 		Hints: map[string]string{
@@ -918,7 +918,7 @@ var Tree = []Verb{
 	{
 		Noun: "thread", Name: "unresolve",
 		Usage:   "vcs thread unresolve <thread-id>",
-		Summary: "Open one resolved review thread again. Take the thread id from vcs pr feedback list. GitHub has this call, through GraphQL. Forgejo and Gitea have no API call for it, so the command exits 69 there.",
+		Summary: "Open one resolved review thread again. Take the thread id from vcs pr feedback list. GitHub and Gitea have this call. Forgejo has no API call for it, so the command exits 69 there.",
 		Output:  "One line: `ok`.",
 		Exits:   []string{"0 opened, or the thread had that state already", "1 the call failed or the thread is not found", "64 usage error", "69 no usable driver, or this host cannot resolve a review thread"},
 		Hints: map[string]string{
