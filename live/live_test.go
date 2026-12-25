@@ -423,13 +423,10 @@ func TestReviewVerbs(t *testing.T) {
 	})
 	t.Run("reply and resolve", func(t *testing.T) {
 		if os.Getenv("VCS_LIVE_THREADS") != "1" {
-			// Forgejo has neither call. Gitea has both.
-			r := vcs(t, target("thread", "resolve", id)...)
-			if r.code == 69 {
-				exits(t, 69, "comment", "reply", id, "--body", "A live reply.")
-				exits(t, 69, "thread", "unresolve", id)
-				return
-			}
+			exits(t, 69, "comment", "reply", id, "--body", "A live reply.")
+			exits(t, 69, "thread", "resolve", id)
+			exits(t, 69, "thread", "unresolve", id)
+			return
 		}
 		ok(t, "thread", "resolve", id)
 		contains(t, "resolved", ok(t, "pr", "feedback", "list", "--pr", n, "--include-self").out, "true")

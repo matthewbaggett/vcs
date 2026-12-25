@@ -169,8 +169,10 @@ up() {
       "https://$addr/api/v1/user/repos" >/dev/null
 
   # Gitea reruns a job with a token. Forgejo needs a web session, which the stack has none of.
-  local session=1
+  local session=1 threads=1
   [ "$forge" != forgejo ] || session=0
+  # Gitea replies to a review thread and resolves it. Forgejo does neither.
+  [ "$forge" != forgejo ] || threads=0
 
   # Each forge reads its own workflow folder.
   local workflows=".$forge/workflows"
@@ -186,6 +188,7 @@ export VCS_LIVE_HOST=$addr
 export VCS_LIVE_REPO=tester/scratch
 export VCS_LIVE_WORKFLOWS=$workflows
 export VCS_LIVE_SESSION=$session
+export VCS_LIVE_THREADS=$threads
 export VCS_TOKEN=$token
 export SSL_CERT_FILE=$state/certs/cert.pem
 export GIT_SSL_CAINFO=$state/certs/cert.pem
