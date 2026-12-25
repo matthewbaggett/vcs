@@ -136,8 +136,8 @@ Released 2026-12-12.
 
 Released 2026-12-01.
 
-- Add the hook detection plan ([#122](https://git.grey.ooo/packages/vcs/pulls/122))
-- Add git hooks that run the quality gate through hk ([#121](https://git.grey.ooo/packages/vcs/pulls/121))
+- Add the plan to detect git checks ([#122](https://git.grey.ooo/packages/vcs/pulls/122))
+- Add git checks that run the quality gate through hk ([#121](https://git.grey.ooo/packages/vcs/pulls/121))
 - Add tests that need no network, and a report ([#132](https://git.grey.ooo/packages/vcs/pulls/132))
 - Own the verbs of the last six agent-standards scripts ([#139](https://git.grey.ooo/packages/vcs/pulls/139))
 - Add a safe list for the agent ([#140](https://git.grey.ooo/packages/vcs/pulls/140))
@@ -172,7 +172,7 @@ Released 2026-11-24.
 
 - Mark the wrapped scripts done in the plan ([#94](https://git.grey.ooo/packages/vcs/pulls/94))
 - Mark the heal script done in the thin scripts plan ([#95](https://git.grey.ooo/packages/vcs/pulls/95))
-- Show the message of the host in a refused call ([#96](https://git.grey.ooo/packages/vcs/pulls/96))
+- Show the message of the server in a refused call ([#96](https://git.grey.ooo/packages/vcs/pulls/96))
 
 ## Version 0.0.9
 
@@ -249,7 +249,7 @@ Released 2026-11-23.
 - Add a docs site ([#53](https://git.grey.ooo/packages/vcs/pulls/53))
 - Draw the site charts ([#55](https://git.grey.ooo/packages/vcs/pulls/55))
 - Drop the Vale replace ([#56](https://git.grey.ooo/packages/vcs/pulls/56))
-- Remove the host name from the site ([#60](https://git.grey.ooo/packages/vcs/pulls/60))
+- Remove the computer name from the site ([#60](https://git.grey.ooo/packages/vcs/pulls/60))
 - Link the public downloads on the site ([#62](https://git.grey.ooo/packages/vcs/pulls/62))
 - Show output on each command page ([#61](https://git.grey.ooo/packages/vcs/pulls/61))
 - Read the tea login token ([#64](https://git.grey.ooo/packages/vcs/pulls/64))
@@ -271,6 +271,6 @@ Released 2026-11-23.
 - Add the GitHub driver with the read verbs ([#24](https://git.grey.ooo/packages/vcs/pulls/24))
 - Add the CI artifact verbs ([#23](https://git.grey.ooo/packages/vcs/pulls/23))
 - Publish tagged releases to GitHub and Forgejo ([#33](https://git.grey.ooo/packages/vcs/pulls/33))
-- Add pr list, issue list, issue view and ci failed ([#36](https://git.grey.ooo/packages/vcs/pulls/36))
+- Add pr list, issue list, issue view and `ci failed` ([#36](https://git.grey.ooo/packages/vcs/pulls/36))
 - Add a coverage floor to the gate ([#37](https://git.grey.ooo/packages/vcs/pulls/37))
 - Use a new name for the token ([#38](https://git.grey.ooo/packages/vcs/pulls/38))

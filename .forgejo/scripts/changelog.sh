@@ -12,6 +12,9 @@
 # The script reads the merge commits from git, so the checkout needs the full history and the
 # tags.
 #
+# CHANGELOG.md is the record. An entry that it holds stays as it is, also in the release text,
+# so a change of words there lasts.
+#
 # VCS            the vcs binary (default: vcs)
 # CHANGELOG_URL  the web address of the repository, for the links
 # HEAD_BRANCH    for check: the branch of the pull request (default: the current branch)
