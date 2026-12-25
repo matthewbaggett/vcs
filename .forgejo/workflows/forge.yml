@@ -1,0 +1,43 @@
+# The live suite on a throwaway server of each forge and version. See docs/Live-Tests.md.
+# A job is green when the suite shows the known differences of test/forge/known only.
+name: Forge tests
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: forge-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  live:
+    name: ${{ matrix.forge }} ${{ matrix.version }}
+    runs-on: ubuntu-latest
+    container: ghcr.io/matthewbaggett/act-runner:php8.5-tools
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - { forge: forgejo, version: "15" }
+          - { forge: forgejo, version: "17" }
+          - { forge: gitea, version: "1.26" }
+          - { forge: gitea, version: "1.27" }
+    env:
+      FORGE_CI: "1"
+      FORGE_RUN: ${{ github.run_id }}-${{ strategy.job-index }}
+      # Fewer compiles at once, and an earlier memory cleanup. See issue 212.
+      GOFLAGS: -p=4
+      GOGC: "50"
+    steps:
+      - uses: actions/checkout@v7
+      - name: Run the live suite
+        run: test/forge/forge.sh test ${{ matrix.forge }} ${{ matrix.version }}
+      # The script removes its server itself. A cancel can stop it first.
+      - name: Remove the server
+        if: always()
+        run: test/forge/forge.sh down ${{ matrix.forge }}

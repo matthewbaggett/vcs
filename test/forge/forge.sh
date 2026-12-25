@@ -40,21 +40,34 @@ version_var() {
   case $1 in forgejo) echo FORGEJO_VERSION ;; gitea) echo GITEA_VERSION ;; esac
 }
 
+# In a CI job, FORGE_CI=1. FORGE_RUN then keeps jobs that share one Docker apart.
+project() {
+  echo "vcs-forge-$1${FORGE_RUN:+-$FORGE_RUN}"
+}
+
 compose() {
-  local forge=$1
+  local forge=$1 files=(-f "$here/compose.yml")
   shift
-  docker compose -p "vcs-forge-$forge" -f "$here/compose.yml" "$@"
+  [ -z "${FORGE_CI:-}" ] || files+=(-f "$here/compose.ci.yml")
+  docker compose -p "$(project "$forge")" "${files[@]}" "$@"
 }
 
 down() {
   local forge=$1
+  if [ -n "${FORGE_CI:-}" ]; then
+    [ ! -f "$FORGE_STATE/$forge/proxy.pid" ] || kill "$(cat "$FORGE_STATE/$forge/proxy.pid")" 2>/dev/null || true
+    docker network disconnect -f "$(project "$forge")_default" "$(hostname)" >/dev/null 2>&1 || true
+  fi
   compose "$forge" down -v --remove-orphans >/dev/null 2>&1 || die "cannot remove $forge"
   rm -rf "${FORGE_STATE:?}/$forge"
 }
 
 # start_runner registers a runner with a new secret, then starts it.
 start_runner() {
-  local addr=$1 secret uuid dir="$FORGE_STATE/forgejo/runner"
+  local addr=$1 secret uuid url dir="$FORGE_STATE/forgejo/runner"
+  url="https://$addr/"
+  # In CI the runner is next to a server that speaks http.
+  [ -z "${FORGE_CI:-}" ] || url=http://127.0.0.1:443/
   secret=$(openssl rand -hex 20)
   uuid=$(printf %s "$secret" | compose forgejo exec -T -u git forgejo forgejo forgejo-cli actions register \
     --secret-stdin --scope tester --labels ubuntu-latest --name test | tr -d '\r\n')
@@ -69,12 +82,28 @@ cache:
 server:
   connections:
     test:
-      url: https://$addr/
+      url: $url
       uuid: $uuid
       token: $secret
 EOF
   chmod 644 "$dir/config.yml"
-  compose forgejo up -d --no-deps forgejo-runner
+  if [ -z "${FORGE_CI:-}" ]; then
+    compose forgejo up -d --no-deps forgejo-runner
+  else
+    compose forgejo create --no-recreate forgejo-runner
+    compose forgejo cp "$dir" forgejo-runner:/etc/
+    compose forgejo start forgejo-runner
+  fi
+}
+
+# start_proxy joins the job to the network of the server and ends the TLS in the job.
+start_proxy() {
+  local forge=$1 addr=$2 state="$FORGE_STATE/$1"
+  docker network connect "$(project "$forge")_default" "$(hostname)"
+  (cd "$here/../.." && go build -tags live -o "$state/proxy" ./test/forge/proxy)
+  "$state/proxy" -listen "$addr:443" -upstream "http://$forge:443" \
+    -cert "$state/certs/cert.pem" -key "$state/certs/key.pem" >"$state/proxy.log" 2>&1 &
+  echo $! >"$state/proxy.pid"
 }
 
 # up starts a new server, then makes the user, the token and the scratch repository.
@@ -93,6 +122,7 @@ up() {
   chmod 644 "$state/certs/key.pem" "$state/certs/cert.pem"
 
   compose "$forge" up -d "$forge"
+  [ -z "${FORGE_CI:-}" ] || start_proxy "$forge" "$addr"
   local i
   for i in $(seq 1 120); do
     curl -fsS --cacert "$state/certs/cert.pem" "https://$addr/api/v1/version" >/dev/null 2>&1 && break

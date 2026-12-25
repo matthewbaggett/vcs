@@ -83,6 +83,19 @@ the token of the throwaway server.
 - A rerun of a job needs a web login. The stack has none, so `VCS_LIVE_SESSION=0` skips that
   one test.
 
+### Run by the workflow
+
+`.forgejo/workflows/forge.yml` runs `test` for each forge and version on each pull request. Each
+one is a check of its own. A job runs in a container and uses the Docker of the runner. It sets
+`FORGE_CI=1`, which changes the stack:
+
+- The server speaks `http`. The job joins its network, and `test/forge/proxy` ends `https` in
+  the job, on the same loopback address as a local run.
+- `docker compose cp` puts the runner settings in place, because a job cannot mount a file.
+- `FORGE_RUN` gives each job its own names, so jobs on one Docker stay apart.
+
+GitHub has no server image. The unit tests check its driver with recorded answers.
+
 ### Known differences
 
 Some verbs still differ from a real server. `test/forge/known/<forge>-<version>` names each test
