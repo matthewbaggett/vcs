@@ -443,7 +443,7 @@ var Tree = []Verb{
 	},
 	{
 		Noun: "release", Name: "create", Sends: true,
-		Usage:   "vcs release create <tag> [<file>...] [--title <text>] [--body <text> | --body-file <path>] [--target <ref>] [--draft] [--prerelease]",
+		Usage:   "vcs release create <tag> [<file>...] [--title <text>] [--body <text> | --body-file <path>] [--target <ref>] [--draft] [--prerelease] [--no-trace]",
 		Summary: "Make one release, and upload its files. With files, the release stays a draft until the last upload ends. The host makes the tag when it does not exist. The command lints the title and the text.",
 		Output:  "One row for each file: uploaded, name, address. Then one row: created, tag, address.",
 		Flags: []Flag{
@@ -453,6 +453,7 @@ var Tree = []Verb{
 			{"--target <ref>", "The branch or commit of a new tag. The default is the default branch."},
 			{"--draft", "Leave the release as a draft."},
 			{"--prerelease", "Mark the release as a prerelease."},
+			{"--no-trace", "Send the text with no hidden trace line."},
 		},
 		Exits: []string{"0 created", "1 a call failed, or a release of the tag exists. After a failed upload the release stays a draft", "64 usage error, a bad tag, or a bad file", "65 a guard rule or the prose lint refuses the text, and the command sends nothing", "69 no usable driver, or the driver has no release verbs"},
 		Hints: map[string]string{
@@ -465,7 +466,7 @@ var Tree = []Verb{
 	},
 	{
 		Noun: "release", Name: "edit", Sends: true,
-		Usage:   "vcs release edit <tag> [--title <text>] [--body <text> | --body-file <path>] [--target <ref>] [--draft | --publish] [--prerelease | --stable]",
+		Usage:   "vcs release edit <tag> [--title <text>] [--body <text> | --body-file <path>] [--target <ref>] [--draft | --publish] [--prerelease | --stable] [--no-trace]",
 		Summary: "Change one release. A flag that you leave out changes nothing. The command lints the new title and text.",
 		Output:  "One row: edited, tag, address.",
 		Flags: []Flag{
@@ -477,6 +478,7 @@ var Tree = []Verb{
 			{"--publish", "Publish a draft."},
 			{"--prerelease", "Mark the release as a prerelease."},
 			{"--stable", "Remove the prerelease mark."},
+			{"--no-trace", "Send the text with no hidden trace line."},
 		},
 		Exits: []string{"0 changed", "1 a call failed, no release has the tag, or two have it", "64 usage error, no change, or two flags that disagree", "65 a guard rule or the prose lint refuses the text, and the command sends nothing", "69 no usable driver, or the driver has no release verbs"},
 		Hints: map[string]string{

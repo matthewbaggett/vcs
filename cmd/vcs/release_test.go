@@ -57,6 +57,7 @@ type fakeRelease struct {
 	Commit string      `json:"target_commitish"`
 	Pre    bool        `json:"prerelease"`
 	Draft  bool        `json:"draft"`
+	Body   string      `json:"body"`
 	Assets []fakeAsset `json:"assets"`
 	Upload string      `json:"upload_url,omitempty"`
 }
@@ -231,9 +232,11 @@ func script(t *testing.T, in run) bool {
 	}
 	shim := filepath.Join(bin, "vcs")
 	write(t, shim, "#!/usr/bin/env bash\nVCS_SCRIPT_TEST='"+in.forge+" "+in.url+"' exec '"+self+"' \"$@\"\n")
+	notes := filepath.Join(bin, "notes.md")
+	write(t, notes, "## What changes\n\n- A new thing.\n")
 	cmd := exec.CommandContext(t.Context(), "bash", "../../.forgejo/scripts/release.sh", in.forge, dist)
 	cmd.Env = append(os.Environ(), "TAG="+in.tag, "VERSION="+version, "GITHUB_SHA="+in.sha, "HOST=https://forge.example",
-		"REPO=o/r", "TOKEN=x", "VCS="+shim, "WAIT=0", "PATH="+bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+		"REPO=o/r", "TOKEN=x", "VCS="+shim, "NOTES="+notes, "WAIT=0", "PATH="+bin+string(os.PathListSeparator)+os.Getenv("PATH"))
 	cmd.Env = append(cmd.Env, extra...)
 	cmd.Env = append(cmd.Env, in.env...)
 	out, err := cmd.CombinedOutput()
@@ -443,8 +446,10 @@ func TestReleaseWithTheBuiltBinary(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dist, name), built, 0o600); err != nil {
 		t.Fatal(err)
 	}
+	notes := filepath.Join(dir, "notes.md")
+	write(t, notes, "## What changes\n\n- A new thing.\n")
 	cmd := exec.CommandContext(t.Context(), "bash", "../../.forgejo/scripts/release.sh", "forgejo", dist)
-	cmd.Env = append(os.Environ(), "TAG=v1.0.0", "VERSION=v1.0.0", "PRERELEASE=false", "GITHUB_SHA=aaa", "HOST="+srv.URL,
+	cmd.Env = append(os.Environ(), "NOTES="+notes, "TAG=v1.0.0", "VERSION=v1.0.0", "PRERELEASE=false", "GITHUB_SHA=aaa", "HOST="+srv.URL,
 		"REPO=o/r", "TOKEN=x", "WAIT=0", "VCS=", "HOME="+dir, "XDG_CONFIG_HOME="+dir, "XDG_CACHE_HOME="+dir,
 		"VCS_CONFIG_DIR="+dir, "VCS_TOKEN=", "SSL_CERT_FILE="+cert, "DBUS_SESSION_BUS_ADDRESS=")
 	if out, err := cmd.CombinedOutput(); err != nil {
@@ -452,5 +457,9 @@ func TestReleaseWithTheBuiltBinary(t *testing.T) {
 	}
 	if len(fake.releases) != 1 || fake.releases[0].Draft || fake.releases[0].files()[name] != string(built) {
 		t.Errorf("%d releases", len(fake.releases))
+	}
+	// The page holds the release text, with no trace line.
+	if body := fake.releases[0].Body; body != "## What changes\n\n- A new thing.\n" {
+		t.Errorf("text: %q", body)
 	}
 }

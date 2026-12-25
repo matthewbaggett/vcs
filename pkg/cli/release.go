@@ -23,7 +23,7 @@ var releaseTagRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._+/@-]{0,127}$`)
 var releaseFlags = map[string]string{
 	"limit": "list", "title": "create edit", "body": "create edit", "body-file": "create edit",
 	"target": "create edit", "draft": "create edit", "prerelease": "create edit",
-	"publish": "edit", "stable": "edit", "replace": "upload download", "with-tag": "delete", "dir": "download",
+	"publish": "edit", "stable": "edit", "no-trace": "create edit", "replace": "upload download", "with-tag": "delete", "dir": "download",
 }
 
 // releaseTag says whether a tag has the form that the verbs send in an address.
@@ -109,7 +109,10 @@ func releaseCheck(env Env, v Verb, o *opts) int {
 			return code
 		}
 	}
-	o.flags["body"] = stampTrace(env, o.flags, o.flags["body"])
+	// A release page is for its readers, so the caller can leave the trace line out.
+	if o.flags["no-trace"] == "" {
+		o.flags["body"] = stampTrace(env, o.flags, o.flags["body"])
+	}
 	return -1
 }
 

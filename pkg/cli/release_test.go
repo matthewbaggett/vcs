@@ -288,3 +288,13 @@ func TestReleaseDeleteWithTag(t *testing.T) {
 		}
 	}
 }
+
+func TestReleaseNoTrace(t *testing.T) {
+	for _, args := range [][]string{{"create", "v3"}, {"edit", "v1"}} {
+		f := relHost()
+		all := append([]string{"release"}, append(args, "--body", "Text", "--no-trace")...)
+		if code, _, errs := run(t, f, nil, true, all...); code != ExitOK || strings.Contains(f.log[0], "trace") {
+			t.Errorf("%v: %d %q %q", args, code, errs, f.log)
+		}
+	}
+}

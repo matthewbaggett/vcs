@@ -14,7 +14,7 @@
 <p>Make one release, and upload its files. With files, the release stays a draft until the last upload ends. The host makes the tag when it does not exist. The command lints the title and the text.</p>
 <p>The command tree generates this page, so change the tree and not the page.</p>
 <h2 id="usage">Usage</h2>
-<pre><code class="language-text">vcs release create &lt;tag&gt; [&lt;file&gt;...] [--title &lt;text&gt;] [--body &lt;text&gt; | --body-file &lt;path&gt;] [--target &lt;ref&gt;] [--draft] [--prerelease]
+<pre><code class="language-text">vcs release create &lt;tag&gt; [&lt;file&gt;...] [--title &lt;text&gt;] [--body &lt;text&gt; | --body-file &lt;path&gt;] [--target &lt;ref&gt;] [--draft] [--prerelease] [--no-trace]
 </code></pre>
 <h2 id="output">Output</h2>
 <p>One row for each file: uploaded, name, address. Then one row: created, tag, address.</p>
@@ -73,6 +73,10 @@ created	v1.2.0	https://git.example/o/r/releases/tag/v1.2.0
 <tr>
 <td><code>--prerelease</code></td>
 <td>Mark the release as a prerelease.</td>
+</tr>
+<tr>
+<td><code>--no-trace</code></td>
+<td>Send the text with no hidden trace line.</td>
 </tr>
 </tbody>
 </table>

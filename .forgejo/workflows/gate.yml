@@ -53,8 +53,16 @@ jobs:
           if-no-files-found: ignore
       - name: Test
         run: test ! -f go.mod || go test ./...
-      - name: Test the changelog script
+      - name: Test the changelog scripts
         run: .forgejo/scripts/changelog.test.sh
+      # Each pull request says what it changes, in a file under .changelog/.
+      - name: Check the changelog file
+        if: github.event_name == 'pull_request'
+        env:
+          HEAD_BRANCH: ${{ github.head_ref }}
+        run: |
+          go build -o "$RUNNER_TEMP/vcs" ./cmd/vcs
+          VCS="$RUNNER_TEMP/vcs" .forgejo/scripts/changelog.sh check origin/main
       - name: Coverage floor
         run: test ! -f go.mod || { .claude/check-coverage.test.sh && .claude/check-coverage.sh; }
       - name: Lint prose
