@@ -11,6 +11,7 @@
 # HOST        the host of the repository that gets the release, with or without https://
 # REPO        that repository, as owner/name
 # TOKEN       the token for HOST
+# NOTES       the file with the text of the release. A v* release needs it.
 # VCS         the vcs binary (default: the Linux build of this machine in the dist directory)
 # WAIT        seconds between two tries (default 30)
 #
@@ -25,6 +26,18 @@ usage() {
 }
 [ $# = 2 ] || usage
 dist=$2
+
+# A v* release must say what it adds. Fail before any call, not with an empty page.
+notes=""
+case $TAG in
+  v*)
+    if [ -z "${NOTES:-}" ] || ! grep -q '[^[:space:]]' "$NOTES" 2> /dev/null; then
+      echo "release: $TAG has no release text. NOTES must name a file that holds it" >&2
+      exit 1
+    fi
+    notes=$(cd "$(dirname "$NOTES")" && pwd)/$(basename "$NOTES")
+    ;;
+esac
 
 case $1 in
   forgejo) export VCS_TOKEN="$TOKEN" ;;
@@ -117,7 +130,9 @@ if ! there 2> /dev/null; then
   if [ "${ROLLING:-}" = 1 ]; then
     body="Build of commit $GITHUB_SHA ($VERSION). It follows main. For a stable version, take the latest release."
   fi
-  create=(release create "$TAG" --draft --target "$GITHUB_SHA" --body "$body")
+  text=(--body "$body")
+  if [ -n "$notes" ]; then text=(--body-file "$notes" --no-trace); fi
+  create=(release create "$TAG" --draft --target "$GITHUB_SHA" "${text[@]}")
   if [ "$PRERELEASE" = true ]; then create+=(--prerelease); fi
   # GitHub refuses the release until the mirror holds the commit. The forge can also make the
   # release and then lose the answer. `release create` reads the list before it sends, and it
@@ -131,6 +146,11 @@ if ! there 2> /dev/null; then
     fi
     sleep "${WAIT:-30}"
   done
+fi
+
+# A release that a first run left, or that a person made, gets the text too.
+if [ -n "$notes" ]; then
+  again release edit "$TAG" --body-file "$notes" --no-trace
 fi
 
 # --replace removes the file of this name first. A broken upload can leave one.

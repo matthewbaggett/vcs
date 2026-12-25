@@ -7,7 +7,7 @@ The command tree generates this page, so change the tree and not the page.
 ## Usage
 
 ```text
-vcs release create <tag> [<file>...] [--title <text>] [--body <text> | --body-file <path>] [--target <ref>] [--draft] [--prerelease]
+vcs release create <tag> [<file>...] [--title <text>] [--body <text> | --body-file <path>] [--target <ref>] [--draft] [--prerelease] [--no-trace]
 ```
 
 ## Output
@@ -40,6 +40,7 @@ created	v1.2.0	https://git.example/o/r/releases/tag/v1.2.0
 | `--target <ref>` | The branch or commit of a new tag. The default is the default branch. |
 | `--draft` | Leave the release as a draft. |
 | `--prerelease` | Mark the release as a prerelease. |
+| `--no-trace` | Send the text with no hidden trace line. |
 
 ## Exit codes
 

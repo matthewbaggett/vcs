@@ -44,7 +44,8 @@ enforcement](site/language-enforcement.html).
 ## Install
 
 Each release holds six binaries and one checksum file. Get them from [the latest
-release](https://github.com/matthewbaggett/vcs/releases/latest).
+release](https://github.com/matthewbaggett/vcs/releases/latest). [The changelog](CHANGELOG.md)
+lists what each release adds.
 
 | System | Chip | File |
 |---|---|---|
