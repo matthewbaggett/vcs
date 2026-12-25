@@ -469,13 +469,14 @@ func ensureWorkflow(t *testing.T) {
 	t.Helper()
 	vcs(t, "git", "branch", "switch", "main")
 	git(t, "pull", "-q", "--ff-only")
-	if _, err := os.Stat(filepath.Join(cloneDir, ".forgejo/workflows/live.yml")); err == nil {
+	file := envOr("VCS_LIVE_WORKFLOWS", ".forgejo/workflows") + "/live.yml"
+	if _, err := os.Stat(filepath.Join(cloneDir, file)); err == nil {
 		return
 	}
 	// A new server has no workflow yet. Its commit must not need a workflow linter on the machine.
 	writeFile(t, ".vcs.toml", "[checks]\nactionlint = \"off\"\nyamllint = \"off\"\n")
 	git(t, "add", ".vcs.toml")
-	landChange(t, "ci/live-workflow-"+stamp, ".forgejo/workflows/live.yml", workflow, true)
+	landChange(t, "ci/live-workflow-"+stamp, file, workflow, true)
 }
 
 func TestCI(t *testing.T) {
@@ -494,17 +495,27 @@ func TestCI(t *testing.T) {
 		}
 		return false
 	})
+	// A server with no job list, such as Forgejo 15, makes the verbs that need one exit 69.
+	// Not ok(): that answer must not stop the other subtests.
+	jobs := vcs(t, target("ci", "jobs", run)...)
+	noJobs := jobs.code == 69
 	t.Run("jobs", func(t *testing.T) {
+		if noJobs {
+			t.Skip("this server has no job list")
+		}
 		r := ok(t, "ci", "jobs", run)
 		contains(t, "jobs", r.out, "hello")
 	})
 	var job string
-	for _, r := range rows(ok(t, "ci", "jobs", run).out) {
+	for _, r := range rows(jobs.out) {
 		if len(r) > 2 && r[1] == "hello" {
 			job = r[0]
 		}
 	}
 	t.Run("log", func(t *testing.T) {
+		if noJobs {
+			t.Skip("this server has no job list")
+		}
 		if job == "" {
 			t.Fatal("no job")
 		}
@@ -530,7 +541,11 @@ func TestCI(t *testing.T) {
 		_ = before
 	})
 	t.Run("rerun failed needs a failed job", func(t *testing.T) {
-		exits(t, 1, "ci", "rerun", run, "--failed")
+		want := 1
+		if noJobs {
+			want = 69
+		}
+		exits(t, want, "ci", "rerun", run, "--failed")
 	})
 	t.Run("failed and watch on a pull request", func(t *testing.T) {
 		n := landChange(t, "fix/live-watch-"+stamp, "watch-"+stamp+".txt", "watch", false)

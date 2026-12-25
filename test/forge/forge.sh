@@ -40,21 +40,60 @@ version_var() {
   case $1 in forgejo) echo FORGEJO_VERSION ;; gitea) echo GITEA_VERSION ;; esac
 }
 
+# In a CI job, FORGE_CI=1. FORGE_RUN then keeps jobs that share one Docker apart.
+project() {
+  local run=${FORGE_RUN:-}
+  # A Compose project name takes no dot, and a version has one.
+  echo "vcs-forge-$1${run:+-${run//./}}"
+}
+
 compose() {
-  local forge=$1
+  local forge=$1 files=(-f "$here/compose.yml")
   shift
-  docker compose -p "vcs-forge-$forge" -f "$here/compose.yml" "$@"
+  [ -z "${FORGE_CI:-}" ] || files+=(-f "$here/compose.ci.yml")
+  docker compose -p "$(project "$forge")" "${files[@]}" "$@"
 }
 
 down() {
   local forge=$1
+  if [ -n "${FORGE_CI:-}" ]; then
+    [ ! -f "$FORGE_STATE/$forge/proxy.pid" ] || kill "$(cat "$FORGE_STATE/$forge/proxy.pid")" 2>/dev/null || true
+    docker network disconnect -f "$(project "$forge")_default" "$(hostname)" >/dev/null 2>&1 || true
+  fi
   compose "$forge" down -v --remove-orphans >/dev/null 2>&1 || die "cannot remove $forge"
   rm -rf "${FORGE_STATE:?}/$forge"
 }
 
-# start_runner registers a runner with a new secret, then starts it.
-start_runner() {
-  local addr=$1 secret uuid dir="$FORGE_STATE/forgejo/runner"
+# run_service starts the runner of a forge, with its settings from the runner folder. A CI job
+# cannot mount a folder, so it copies the folder in.
+run_service() {
+  local forge=$1
+  if [ -z "${FORGE_CI:-}" ]; then
+    compose "$forge" up -d --no-deps "$forge-runner"
+  else
+    compose "$forge" create --no-recreate "$forge-runner"
+    compose "$forge" cp "$FORGE_STATE/$forge/runner" "$forge-runner:/etc/"
+    compose "$forge" start "$forge-runner"
+  fi
+}
+
+# start_gitea_runner asks Gitea for a registration token. The runner registers with it.
+start_gitea_runner() {
+  local dir="$FORGE_STATE/gitea/runner"
+  mkdir -p "$dir"
+  # The runner runs as another user. The token is good for one throwaway server only.
+  compose gitea exec -T -u git gitea gitea actions generate-runner-token | tr -d '\r\n' >"$dir/token"
+  [ -s "$dir/token" ] || die "gitea gave no runner token"
+  chmod 644 "$dir/token"
+  run_service gitea
+}
+
+# start_forgejo_runner registers a runner with a new secret, then starts it.
+start_forgejo_runner() {
+  local addr=$1 secret uuid url dir="$FORGE_STATE/forgejo/runner"
+  url="https://$addr/"
+  # In CI the runner is next to a server that speaks http.
+  [ -z "${FORGE_CI:-}" ] || url=http://127.0.0.1:443/
   secret=$(openssl rand -hex 20)
   uuid=$(printf %s "$secret" | compose forgejo exec -T -u git forgejo forgejo forgejo-cli actions register \
     --secret-stdin --scope tester --labels ubuntu-latest --name test | tr -d '\r\n')
@@ -69,12 +108,22 @@ cache:
 server:
   connections:
     test:
-      url: https://$addr/
+      url: $url
       uuid: $uuid
       token: $secret
 EOF
   chmod 644 "$dir/config.yml"
-  compose forgejo up -d --no-deps forgejo-runner
+  run_service forgejo
+}
+
+# start_proxy joins the job to the network of the server and ends the TLS in the job.
+start_proxy() {
+  local forge=$1 addr=$2 state="$FORGE_STATE/$1"
+  docker network connect "$(project "$forge")_default" "$(hostname)"
+  (cd "$here/../.." && go build -tags live -o "$state/proxy" ./test/forge/proxy)
+  "$state/proxy" -listen "$addr:443" -upstream "http://$forge:443" \
+    -cert "$state/certs/cert.pem" -key "$state/certs/key.pem" >"$state/proxy.log" 2>&1 &
+  echo $! >"$state/proxy.pid"
 }
 
 # up starts a new server, then makes the user, the token and the scratch repository.
@@ -93,6 +142,7 @@ up() {
   chmod 644 "$state/certs/key.pem" "$state/certs/cert.pem"
 
   compose "$forge" up -d "$forge"
+  [ -z "${FORGE_CI:-}" ] || start_proxy "$forge" "$addr"
   local i
   for i in $(seq 1 120); do
     curl -fsS --cacert "$state/certs/cert.pem" "https://$addr/api/v1/version" >/dev/null 2>&1 && break
@@ -118,20 +168,24 @@ up() {
       -d '{"name":"scratch","auto_init":true,"default_branch":"main"}' \
       "https://$addr/api/v1/user/repos" >/dev/null
 
-  # Only Forgejo has a runner in the stack. TestCI skips on a server with none.
-  local ci=0
-  if [ "$forge" = forgejo ]; then
-    start_runner "$addr"
-    ci=1
-  fi
+  # Gitea reruns a job with a token. Forgejo needs a web session, which the stack has none of.
+  local session=1
+  [ "$forge" != forgejo ] || session=0
+
+  # Each forge reads its own workflow folder.
+  local workflows=".$forge/workflows"
+  case $forge in
+  forgejo) start_forgejo_runner "$addr" ;;
+  gitea) start_gitea_runner ;;
+  esac
 
   (
     umask 077
     cat >"$state/env" <<EOF
 export VCS_LIVE_HOST=$addr
 export VCS_LIVE_REPO=tester/scratch
-export VCS_LIVE_CI=$ci
-export VCS_LIVE_SESSION=0
+export VCS_LIVE_WORKFLOWS=$workflows
+export VCS_LIVE_SESSION=$session
 export VCS_TOKEN=$token
 export SSL_CERT_FILE=$state/certs/cert.pem
 export GIT_SSL_CAINFO=$state/certs/cert.pem
@@ -161,13 +215,43 @@ run_suite() {
   )
 }
 
+# red_tests prints each red test of a log. A test that is red only through a subtest is left out.
+red_tests() {
+  sed -n 's/^ *--- FAIL: \([^ ]*\).*/\1/p' "$1" | LC_ALL=C sort -u |
+    awk '{ name[NR] = $0 } END { for (i = 1; i <= NR; i++) { p = 0; for (j = 1; j <= NR; j++) if (index(name[j], name[i] "/") == 1) p = 1; if (!p) print name[i] } }'
+}
+
+# check_known compares the red tests of a run with the known differences of that server. A new
+# red test is an error. So is a known one that passed, because its line must then go.
+check_known() {
+  local log=$1 file=$2 code=$3 whole=$4 red known new fixed
+  red=$(red_tests "$log")
+  known=$(if [ -f "$file" ]; then sed 's/ *#.*//; /^$/d' "$file" | LC_ALL=C sort -u; fi)
+  # A build fault or a panic names no test. It is never a known difference.
+  if [ "$code" -ne 0 ] && { [ -z "$red" ] || grep -q '^panic:' "$log"; }; then
+    die "the suite did not run to its end"
+  fi
+  new=$(LC_ALL=C comm -23 <(printf '%s\n' "$red" | sed '/^$/d') <(printf '%s\n' "$known" | sed '/^$/d'))
+  [ -z "$new" ] || die "new differences on this server:"$'\n'"$new"
+  # A run with go test flags can leave tests out, so only a whole run shows that one now passes.
+  if [ "$whole" = 1 ]; then
+    fixed=$(LC_ALL=C comm -13 <(printf '%s\n' "$red" | sed '/^$/d') <(printf '%s\n' "$known" | sed '/^$/d'))
+    [ -z "$fixed" ] || die "these pass now. Remove them from ${file#"$here"/}:"$'\n'"$fixed"
+  fi
+  [ -z "$red" ] || echo "forge: only the known differences of ${file#"$here"/} are red"
+}
+
 test_forge() {
-  local forge=$1 version=$2
+  local forge=$1 version=$2 whole=1 code=0 log
   shift 2
+  [ -n "$version" ] || version=$(versions "$forge" | awk '{ print $NF }')
+  [ $# -eq 0 ] || [ "$*" = -v ] || whole=0
   trap 'down "$forge"' EXIT
   up "$forge" "$version"
-  echo "forge: the live suite on $forge ${version:-(default version)}"
-  run_suite "$forge" "$@"
+  echo "forge: the live suite on $forge $version"
+  log="$FORGE_STATE/$forge/suite.log"
+  run_suite "$forge" "$@" 2>&1 | tee "$log" || code=$?
+  check_known "$log" "$here/known/$forge-$version" "$code" "$whole"
 }
 
 # matrix runs each version of each forge, one after the other, and names each that failed.
@@ -178,8 +262,8 @@ matrix() {
       "${BASH_SOURCE[0]}" test "$forge" "$version" || bad="$bad $forge:$version"
     done
   done
-  [ -z "$bad" ] || die "the suite is red on$bad"
-  echo "forge: the suite is green on each version"
+  [ -z "$bad" ] || die "the suite has new differences on$bad"
+  echo "forge: each version shows its known differences only"
 }
 
 cmd=${1:-}
