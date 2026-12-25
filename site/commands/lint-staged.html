@@ -11,24 +11,24 @@
 <div class="layout">
 <main>
 <h1 id="the-vcs-lint-staged-command">The <code>vcs lint staged</code> command</h1>
-<p>Check what <code>vcs git commit</code> checks in the index: the staged Markdown, with Vale. It needs a <code>.vale.ini</code> at the top of the work tree.</p>
+<p>Check the staged Markdown of the index. Vale runs when the top of the work tree has a <code>.vale.ini</code>, as in <code>vcs git commit</code>. The inclusive-language check runs too, and a commit does not run it on files.</p>
 <p>The command tree generates this page, so change the tree and not the page.</p>
 <h2 id="usage">Usage</h2>
 <pre><code class="language-text">vcs lint staged
 </code></pre>
 <h2 id="output">Output</h2>
-<p>The <code>vcs: check staged-markdown</code> line of a commit. Each finding goes to stderr.</p>
+<p><code>vcs: lint staged: ok (&lt;n&gt; file(s))</code>. Each finding goes to stderr, with its file, line, column, rule, and checker.</p>
 <h2 id="example">Example</h2>
 <p>The output below is an example with made-up data, not a real run.</p>
 <pre><code class="language-text">$ vcs lint staged
-vcs: check staged-markdown: ok (2 file(s))
+vcs: lint staged: ok (2 file(s))
 </code></pre>
 <h2 id="exit-codes">Exit codes</h2>
 <ul>
 <li>0 no finding, or nothing to check</li>
-<li>1 not in a git work tree</li>
+<li>1 not in a git work tree, or git cannot read the index</li>
 <li>64 usage error</li>
-<li>65 a finding, or Vale cannot run</li>
+<li>65 a finding, or a checker cannot run</li>
 <li>69 this build cannot run git</li>
 </ul>
 <h2 id="agent-hints">Agent hints</h2>

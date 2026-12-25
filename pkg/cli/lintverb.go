@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -82,21 +83,72 @@ func lintResult(env Env, stops int, ok string) int {
 	return ExitOK
 }
 
-// lintStaged runs the text check that `vcs git commit` runs on the index.
+// lintStaged checks the staged Markdown of the index. Vale runs with the .vale.ini at the top of
+// the work tree, as in `vcs git commit`. The inclusive-language check runs too.
 func lintStaged(ctx context.Context, env Env) int {
 	if env.Exec == nil {
 		fprintln(env.Stderr, "vcs: this build can't run git")
 		return ExitUnavailable
 	}
 	g := gitRunner{ctx: ctx, env: env}
-	if _, code := g.query("rev-parse", "--show-toplevel"); code != 0 {
+	top, code := g.query("rev-parse", "--show-toplevel")
+	if code != 0 {
 		fprintln(env.Stderr, "vcs: this directory is not in a git work tree")
 		return ExitFail
 	}
-	if code := g.stagedMarkdown(); code >= 0 {
-		return code
+	list, code := g.query("diff", "--cached", "--name-only", "--diff-filter=ACM", "-z", "--", "*.md")
+	if code != 0 {
+		fprintln(env.Stderr, "vcs: git could not list the staged files")
+		return ExitFail
 	}
-	return ExitOK
+	var files []string
+	for _, f := range strings.Split(list, "\x00") {
+		if f != "" {
+			files = append(files, f)
+		}
+	}
+	if len(files) == 0 {
+		fprintln(env.Stdout, "vcs: lint staged: skipped (no staged Markdown)")
+		return ExitOK
+	}
+	checkers, err := stagedCheckers(env, top)
+	if err != nil {
+		fprintf(env.Stderr, "vcs: lint: Vale cannot start: %v\n", err)
+		return ExitLint
+	}
+	stops := 0
+	for _, f := range files {
+		var body bytes.Buffer
+		if c := env.Exec(ctx, "git", []string{"show", ":" + f}, &body, &bytes.Buffer{}); c != 0 {
+			fprintf(env.Stderr, "vcs: git could not read %s from the index\n", f)
+			return ExitFail
+		}
+		n, code := lintOne(env, checkers, f, filepath.Join(top, f), body.String())
+		if code != ExitOK {
+			return code
+		}
+		stops += n
+	}
+	return lintResult(env, stops, fmt.Sprintf("vcs: lint staged: ok (%d file(s))\n", len(files)))
+}
+
+// stagedCheckers gives the checkers of the staged files. The Vale of the working directory
+// makes way for the Vale of the .vale.ini at the top of the work tree.
+func stagedCheckers(env Env, top string) ([]lint.Checker, error) {
+	var out []lint.Checker
+	for _, c := range env.Checkers {
+		if _, vale := c.(*lint.Vale); !vale {
+			out = append(out, c)
+		}
+	}
+	if ini := filepath.Join(top, ".vale.ini"); env.NewVale != nil && isFile(ini) {
+		v, err := env.NewVale(ini)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, v)
+	}
+	return out, nil
 }
 
 // lintFiles checks files on disk. A directory stands for the Markdown files in it. With no
@@ -118,30 +170,41 @@ func lintFiles(ctx context.Context, paths []string, env Env) int {
 			fprintf(env.Stderr, "vcs: %v\n", err)
 			return ExitFail
 		}
-		var found []lint.Finding
-		for _, c := range env.Checkers {
-			got, err := checkFile(c, file, string(body))
-			if err != nil {
-				fprintf(env.Stderr, "vcs: lint: %s: %s: %v\n", file, c.Name(), err)
-				return ExitLint
-			}
-			found = append(found, got...)
+		n, code := lintOne(env, env.Checkers, file, file, string(body))
+		if code != ExitOK {
+			return code
 		}
-		// One report for each file, in order of position, whichever checker found it.
-		sort.SliceStable(found, func(i, j int) bool {
-			if found[i].Line != found[j].Line {
-				return found[i].Line < found[j].Line
-			}
-			return found[i].Column < found[j].Column
-		})
-		for _, f := range found {
-			line := fmt.Sprintf("%s:%d:%d: %s (%s) [%s]", file, f.Line, f.Column, f.Message, f.Rule, f.Checker)
-			if reportFinding(env, f, line) {
-				stops++
-			}
-		}
+		stops += n
 	}
 	return lintResult(env, stops, fmt.Sprintf("vcs: lint files: ok (%d file(s))\n", len(files)))
+}
+
+// lintOne runs each checker on the text of one file and prints one report, in order of
+// position. name goes into the report, and path is what Vale matches its sections on. It
+// returns the number of findings that stop a send, and an exit code when a checker fails.
+func lintOne(env Env, checkers []lint.Checker, name, path, body string) (int, int) {
+	var found []lint.Finding
+	for _, c := range checkers {
+		got, err := checkFile(c, path, body)
+		if err != nil {
+			fprintf(env.Stderr, "vcs: lint: %s: %s: %v\n", name, c.Name(), err)
+			return 0, ExitLint
+		}
+		found = append(found, got...)
+	}
+	sort.SliceStable(found, func(i, j int) bool {
+		if found[i].Line != found[j].Line {
+			return found[i].Line < found[j].Line
+		}
+		return found[i].Column < found[j].Column
+	})
+	stops := 0
+	for _, f := range found {
+		if reportFinding(env, f, fmt.Sprintf("%s:%d:%d: %s (%s) [%s]", name, f.Line, f.Column, f.Message, f.Rule, f.Checker)) {
+			stops++
+		}
+	}
+	return stops, ExitOK
 }
 
 // checkFile runs one checker on a file. Vale gets the path, so that the sections of the

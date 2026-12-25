@@ -1,6 +1,6 @@
 # The `vcs lint staged` command
 
-Check what `vcs git commit` checks in the index: the staged Markdown, with Vale. It needs a `.vale.ini` at the top of the work tree.
+Check the staged Markdown of the index. Vale runs when the top of the work tree has a `.vale.ini`, as in `vcs git commit`. The inclusive-language check runs too, and a commit does not run it on files.
 
 The command tree generates this page, so change the tree and not the page.
 
@@ -12,7 +12,7 @@ vcs lint staged
 
 ## Output
 
-The `vcs: check staged-markdown` line of a commit. Each finding goes to stderr.
+`vcs: lint staged: ok (<n> file(s))`. Each finding goes to stderr, with its file, line, column, rule, and checker.
 
 ## Example
 
@@ -20,15 +20,15 @@ The output below is an example with made-up data, not a real run.
 
 ```text
 $ vcs lint staged
-vcs: check staged-markdown: ok (2 file(s))
+vcs: lint staged: ok (2 file(s))
 ```
 
 ## Exit codes
 
 - 0 no finding, or nothing to check
-- 1 not in a git work tree
+- 1 not in a git work tree, or git cannot read the index
 - 64 usage error
-- 65 a finding, or Vale cannot run
+- 65 a finding, or a checker cannot run
 - 69 this build cannot run git
 
 ## Agent hints

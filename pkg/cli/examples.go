@@ -101,7 +101,7 @@ var Examples = map[string]string{
 	"help":              "$ vcs help session login\nusage: vcs session login [--user <name>]\n...",
 	"version":           "$ vcs version\nv0.0.6",
 	"lint files":        "$ vcs lint files docs\nvcs: lint files: ok (12 file(s))",
-	"lint staged":       "$ vcs lint staged\nvcs: check staged-markdown: ok (2 file(s))",
+	"lint staged":       "$ vcs lint staged\nvcs: lint staged: ok (2 file(s))",
 	"lint text":         "$ echo \"The network looks good.\" | vcs lint text\nvcs: lint text: ok",
 	"lexi":              "$ echo \"His network looks good\" | vcs lexi --stdin\n<stdin>\n  1:1-1:4  warning  `His` may be insensitive, when referring to a person, use `Their`, `Theirs`, `Them` instead  her-him  retext-equality\n\n⚠ 1 warning",
 	"alex":              "$ echo \"His network looks good\" | vcs alex --stdin\n<stdin>\n  1:1-1:4  warning  `His` may be insensitive, when referring to a person, use `Their`, `Theirs`, `Them` instead  her-him  retext-equality\n\n⚠ 1 warning",

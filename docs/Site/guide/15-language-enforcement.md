@@ -55,7 +55,7 @@ project does, and [Configuration](configuration.md) for the variables.
 | Command | What it checks |
 |---|---|
 | `vcs lint files [<path>...]` | Files on disk. With no path, the Markdown that git tracks here |
-| `vcs lint staged` | The staged Markdown, as `vcs git commit` does |
+| `vcs lint staged` | The staged Markdown, with Vale as in `vcs git commit`, and the inclusive-language check |
 | `vcs lint text` | A title or a body from stdin, as a send does |
 
 ## Why a controlled language

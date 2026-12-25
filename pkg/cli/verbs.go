@@ -1592,9 +1592,9 @@ var Tree = []Verb{
 	{
 		Noun: "lint", Name: "staged",
 		Usage:   "vcs lint staged",
-		Summary: "Check what `vcs git commit` checks in the index: the staged Markdown, with Vale. It needs a `.vale.ini` at the top of the work tree.",
-		Output:  "The `vcs: check staged-markdown` line of a commit. Each finding goes to stderr.",
-		Exits:   []string{"0 no finding, or nothing to check", "1 not in a git work tree", "64 usage error", "65 a finding, or Vale cannot run", "69 this build cannot run git"},
+		Summary: "Check the staged Markdown of the index. Vale runs when the top of the work tree has a `.vale.ini`, as in `vcs git commit`. The inclusive-language check runs too, and a commit does not run it on files.",
+		Output:  "`vcs: lint staged: ok (<n> file(s))`. Each finding goes to stderr, with its file, line, column, rule, and checker.",
+		Exits:   []string{"0 no finding, or nothing to check", "1 not in a git work tree, or git cannot read the index", "64 usage error", "65 a finding, or a checker cannot run", "69 this build cannot run git"},
 		Hints:   lintHints("run vcs lint staged with no argument"),
 	},
 	{

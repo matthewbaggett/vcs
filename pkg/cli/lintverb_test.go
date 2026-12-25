@@ -138,6 +138,26 @@ func TestLintStaged(t *testing.T) {
 	}
 }
 
+// The inclusive-language check runs on the staged content, with or without a .vale.ini.
+func TestLintStagedRunsTheLanguageCheck(t *testing.T) {
+	r := newStagedRepo(t, false)
+	t.Chdir(r.dir)
+	if code, out := lintRun(t, "", "staged"); code != ExitOK || !strings.Contains(out, "skipped (no staged Markdown)") {
+		t.Errorf("nothing staged: %d %q", code, out)
+	}
+	r.write("doc.md", "A foobar page.\n")
+	r.git("add", "doc.md")
+	r.write("doc.md", "A clean page.\n")
+	code, out := lintRun(t, "", "staged")
+	if code != ExitLint || !strings.Contains(out, "doc.md:1:3: no foobar") {
+		t.Errorf("staged: %d %q", code, out)
+	}
+	r.git("add", "doc.md")
+	if code, out := lintRun(t, "", "staged"); code != ExitOK || !strings.Contains(out, "lint staged: ok (1 file(s))") {
+		t.Errorf("clean: %d %q", code, out)
+	}
+}
+
 // The old names still run, but the help list and the command pages leave them out.
 func TestLintReplacesTheOldNamesInTheLists(t *testing.T) {
 	for _, n := range []string{"lexi", "alex", "vale"} {
