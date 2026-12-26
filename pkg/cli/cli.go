@@ -23,6 +23,7 @@ import (
 	"git.grey.ooo/packages/vcs/pkg/session"
 	"git.grey.ooo/packages/vcs/pkg/update"
 	"git.grey.ooo/packages/vcs/pkg/vault"
+	"git.grey.ooo/packages/vcs/pkg/watcher"
 )
 
 // Env is everything the verbs take from outside the process.
@@ -54,6 +55,9 @@ type Env struct {
 	// TokenClient builds a driver from what a client of the watcher sends: the kind of forge, its
 	// address, the repo, and the token. It reads no file and no vault.
 	TokenClient func(kind, base, repo, token string) (forge.Client, error)
+	// FollowPR asks the watcher for one pull request. It starts a watcher when none runs, and
+	// calls each with every answer until ctx ends. A nil value means no watcher.
+	FollowPR func(ctx context.Context, host, repo string, pr, interval int, each func(watcher.Message) bool) error
 	// NotifyClient builds a Forgejo driver for a server address and a token of a CI runner.
 	NotifyClient func(server, repo, token string) forge.Client
 	// QuietClient is NewClient for a call that must print nothing. Nil means NewClient.
@@ -121,6 +125,8 @@ type opts struct {
 	host   string
 	caller string
 	inputs []string // each --input value, in order
+	// atHost and atRepo are the repo that the command works on. A flag or the remote names it.
+	atHost, atRepo string
 }
 
 var ansiRe = regexp.MustCompile(`\x1b\[[0-9;]*m`)
@@ -877,6 +883,7 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 	case "stopwatch start", "stopwatch stop", "stopwatch cancel":
 		return stopwatchChange(ctx, v, c, env, o, host, repo)
 	}
+	o.atHost, o.atRepo = host, repo
 	code := call(ctx, v, c, env, o, n, limit, tail, runIndex)
 	noToken(ctx, env, host, repo, code)
 	return code

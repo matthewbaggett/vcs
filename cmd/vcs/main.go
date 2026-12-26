@@ -204,6 +204,7 @@ func main() {
 		QuietClient: client(io.Discard),
 		WatchDir:    updater("").CacheDir,
 		TokenClient: tokenClient,
+		FollowPR:    followPR(self),
 		NotifyClient: func(server, repo, token string) forge.Client {
 			return forgejo.New(forgejo.Config{BaseURL: server, Repo: repo, Token: token})
 		},

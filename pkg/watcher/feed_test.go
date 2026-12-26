@@ -140,6 +140,25 @@ func TestClientsShareTheReadsOfOneToken(t *testing.T) {
 	}
 }
 
+// A client that joins a feed must not get the state from before it asked.
+func TestANewClientGetsAReadOfNow(t *testing.T) {
+	f, dir, s := watching(t, map[string]string{"one": "old"})
+	s.minInterval = time.Hour
+	first := follow(t.Context(), t, dir, "one")
+	next(t, first)
+	f.set("one", "new")
+	second := follow(t.Context(), t, dir, "one")
+	for _, c := range []chan Message{second, first} {
+		if m := next(t, c); string(m.Snapshot) != `{"ci":"new"}` {
+			t.Fatalf("%+v", m)
+		}
+	}
+	// A third client gets an answer too, though nothing changed.
+	if m := next(t, follow(t.Context(), t, dir, "one")); string(m.Snapshot) != `{"ci":"new"}` {
+		t.Fatalf("%+v", m)
+	}
+}
+
 func TestAReadErrorHidesTheToken(t *testing.T) {
 	f, dir, _ := watching(t, map[string]string{})
 	got := follow(t.Context(), t, dir, "sesame")
