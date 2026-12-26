@@ -1,0 +1,40 @@
+# The `vcs watcher run` command
+
+Run the watcher in this terminal: the one background process of a user. It opens a socket that only you can open. The socket is in XDG_RUNTIME_DIR, else in the cache folder. It stops after 10 minutes with no client. No other verb uses it yet.
+
+The command tree generates this page, so change the tree and not the page.
+
+## Usage
+
+```text
+vcs watcher run
+```
+
+## Output
+
+Nothing.
+
+## Example
+
+The output below is an example with made-up data, not a real run.
+
+```text
+$ vcs watcher run
+```
+
+## Exit codes
+
+- 0 stopped
+- 1 a watcher already runs, or the socket did not open
+- 64 usage error
+
+## Agent hints
+
+A person never sees these. An agent sees one as a `vcs: next:` line on stderr.
+
+| Outcome | Hint |
+|---|---|
+| fail | read what vcs printed. See the watcher with vcs watcher status |
+| ok | none |
+| unavailable | none |
+| usage | run vcs watcher run with no argument |

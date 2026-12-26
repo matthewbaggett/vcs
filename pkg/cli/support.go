@@ -85,7 +85,7 @@ var supportLimits = map[string]struct {
 var localNouns = map[string]bool{
 	"git": true, "guard": true, "check": true, "hooks": true, "doctor": true, "docs": true,
 	"site": true, "help": true, "version": true, "lint": true, "lexi": true, "alex": true,
-	"vale": true, "update": true,
+	"vale": true, "update": true, "watcher": true,
 }
 
 // forgeSupport writes the forge table of one verb, or nothing for a verb that needs no forge.
