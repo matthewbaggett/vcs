@@ -740,12 +740,18 @@ func (g gitRunner) branch(v Verb, args []string) int {
 			d := g.defaultBranch()
 			if _, code := g.query("show-ref", "--verify", "--quiet", "refs/remotes/origin/"+d); code == 0 {
 				start = "origin/" + d
-			} else {
+			} else if _, code := g.query("rev-parse", "--verify", "--quiet", "HEAD"); code == 0 {
 				start = "HEAD"
 			}
 		}
 		g.note()
-		return g.run("switch", "--no-track", "-c", names[0], start)
+		sw := []string{"switch", "--no-track", "-c", names[0]}
+		// A repository with no commit has no start point. git then moves the unborn branch and
+		// keeps the staged files.
+		if start != "" {
+			sw = append(sw, start)
+		}
+		return g.run(sw...)
 	case "switch":
 		if len(names) != 1 || force || remote || strings.HasPrefix(names[0], "-") {
 			return usage(g.env, v)
