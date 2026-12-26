@@ -1,15 +1,28 @@
 package cli
 
 import (
+	"os"
 	"strings"
 
 	valecli "github.com/matthewbaggett/vale/v3/cli"
 )
 
+// grammarsURLVar is the variable that Vale reads for the address of its grammar files.
+const grammarsURLVar = "VALE_GRAMMARS_URL"
+
+// grammarsURL is the upstream release that holds the grammar files. A test changes it.
+var grammarsURL = "https://github.com/vale-cli/vale/releases/download/v3.28.1"
+
 // valeMain runs the Vale command line. `vcs vale` passes every argument through and returns
 // the exit code unchanged, so it matches the vale binary. It skips the flag parser, the verb
 // hints, and the prose checkers, because none of them may change the output.
 func valeMain(args []string, env Env) int {
+	// Vale picks the address of its grammar files from its release number, and the fork in
+	// this build has none. So `vale sync` gets the address here.
+	if os.Getenv(grammarsURLVar) == "" {
+		_ = os.Setenv(grammarsURLVar, grammarsURL)
+		defer func() { _ = os.Unsetenv(grammarsURLVar) }()
+	}
 	return valecli.Run(args, env.Stdin, env.Stdout, env.Stderr)
 }
 
