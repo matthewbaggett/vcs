@@ -126,3 +126,30 @@ func TestSessionLoginStopsBeforeThePasswordOnALockedVault(t *testing.T) {
 		t.Errorf("vcs asked for the password: %v %v", g.pasted, *users)
 	}
 }
+
+func TestSessionImportTakesABareRememberCookie(t *testing.T) {
+	g, _ := sessionRig(t, "", false)
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/user/login":
+			if c, err := r.Cookie("persistent"); err == nil && c.Value == "kept" {
+				http.SetCookie(w, &http.Cookie{Name: "session", Value: "good"})
+				w.WriteHeader(http.StatusSeeOther)
+			}
+		case "/user/settings":
+			if c, err := r.Cookie("session"); err != nil || c.Value != "good" {
+				w.WriteHeader(http.StatusSeeOther)
+			}
+		}
+	}))
+	t.Cleanup(s.Close)
+	g.env.BaseURL = func(string) string { return s.URL }
+	g.pasted = []string{"kept"}
+	if code := g.run(t, "session", "import"); code != ExitOK || g.out.String() != "ok\n" {
+		t.Fatalf("import: %d %q", code, g.err.String())
+	}
+	g.pasted = []string{"other"}
+	if code := g.run(t, "session", "import"); code != ExitFail {
+		t.Errorf("unknown value: %d %q", code, g.err.String())
+	}
+}

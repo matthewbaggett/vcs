@@ -1791,13 +1791,25 @@ func keepCookie(ctx context.Context, env Env, v Verb, base, host, input string) 
 	}
 	var remember session.Cookie
 	var err error
+	signIn := func(cookie string) error {
+		s, next, err := session.SignInAgain(ctx, base, session.Cookie{Name: cookie, Value: val})
+		if err == nil {
+			name, val, remember = s.Name, s.Value, next
+		}
+		return err
+	}
 	switch {
 	case session.IsRemember(name):
-		var s session.Cookie
-		s, remember, err = session.SignInAgain(ctx, base, session.Cookie{Name: name, Value: val})
-		name, val = s.Name, s.Value
+		err = signIn(name)
 	case name == "":
+		// A bare value can be either cookie, so try it as a session, then as a remember cookie.
 		name, err = session.CheckAny(ctx, base, val)
+		for _, cookie := range session.RememberNames {
+			if err == nil || signIn(cookie) == nil {
+				err = nil
+				break
+			}
+		}
 	default:
 		err = session.Check(ctx, base, name, val)
 	}

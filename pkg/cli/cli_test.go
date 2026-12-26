@@ -316,6 +316,10 @@ func TestSessionVerbs(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/user/login":
+			// Only the form signs in. A page with no good cookie gives no session.
+			if r.Method != http.MethodPost {
+				return
+			}
 			if err := r.ParseForm(); err != nil {
 				t.Error(err)
 			}
