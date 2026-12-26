@@ -259,6 +259,10 @@ func client(warn io.Writer) func(host, repo string) (forge.Client, error) {
 		if cfg.Token == "" {
 			cfg.Login, cfg.Password = forge.NetrcLogin(host)
 		}
+		// A short limit, because this runs before the command of the user.
+		keep, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		session.KeepAlive(keep, authSystem().Vault(), cfg.BaseURL, host)
+		cancel()
 		// A missing session is not an error here. A verb that needs one says so.
 		cfg.CookieName, cfg.Cookie, _ = session.Load(authSystem().Vault(), host)
 		cfg.Renew = func(ctx context.Context) (string, string, error) {

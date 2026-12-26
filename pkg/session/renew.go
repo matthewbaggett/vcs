@@ -2,10 +2,12 @@ package session
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
 	"strings"
+	"time"
 
 	"git.grey.ooo/packages/vcs/pkg/vault"
 )
@@ -70,6 +72,44 @@ func working(ctx context.Context, baseURL string, set []*http.Cookie) (string, s
 		}
 	}
 	return "", "", ErrNoSession
+}
+
+// KeepEvery is how long vcs leaves a session before it makes sure of it again.
+const KeepEvery = 12 * time.Hour
+
+// rotating names the remember cookie that the server replaces on each use, with a new end date.
+const rotating = "gitea_incredible"
+
+// KeepAlive keeps a stored session from an end through no use. Once in each KeepEvery it shows
+// the session to the server, and it renews a refused one. On Gitea it also uses the remember
+// cookie, which moves the end date of that cookie on. It does nothing for a host with no stored
+// session, and it reports nothing, because the call that needs the session does that.
+func KeepAlive(ctx context.Context, v *vault.Vault, baseURL, host string) {
+	data, ok, _ := v.Get(vault.SessionEntry(host))
+	var f file
+	if !ok || json.Unmarshal([]byte(data), &f) != nil || time.Since(f.Kept) < KeepEvery {
+		return
+	}
+	name, value, err := Load(v, host)
+	if err != nil {
+		return
+	}
+	var kept []Cookie
+	if f.Remember != nil {
+		kept = append(kept, *f.Remember)
+	}
+	// The time goes in first, so that a second vcs does not do the same work, and a server with
+	// no answer does not slow each call.
+	if Save(v, host, name, value, kept...) != nil {
+		return
+	}
+	if f.Remember != nil && f.Remember.Name == rotating {
+		if s, next, err := SignInAgain(ctx, baseURL, *f.Remember); err == nil {
+			_ = Save(v, host, s.Name, s.Value, next)
+			return
+		}
+	}
+	_, _, _ = Renew(ctx, v, baseURL, host)
 }
 
 // Renew returns a session that the server accepts. It keeps the stored session when that one is

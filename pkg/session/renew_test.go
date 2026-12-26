@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+
+	"git.grey.ooo/packages/vcs/pkg/vault"
 )
 
 // rememberForge is the web side of a forge. It accepts the session live, and it gives a new one
@@ -102,4 +104,40 @@ func TestRenewFailsWithoutAUsableRememberCookie(t *testing.T) {
 			t.Errorf("%v: %q %v", remember, value, err)
 		}
 	}
+}
+
+func TestKeepAliveWorksOnceInEachPeriod(t *testing.T) {
+	calls := 0
+	s := rememberForge(t, "keep", true)
+	counted := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		s.Config.Handler.ServeHTTP(w, r)
+	}))
+	t.Cleanup(counted.Close)
+	ctx := context.Background()
+	for _, tc := range []struct {
+		name, stored, remember, kept string
+	}{
+		{"a dead session", "dead", "persistent", "next"},
+		{"a good Gitea session", "live", "gitea_incredible", "keep"},
+	} {
+		v := testVault(t.TempDir())
+		old := `{"host":"h","name":"session","i_like_gitea":"` + tc.stored + `","remember":{"name":"` + tc.remember + `","value":"keep"}}`
+		if err := v.Put(vault.SessionEntry("h"), old, true); err != nil {
+			t.Fatal(err)
+		}
+		KeepAlive(ctx, v, counted.URL, "h")
+		if _, value, err := Load(v, "h"); err != nil || (tc.remember == "persistent" && value != "live") {
+			t.Errorf("%s: %q %v", tc.name, value, err)
+		}
+		if c, _ := Remembered(v, "h"); c.Value != tc.kept {
+			t.Errorf("%s: remember cookie %q", tc.name, c.Value)
+		}
+		before := calls
+		KeepAlive(ctx, v, counted.URL, "h")
+		if calls != before {
+			t.Errorf("%s: a second call asked the server", tc.name)
+		}
+	}
+	KeepAlive(ctx, testVault(t.TempDir()), counted.URL, "h")
 }

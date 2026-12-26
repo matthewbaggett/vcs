@@ -37,12 +37,14 @@ type file struct {
 	Value string `json:"i_like_gitea"`
 	// Remember is the cookie that can get a new session with no password.
 	Remember *Cookie `json:"remember,omitempty"`
+	// Kept is when vcs last made sure of the session.
+	Kept time.Time `json:"kept,omitzero"`
 }
 
 // Save keeps the cookie name and value of a host in the vault, with the remember cookie when
 // there is one.
 func Save(v *vault.Vault, host, name, value string, remember ...Cookie) error {
-	f := file{Host: host, Name: name, Value: value}
+	f := file{Host: host, Name: name, Value: value, Kept: time.Now()}
 	if len(remember) > 0 && remember[0].Value != "" {
 		f.Remember = &remember[0]
 	}
