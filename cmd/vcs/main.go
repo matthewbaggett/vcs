@@ -261,6 +261,9 @@ func client(warn io.Writer) func(host, repo string) (forge.Client, error) {
 		}
 		// A missing session is not an error here. A verb that needs one says so.
 		cfg.CookieName, cfg.Cookie, _ = session.Load(authSystem().Vault(), host)
+		cfg.Renew = func(ctx context.Context) (string, string, error) {
+			return session.Renew(ctx, authSystem().Vault(), cfg.BaseURL, host)
+		}
 		if kind == forge.KindGitea {
 			return gitea.New(cfg), nil
 		}

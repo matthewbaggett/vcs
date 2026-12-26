@@ -29,8 +29,19 @@ var (
 )
 
 // web calls a web route. It sends the session cookie when there is one. It sends no Origin
-// header, so the cross-origin check passes without a token.
+// header, so the cross-origin check passes without a token. A refused cookie gets one renewal.
 func (c *Client) web(ctx context.Context, method, path, ctype string, body []byte) (int, []byte, error) {
+	code, out, err := c.webOnce(ctx, method, path, ctype, body)
+	switch code {
+	case http.StatusSeeOther, http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound:
+		if err == nil && c.renew(ctx) {
+			return c.webOnce(ctx, method, path, ctype, body)
+		}
+	}
+	return code, out, err
+}
+
+func (c *Client) webOnce(ctx context.Context, method, path, ctype string, body []byte) (int, []byte, error) {
 	var rd io.Reader
 	if body != nil {
 		rd = bytes.NewReader(body)

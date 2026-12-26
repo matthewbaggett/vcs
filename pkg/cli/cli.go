@@ -1706,8 +1706,11 @@ func sessionVerb(ctx context.Context, v Verb, o opts, env Env) int {
 		}
 		// With no new account and no new password, a good session is enough.
 		if o.flags["user"] == "" && pass == "" {
-			if name, val, err := session.Load(env.vault(), host); err == nil && session.Check(ctx, base, name, val) == nil {
+			if _, _, err := session.Renew(ctx, env.vault(), base, host); err == nil {
 				fprintf(env.Stderr, "Already signed in to %s. For another account, pass --user.\n", host)
+				if _, ok := session.Remembered(env.vault(), host); !ok {
+					fprintln(env.Stderr, "vcs cannot renew this session. To let it, sign in again with --user.")
+				}
 				break
 			}
 		}
@@ -1721,21 +1724,25 @@ func sessionVerb(ctx context.Context, v Verb, o opts, env Env) int {
 				return ExitFail
 			}
 		}
-		name, val, err := session.Login(ctx, base, user, pass)
+		name, val, remember, err := session.Login(ctx, base, user, pass)
 		if errors.Is(err, session.ErrSecondFactor) && env.IsTerminal && env.ReadPassword != nil {
-			fprintf(env.Stderr, "%s needs a second factor, so take the session from your browser.\n", host)
-			fprintf(env.Stderr, "Sign in there, open the developer tools, and copy the value of the cookie `%s`.\n", session.Candidates[0])
+			fprintf(env.Stderr, "%s needs a second factor, so take a cookie from your browser.\n", host)
+			fprintf(env.Stderr, "Sign in there with `Remember this device` ticked, and open the developer tools.\n")
+			fprintf(env.Stderr, "Paste %s=value so that vcs can renew the session. Else paste the value of `%s`.\n", session.RememberNames[0], session.Candidates[0])
 			return keepCookie(ctx, env, v, base, host, pasteCookie(env))
 		}
 		if err != nil {
 			fprintf(env.Stderr, "vcs: %v\n", err)
 			return ExitFail
 		}
-		if err := session.Save(env.vault(), host, name, val); err != nil {
+		if err := session.Save(env.vault(), host, name, val, remember); err != nil {
 			fprintf(env.Stderr, "vcs: %v\n", err)
 			return ExitFail
 		}
 		saidSession(env, host, user)
+		if remember.Value == "" {
+			fprintln(env.Stderr, "The server set no cookie to remember the login, so vcs cannot renew this session.")
+		}
 	case "import":
 		if env.IsTerminal && env.ReadPassword != nil {
 			return keepCookie(ctx, env, v, base, host, pasteCookie(env))
@@ -1746,11 +1753,7 @@ func sessionVerb(ctx context.Context, v Verb, o opts, env Env) int {
 		}
 		return keepCookie(ctx, env, v, base, host, string(data))
 	case "status":
-		name, val, err := session.Load(env.vault(), host)
-		if err == nil {
-			err = session.Check(ctx, base, name, val)
-		}
-		if err != nil {
+		if _, _, err := session.Renew(ctx, env.vault(), base, host); err != nil {
 			fprintf(env.Stderr, "vcs: no good session for %s. %v\n", host, err)
 			return ExitNoSession
 		}
@@ -1786,17 +1789,23 @@ func keepCookie(ctx context.Context, env Env, v Verb, base, host, input string) 
 	if n, rest, ok := strings.Cut(val, "="); ok && n != "" && !strings.Contains(n, ";") {
 		name, val = n, rest
 	}
+	var remember session.Cookie
 	var err error
-	if name == "" {
+	switch {
+	case session.IsRemember(name):
+		var s session.Cookie
+		s, remember, err = session.SignInAgain(ctx, base, session.Cookie{Name: name, Value: val})
+		name, val = s.Name, s.Value
+	case name == "":
 		name, err = session.CheckAny(ctx, base, val)
-	} else {
+	default:
 		err = session.Check(ctx, base, name, val)
 	}
 	if err != nil {
 		fprintf(env.Stderr, "vcs: %v\n", err)
 		return ExitFail
 	}
-	if err := session.Save(env.vault(), host, name, val); err != nil {
+	if err := session.Save(env.vault(), host, name, val, remember); err != nil {
 		fprintf(env.Stderr, "vcs: %v\n", err)
 		return ExitFail
 	}

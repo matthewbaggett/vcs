@@ -45,8 +45,32 @@ func (c *Client) send(req *http.Request, path string) ([]byte, error) {
 	return body, nil
 }
 
+// renew gets a new session after a web route refused the cookie. It reports whether the cookie
+// changed, so that a second try has a point.
+func (c *Client) renew(ctx context.Context) bool {
+	if c.cfg.Renew == nil || c.cfg.Cookie == "" {
+		return false
+	}
+	name, value, err := c.cfg.Renew(ctx)
+	if err != nil || value == c.cfg.Cookie {
+		return false
+	}
+	c.cfg.CookieName, c.cfg.Cookie = name, value
+	return true
+}
+
 // webPost posts to a web route with the session cookie. These routes refuse a token.
 func (c *Client) webPost(ctx context.Context, path string) error {
+	err := c.webPostOnce(ctx, path)
+	// A dead session gives more than one answer, and a private repository says not found. The
+	// renewal changes the cookie only when the server refuses it, so any fault may ask.
+	if err != nil && c.renew(ctx) {
+		return c.webPostOnce(ctx, path)
+	}
+	return err
+}
+
+func (c *Client) webPostOnce(ctx context.Context, path string) error {
 	if c.cfg.Cookie == "" {
 		return forge.ErrNoSession
 	}

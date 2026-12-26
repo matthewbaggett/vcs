@@ -47,11 +47,11 @@ func fakeForge(t *testing.T, twoFactor bool) *httptest.Server {
 
 func TestLoginAndCheck(t *testing.T) {
 	srv := fakeForge(t, false)
-	_, v, err := Login(context.Background(), srv.URL, "me", "pw")
+	_, v, _, err := Login(context.Background(), srv.URL, "me", "pw")
 	if err != nil || v != "abc123" {
 		t.Fatalf("v=%q err=%v", v, err)
 	}
-	if _, _, err := Login(context.Background(), srv.URL, "me", "bad"); err == nil || !strings.Contains(err.Error(), "refused") {
+	if _, _, _, err := Login(context.Background(), srv.URL, "me", "bad"); err == nil || !strings.Contains(err.Error(), "refused") {
 		t.Errorf("bad password: %v", err)
 	}
 	if err := Check(context.Background(), srv.URL, CookieName, "nope"); !errors.Is(err, ErrNoSession) {
@@ -61,7 +61,7 @@ func TestLoginAndCheck(t *testing.T) {
 
 func TestLoginSecondFactor(t *testing.T) {
 	srv := fakeForge(t, true)
-	if _, _, err := Login(context.Background(), srv.URL, "me", "pw"); err == nil || !strings.Contains(err.Error(), "second factor") {
+	if _, _, _, err := Login(context.Background(), srv.URL, "me", "pw"); err == nil || !strings.Contains(err.Error(), "second factor") {
 		t.Fatalf("err=%v", err)
 	}
 }
@@ -124,7 +124,7 @@ func loginForge(t *testing.T, mode, cookie string) *httptest.Server {
 func TestLoginTakesTheCookieNameFromTheServer(t *testing.T) {
 	for _, name := range []string{"session", "i_like_forgejo", "i_like_gitea", "my_own_session"} {
 		srv := loginForge(t, "ok", name)
-		n, v, err := Login(context.Background(), srv.URL, "me", "pw")
+		n, v, _, err := Login(context.Background(), srv.URL, "me", "pw")
 		if err != nil || n != name || v != "abc123" {
 			t.Errorf("%s: n=%q v=%q err=%v", name, n, v, err)
 		}
@@ -133,7 +133,7 @@ func TestLoginTakesTheCookieNameFromTheServer(t *testing.T) {
 
 func TestLoginRedirectToLoginIsAFailedLogin(t *testing.T) {
 	srv := loginForge(t, "refuse", "i_like_forgejo")
-	_, _, err := Login(context.Background(), srv.URL, "me", "pw")
+	_, _, _, err := Login(context.Background(), srv.URL, "me", "pw")
 	if err == nil || !strings.Contains(err.Error(), "login failed") || !strings.Contains(err.Error(), `Location "/user/login"`) {
 		t.Fatalf("err=%v", err)
 	}
@@ -141,7 +141,7 @@ func TestLoginRedirectToLoginIsAFailedLogin(t *testing.T) {
 
 func TestLoginReportNamesCookiesNotValues(t *testing.T) {
 	srv := loginForge(t, "nocookie", "x")
-	_, _, err := Login(context.Background(), srv.URL, "me", "pw")
+	_, _, _, err := Login(context.Background(), srv.URL, "me", "pw")
 	if err == nil || !strings.Contains(err.Error(), "cookies set: [lang]") || strings.Contains(err.Error(), "en]") {
 		t.Fatalf("err=%v", err)
 	}

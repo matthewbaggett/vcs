@@ -24,6 +24,9 @@ type Config struct {
 	Password   string
 	Cookie     string // the value of the session cookie of a web session, for the web routes
 	CookieName string // the name of that cookie. Empty means session.CookieName
+	// Renew returns a session that the server accepts, from what the machine holds. The driver
+	// calls it when a web route refuses the cookie. It may be nil.
+	Renew      func(context.Context) (name, value string, err error)
 	HTTP       *http.Client
 	RetrySleep time.Duration // wait between log tries. Default 2s
 }
