@@ -1539,7 +1539,7 @@ var Tree = []Verb{
 	{
 		Noun: "hooks", Name: "run",
 		Usage:   "vcs hooks run <stage> [<message-file>] [--all] [--json]",
-		Summary: "Run one stage of hk.pkl with hk, on what changed. A commit stage takes the staged files. A push stage takes the commits since the upstream. It runs the check of each step, never the fix. It never calls git with a write. With no hk.pkl, it runs the common set of vcs, which .vcs.toml switches.",
+		Summary: "Run one stage of hk.pkl with hk, on what changed. A commit stage takes the staged files. A push stage takes the commits since the upstream. After a merge of the default branch, it takes only what the branch itself changes. It runs the check of each step, never the fix. It never calls git with a write. With no hk.pkl, it runs the common set of vcs, which .vcs.toml switches.",
 		Output:  "On standard error, one line for each step: `vcs: check <stage>/<step>:` then `ok`, `skipped`, `failed`, or `not run`. A step that did not pass shows its own output. A last line counts the steps and names the scope. With --json, one object on standard output holds the same data.",
 		Flags: []Flag{
 			{"--all", "Run on the whole tree."},

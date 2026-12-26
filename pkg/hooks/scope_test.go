@@ -87,6 +87,30 @@ func TestPushScopeOfANewBranch(t *testing.T) {
 	check(t, ResolveScope(context.Background(), dir, "pre-push"), ScopeRange, base, "commits since origin/main", "with space")
 }
 
+func TestPushScopeAfterAMergeOfMain(t *testing.T) {
+	dir := clone(t)
+	gitIn(t, dir, "switch", "--create", "feature/new")
+	commit(t, dir, "mine")
+	gitIn(t, dir, "push", "-u", "origin", "feature/new")
+
+	// main gets a file, and the branch merges it.
+	gitIn(t, dir, "switch", "main")
+	commit(t, dir, "theirs")
+	// The same state as after a fetch of a newer main.
+	gitIn(t, dir, "update-ref", "refs/remotes/origin/main", "main")
+	main := gitIn(t, dir, "rev-parse", "HEAD")
+	gitIn(t, dir, "switch", "feature/new")
+	gitIn(t, dir, "merge", "--no-edit", "main")
+
+	check(t, ResolveScope(context.Background(), dir, "pre-push"), ScopeRange, main, "commits since origin/main", "mine")
+
+	// Once the merge is on the remote, the upstream is the base again.
+	gitIn(t, dir, "push")
+	pushed := gitIn(t, dir, "rev-parse", "HEAD")
+	commit(t, dir, "next")
+	check(t, ResolveScope(context.Background(), dir, "pre-push"), ScopeRange, pushed, "commits since @{upstream}", "next")
+}
+
 func TestPushScopeWithNoRemote(t *testing.T) {
 	isolateGit(t)
 	dir := t.TempDir()

@@ -77,14 +77,15 @@ func stagedScope(git gitFunc) Scope {
 	return s
 }
 
-// pushScope takes the commits since the upstream, else since the default branch of origin.
+// pushScope takes the commits since the upstream, else since the default branch of origin. After
+// a merge of the default branch, it takes only the changes of the branch itself.
 func pushScope(git gitFunc) Scope {
-	refs := []string{"@{upstream}"}
+	var defaults []string
 	if head, ok := git("symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"); ok {
-		refs = append(refs, strings.TrimSpace(head))
+		defaults = append(defaults, strings.TrimSpace(head))
 	}
-	refs = append(refs, "origin/main", "origin/master")
-	for _, ref := range refs {
+	defaults = append(defaults, "origin/main", "origin/master")
+	for _, ref := range append([]string{"@{upstream}"}, defaults...) {
 		if _, ok := git("rev-parse", "--verify", "--quiet", ref+"^{commit}"); !ok {
 			continue
 		}
@@ -93,6 +94,9 @@ func pushScope(git gitFunc) Scope {
 			return tree("no common commit with " + ref)
 		}
 		sha := strings.TrimSpace(base)
+		if ref == "@{upstream}" {
+			sha, ref = pastMerge(git, defaults, sha, ref)
+		}
 		out, ok := git("diff", "--name-only", "--diff-filter=d", "-z", sha, "HEAD")
 		if !ok {
 			return tree("git cannot list the changes since " + ref)
@@ -100,6 +104,24 @@ func pushScope(git gitFunc) Scope {
 		return Scope{Kind: ScopeRange, Base: sha, Files: split(out), Reason: "commits since " + ref}
 	}
 	return tree("no upstream and no default branch")
+}
+
+// pastMerge moves the base when HEAD holds commits of the default branch that base lacks. A diff
+// from the old base would then hold files that only the default branch changed. The new base is
+// the common commit with the default branch. Else it returns base and ref as they are.
+func pastMerge(git gitFunc, defaults []string, base, ref string) (string, string) {
+	for _, d := range defaults {
+		out, ok := git("merge-base", d, "HEAD")
+		if !ok {
+			continue
+		}
+		common := strings.TrimSpace(out)
+		if _, old := git("merge-base", "--is-ancestor", common, base); old {
+			return base, ref
+		}
+		return common, d
+	}
+	return base, ref
 }
 
 // split cuts the zero-ended names of a git -z listing.
