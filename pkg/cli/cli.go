@@ -46,6 +46,8 @@ type Env struct {
 	ReadPassword func() (string, error)
 	// KnownUser returns the user name that an existing tea or fj login holds for a host, or "".
 	KnownUser func(host string) string
+	// Keys looks for the logins that the machine holds. Nil means that vcs looks for none.
+	Keys Keys
 	// RemoteURL returns the URL of the home remote.
 	RemoteURL func() (string, error)
 	// NewClient builds a driver for a host and a repo. It returns forge.ErrUnsupported
@@ -1713,6 +1715,10 @@ func sessionVerb(ctx context.Context, v Verb, o opts, env Env) int {
 				}
 				break
 			}
+		}
+		// With no password given, a login that the machine holds can stand in.
+		if pass == "" && env.IsTerminal && env.ReadPassword != nil && offerKeys(ctx, env, base, host, user) {
+			break
 		}
 		if user == "" || pass == "" {
 			if !env.IsTerminal || env.ReadPassword == nil {

@@ -20,6 +20,7 @@ import (
 	"git.grey.ooo/packages/vcs/pkg/forge/forgejo"
 	"git.grey.ooo/packages/vcs/pkg/forge/gitea"
 	"git.grey.ooo/packages/vcs/pkg/forge/github"
+	"git.grey.ooo/packages/vcs/pkg/keyfind"
 	"git.grey.ooo/packages/vcs/pkg/lint"
 	"git.grey.ooo/packages/vcs/pkg/session"
 	"git.grey.ooo/packages/vcs/pkg/update"
@@ -182,6 +183,10 @@ func main() {
 			}
 			return session.KnownUser(home, host)
 		},
+		Keys: &keyfind.Finder{Home: homeDir(), OS: runtime.GOOS, Run: func(ctx context.Context, name string, args ...string) (string, error) {
+			out, err := exec.CommandContext(ctx, name, args...).Output()
+			return string(out), err
+		}},
 		Exec: func(ctx context.Context, name string, args []string, stdout, stderr io.Writer) int {
 			cmd := exec.CommandContext(ctx, name, args...)
 			cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, stdout, stderr
@@ -233,6 +238,15 @@ func main() {
 	code := cli.Run(context.Background(), os.Args[1:], env)
 	daily(env.Update, os.Args[1:], term.IsTerminal(int(os.Stderr.Fd())), os.Stderr)
 	os.Exit(code)
+}
+
+// homeDir is the home folder of the user, or "" when the system names none.
+func homeDir() string {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return ""
+	}
+	return home
 }
 
 // client builds the driver of a host. It writes the reason for a host that it cannot name to warn.
