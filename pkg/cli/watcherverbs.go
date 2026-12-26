@@ -26,6 +26,7 @@ func watcherVerb(ctx context.Context, v Verb, o opts, env Env) int {
 			fprintf(env.Stderr, "vcs: %v\n", err)
 			return ExitFail
 		}
+		s.Reader = prReader(env)
 		ctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
 		defer stop()
 		if err := s.Serve(ctx); err != nil {
