@@ -5,6 +5,7 @@ package watcher
 import (
 	"fmt"
 	"os"
+	"os/exec"
 	"syscall"
 )
 
@@ -25,6 +26,9 @@ func private(path string) error {
 	}
 	return nil
 }
+
+// detach puts the program in a new session, outside the process group of the caller.
+func detach(cmd *exec.Cmd) { cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true} }
 
 // tryLock takes the lock, or fails at once when another process holds it.
 func tryLock(f *os.File) error { return syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB) }
