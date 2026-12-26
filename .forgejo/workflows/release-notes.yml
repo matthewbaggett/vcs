@@ -13,7 +13,7 @@ jobs:
     env:
       VCS_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: https://git.grey.ooo/actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Build vcs

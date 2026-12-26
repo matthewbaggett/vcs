@@ -19,7 +19,7 @@ jobs:
       GOFLAGS: -p=4
       GOGC: "50"
     steps:
-      - uses: actions/checkout@v7
+      - uses: https://git.grey.ooo/actions/checkout@v7
         with:
           fetch-depth: 0
       # The submodule URL is ssh. The runner has no key, so read it over https with the job token.
@@ -44,7 +44,7 @@ jobs:
       # A weekly pass reads the result here, with no local tool.
       - name: Keep the fault scan
         if: always()
-        uses: actions/upload-artifact@v3
+        uses: https://git.grey.ooo/actions/upload-artifact@v3
         with:
           name: fault-scan
           path: |
@@ -79,7 +79,7 @@ jobs:
       - name: Keep the behaviour report
         if: always()
         # Forgejo supports upload-artifact v3 only.
-        uses: actions/upload-artifact@v3
+        uses: https://git.grey.ooo/actions/upload-artifact@v3
         with:
           name: behaviour-report
           path: behaviour-report.md
