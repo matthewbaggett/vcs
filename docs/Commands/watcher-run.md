@@ -1,6 +1,6 @@
 # The `vcs watcher run` command
 
-Run the watcher in this terminal: the one background process of a user. It opens a socket that only you can open. The socket is in XDG_RUNTIME_DIR, else in the cache folder. It stops after 10 minutes with no client. No other verb uses it yet.
+Run the watcher in this terminal: the one background process of a user. It opens a socket that only you can open. The socket is in XDG_RUNTIME_DIR, else in the cache folder. It stops after 10 minutes with no client. You do not need to run it: pr watch and pr events start it, and share its reads of the forge. Set VCS_WATCHER=off to stop that, so each command reads the forge itself.
 
 The command tree generates this page, so change the tree and not the page.
 

@@ -125,6 +125,7 @@ type eventSource struct {
 	foreign bool
 	self    string // "" keeps your own text
 	warned  bool
+	from    *shared // the watcher, or nil
 }
 
 // prSnapshot is what one read of the forge finds about a pull request.
@@ -142,11 +143,24 @@ type prSnapshot struct {
 // poll reads the pull request once and returns the events that the place does not hold. It
 // records them in the place.
 func (s *eventSource) poll(ctx context.Context, p *eventPlace) ([]prEvent, error) {
-	snap, err := s.read(ctx)
-	if err != nil {
-		return nil, err
+	snap, ok := s.from.latest(ctx)
+	var err error
+	if !ok {
+		if snap, err = s.read(ctx); err != nil {
+			return nil, err
+		}
 	}
-	if snap.LocalMerge {
+	switch {
+	case !snap.LocalMerge:
+	// The watcher does not know the folder of the client, so it can leave this to a folder of
+	// another repo. The conflict list of the server stands in.
+	case s.foreign:
+		st, err := s.c.PRStatus(ctx, s.n)
+		if err != nil {
+			return nil, err
+		}
+		snap.Conflicted = st.ConflictedFiles
+	default:
 		if snap.Conflicted, err = mergeConflicts(ctx, s.env, s.remote, snap.Watch.Base, s.n); err != nil {
 			return nil, err
 		}
@@ -336,6 +350,9 @@ func events(ctx context.Context, c forge.Client, env Env, n int, o opts) int {
 	interval, _ := intFlag(o, "interval", 30)
 	timeout, _ := intFlag(o, "timeout", 3600)
 	follow := o.flags["follow"] == "true"
+	from, leave := followShared(ctx, env, c, o, n, interval)
+	defer leave()
+	src.from = from
 	enc := json.NewEncoder(env.Stdout)
 	enc.SetEscapeHTML(false)
 	for waited := 0; ; waited += interval {

@@ -219,10 +219,19 @@ func poll(ctx context.Context, c forge.Client, env Env, n int, o opts) int {
 	last := ""
 	jobs := jobTracker{draw: &o}
 	noJobs := false
+	from, leave := followShared(ctx, env, c, o, n, interval)
+	defer leave()
 	for {
-		ws, conflicted, fromServer, err := watchState(ctx, c, n)
-		if err != nil {
-			return fail(env, err)
+		var ws forge.WatchState
+		var conflicted []string
+		var fromServer bool
+		if snap, ok := from.latest(ctx); ok {
+			ws, conflicted, fromServer = snap.Watch, snap.Conflicted, !snap.LocalMerge
+		} else {
+			var err error
+			if ws, conflicted, fromServer, err = watchState(ctx, c, n); err != nil {
+				return fail(env, err)
+			}
 		}
 		if ws.State != "open" {
 			return result(ExitClosed, "the pull request is "+ws.State)
@@ -236,9 +245,12 @@ func poll(ctx context.Context, c forge.Client, env Env, n int, o opts) int {
 					return fail(env, err)
 				}
 				conflicted = s.ConflictedFiles
-			} else if conflicted, err = mergeConflicts(ctx, env, remote, ws.Base, n); err != nil {
-				fprintf(env.Stderr, "vcs: pr watch: %v\n", err)
-				return ExitFail
+			} else {
+				var err error
+				if conflicted, err = mergeConflicts(ctx, env, remote, ws.Base, n); err != nil {
+					fprintf(env.Stderr, "vcs: pr watch: %v\n", err)
+					return ExitFail
+				}
 			}
 		}
 

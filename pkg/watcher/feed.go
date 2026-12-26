@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"strings"
 	"time"
 )
@@ -42,6 +43,9 @@ type feed struct {
 	wake  chan struct{}
 	subs  map[chan Message]time.Duration
 	last  *Message
+	// fresh holds each client with no answer yet. Its first one comes from a read that starts
+	// after it asked, so it never gets a state from before.
+	fresh map[chan Message]bool
 }
 
 // subscribe adds a client to the feed of w, and makes the feed when it is new. The channel gets
@@ -54,19 +58,17 @@ func (s *Server) subscribe(ctx context.Context, w Watch) (chan Message, func()) 
 	defer s.mu.Unlock()
 	f := s.feeds[key]
 	if f == nil {
-		f = &feed{watch: w, wake: make(chan struct{}, 1), subs: map[chan Message]time.Duration{}}
+		f = &feed{watch: w, wake: make(chan struct{}, 1), subs: map[chan Message]time.Duration{}, fresh: map[chan Message]bool{}}
 		s.feeds[key] = f
 		s.reads.Go(func() { s.run(ctx, key, f) })
 	}
-	f.subs[ch] = every
-	if f.last != nil {
-		ch <- *f.last
-	}
+	f.subs[ch], f.fresh[ch] = every, true
 	wake(f.wake)
 	return ch, func() {
 		s.mu.Lock()
 		defer s.mu.Unlock()
 		delete(f.subs, ch)
+		delete(f.fresh, ch)
 		wake(f.wake)
 	}
 }
@@ -95,9 +97,11 @@ func (s *Server) run(ctx context.Context, key string, f *feed) {
 				every = d
 			}
 		}
+		asked := len(f.fresh) > 0
 		s.mu.Unlock()
 
-		if wait := every - time.Since(read); !read.IsZero() && wait > 0 {
+		// A new client is a request for a read now.
+		if wait := every - time.Since(read); !asked && !read.IsZero() && wait > 0 {
 			select {
 			case <-ctx.Done():
 				return
@@ -109,8 +113,11 @@ func (s *Server) run(ctx context.Context, key string, f *feed) {
 				continue
 			}
 		}
+		s.mu.Lock()
+		waiting := maps.Clone(f.fresh)
+		s.mu.Unlock()
 		read = time.Now()
-		s.publish(f, s.read(ctx, f.watch))
+		s.publish(f, s.read(ctx, f.watch), waiting)
 		if ctx.Err() != nil {
 			return
 		}
@@ -135,17 +142,23 @@ func (s *Server) read(ctx context.Context, w Watch) Message {
 	return Message{Type: "snapshot", PR: w.PR, Snapshot: body}
 }
 
-// publish sends m to each client of f, but only when it differs from the one before.
-func (s *Server) publish(f *feed, m Message) {
+// publish sends m to each client that waited for this read, and to the others when m differs
+// from the answer before.
+func (s *Server) publish(f *feed, m Message, waiting map[chan Message]bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if f.last != nil && f.last.Type == m.Type && f.last.Error == m.Error && bytes.Equal(f.last.Snapshot, m.Snapshot) {
-		return
-	}
+	same := f.last != nil && f.last.Type == m.Type && f.last.Error == m.Error && bytes.Equal(f.last.Snapshot, m.Snapshot)
 	f.last = &m
 	for ch := range f.subs {
-		// Drop the answer that the client did not take. Only publish and subscribe send, and both
-		// hold the lock.
+		switch {
+		case waiting[ch]:
+			delete(f.fresh, ch)
+		// A client that asked during this read gets the next one.
+		case same || f.fresh[ch]:
+			continue
+		}
+		// Drop the answer that the client did not take. Only publish sends, and it holds the
+		// lock.
 		select {
 		case <-ch:
 		default:
