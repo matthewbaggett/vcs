@@ -14,6 +14,8 @@ concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: false
 
+# The runner takes each action from a full address, so that a job does not need github.com.
+# git.grey.ooo keeps its own copies. It has none of download-artifact yet.
 env:
   CGO_ENABLED: "0"
   # Fewer compiles at once, and an earlier memory cleanup. Without these the runner can kill
@@ -30,7 +32,7 @@ jobs:
       version: ${{ steps.ver.outputs.version }}
       built: ${{ steps.go.outputs.built }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: https://git.grey.ooo/actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Name the version
@@ -84,14 +86,14 @@ jobs:
           cat notes.md
       - name: Keep the release text
         if: startsWith(github.ref, 'refs/tags/v')
-        uses: actions/upload-artifact@v3
+        uses: https://git.grey.ooo/actions/upload-artifact@v3
         with:
           name: notes-${{ steps.ver.outputs.version }}
           path: notes.md
       # Forgejo supports upload-artifact v3 only.
       - name: Upload the artifacts
         if: steps.go.outputs.built == 'true'
-        uses: actions/upload-artifact@v3
+        uses: https://git.grey.ooo/actions/upload-artifact@v3
         with:
           name: vcs-${{ steps.ver.outputs.version }}
           path: dist/*
@@ -108,15 +110,15 @@ jobs:
       REPO: ${{ github.repository }}
       TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: https://git.grey.ooo/actions/checkout@v7
       - name: Download the artifacts
-        uses: actions/download-artifact@v3
+        uses: https://code.forgejo.org/actions/download-artifact@v3
         with:
           name: vcs-${{ needs.build.outputs.version }}
           path: dist
       - name: Get the release text
         if: startsWith(github.ref, 'refs/tags/v')
-        uses: actions/download-artifact@v3
+        uses: https://code.forgejo.org/actions/download-artifact@v3
         with:
           name: notes-${{ needs.build.outputs.version }}
           path: notes
@@ -144,9 +146,9 @@ jobs:
       REPO: matthewbaggett/vcs
       TOKEN: ${{ secrets.GH_RELEASE_TOKEN }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: https://git.grey.ooo/actions/checkout@v7
       - name: Download the artifacts
-        uses: actions/download-artifact@v3
+        uses: https://code.forgejo.org/actions/download-artifact@v3
         with:
           name: vcs-${{ needs.build.outputs.version }}
           path: dist
@@ -171,16 +173,16 @@ jobs:
       REPO: matthewbaggett/vcs
       TOKEN: ${{ secrets.GH_RELEASE_TOKEN }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: https://git.grey.ooo/actions/checkout@v7
       - name: Download the artifacts
         if: env.TOKEN != ''
-        uses: actions/download-artifact@v3
+        uses: https://code.forgejo.org/actions/download-artifact@v3
         with:
           name: vcs-${{ needs.build.outputs.version }}
           path: dist
       - name: Get the release text
         if: env.TOKEN != ''
-        uses: actions/download-artifact@v3
+        uses: https://code.forgejo.org/actions/download-artifact@v3
         with:
           name: notes-${{ needs.build.outputs.version }}
           path: notes
@@ -208,7 +210,7 @@ jobs:
             echo "::error::The secret RELEASE_TOKEN is absent. See docs/ci/build.md."
             exit 1
           fi
-      - uses: actions/checkout@v7
+      - uses: https://git.grey.ooo/actions/checkout@v7
         with:
           ref: main
           fetch-depth: 0
@@ -231,7 +233,7 @@ jobs:
       GHCR_USER: matthewbaggett
       GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: https://git.grey.ooo/actions/checkout@v7
       # A v* tag makes <version> and latest. A main build makes dev-<short sha> and dev.
       - name: Build the image
         run: |
