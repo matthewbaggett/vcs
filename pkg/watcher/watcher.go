@@ -30,13 +30,27 @@ var (
 
 // Message is one line on the socket.
 type Message struct {
-	Type     string `json:"type"` // hello, status, stop, or error
+	Type     string `json:"type"` // hello, status, stop, watch, snapshot, or error
 	Protocol int    `json:"protocol,omitempty"`
 	Version  string `json:"version,omitempty"`
 	PID      int    `json:"pid,omitempty"`
 	Since    string `json:"since,omitempty"`
 	Clients  int    `json:"clients,omitempty"`
 	Error    string `json:"error,omitempty"`
+	// Watch is what a watch message asks for.
+	Watch *Watch `json:"watch,omitempty"`
+	// PR and Snapshot are the state of one pull request.
+	PR       int             `json:"pr,omitempty"`
+	Snapshot json.RawMessage `json:"snapshot,omitempty"`
+}
+
+// maxLine is the longest message on the socket. A snapshot holds each comment of a pull request.
+const maxLine = 16 << 20
+
+func scanner(conn net.Conn) *bufio.Scanner {
+	in := bufio.NewScanner(conn)
+	in.Buffer(nil, maxLine)
+	return in
 }
 
 // Dir names the folder of the socket and the lock: vcs/ under XDG_RUNTIME_DIR, else under the
@@ -59,11 +73,18 @@ func socketPath(dir string) string { return filepath.Join(dir, "watcher.sock") }
 
 // Server is a watcher that holds the lock and listens.
 type Server struct {
+	// Reader reads a pull request for the watch messages. Set it before Serve.
+	Reader      Reader
+	minInterval time.Duration
+	feeds       map[string]*feed
+	reads       sync.WaitGroup
+
 	version string
 	idle    time.Duration
 	started time.Time
 	lock    *os.File
 	ln      net.Listener
+	path    string
 
 	mu      sync.Mutex
 	clients map[net.Conn]bool
@@ -90,26 +111,44 @@ func Listen(dir, version string, idle time.Duration) (*Server, error) {
 		return nil, ErrRunning
 	}
 	// This process holds the lock, so an old watcher left any socket file here.
-	path := socketPath(dir)
-	if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
-		_ = lock.Close()
-		return nil, err
-	}
-	ln, err := (&net.ListenConfig{}).Listen(context.Background(), "unix", path)
+	ln, err := open(socketPath(dir))
 	if err != nil {
-		_ = lock.Close()
-		return nil, fmt.Errorf("open the socket %s: %w", path, err)
-	}
-	// The folder already keeps other users out. The mode of the socket is a second guard.
-	if err := os.Chmod(path, 0o600); err != nil {
-		_ = ln.Close()
 		_ = lock.Close()
 		return nil, err
 	}
 	return &Server{
-		version: version, idle: idle, started: time.Now(), lock: lock, ln: ln,
-		clients: map[net.Conn]bool{}, stop: make(chan struct{}),
+		version: version, idle: idle, started: time.Now(), lock: lock, ln: ln, path: socketPath(dir),
+		clients: map[net.Conn]bool{}, stop: make(chan struct{}), minInterval: MinInterval, feeds: map[string]*feed{},
 	}, nil
+}
+
+// open listens at path. It makes the socket under a second name, sets its mode, and only then
+// gives it its name. So no client ever sees a socket that other users can open.
+func open(path string) (net.Listener, error) {
+	made := path + ".new"
+	for _, p := range []string{path, made} {
+		if err := os.Remove(p); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return nil, err
+		}
+	}
+	ln, err := (&net.ListenConfig{}).Listen(context.Background(), "unix", made)
+	if err != nil {
+		return nil, fmt.Errorf("open the socket %s: %w", path, err)
+	}
+	// The listener knows the first name only, so Serve removes the socket itself.
+	if u, ok := ln.(*net.UnixListener); ok {
+		u.SetUnlinkOnClose(false)
+	}
+	// The folder already keeps other users out. The mode of the socket is a second guard.
+	err = os.Chmod(made, 0o600)
+	if err == nil {
+		err = os.Rename(made, path)
+	}
+	if err != nil {
+		_ = ln.Close()
+		return nil, err
+	}
+	return ln, nil
 }
 
 // Serve answers clients until a stop message, the end of ctx, or the idle time. It then closes
@@ -119,12 +158,16 @@ func (s *Server) Serve(ctx context.Context) error {
 	s.mu.Lock()
 	s.timer = time.AfterFunc(s.idle, s.idleOut)
 	s.mu.Unlock()
+	// reads is the context of each forge read. It ends with the watcher.
+	reads, cancel := context.WithCancel(ctx)
+	defer cancel()
 	go func() {
 		select {
 		case <-ctx.Done():
 			s.Stop()
 		case <-s.stop:
 		}
+		cancel()
 		_ = s.ln.Close()
 	}()
 	var fault error
@@ -139,7 +182,7 @@ func (s *Server) Serve(ctx context.Context) error {
 		s.join(conn)
 		wg.Go(func() {
 			defer s.leave(conn)
-			s.talk(conn)
+			s.talk(reads, conn)
 		})
 	}
 	s.Stop()
@@ -150,6 +193,12 @@ func (s *Server) Serve(ctx context.Context) error {
 	}
 	s.mu.Unlock()
 	wg.Wait()
+	cancel()
+	s.reads.Wait()
+	// This process still holds the lock, so no other watcher made the socket at this name.
+	if err := os.Remove(s.path); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		fault = errors.Join(fault, err)
+	}
 	// Closing the file frees the lock.
 	return errors.Join(fault, s.lock.Close())
 }
@@ -183,88 +232,171 @@ func (s *Server) leave(conn net.Conn) {
 }
 
 // talk answers one client. The first message must be hello with the same protocol number.
-func (s *Server) talk(conn net.Conn) {
-	in, out := bufio.NewScanner(conn), json.NewEncoder(conn)
+func (s *Server) talk(ctx context.Context, conn net.Conn) {
+	in, enc := scanner(conn), json.NewEncoder(conn)
+	var writes sync.Mutex
+	// send writes one message. A client that reads nothing for 10 seconds loses its connection.
+	send := func(m Message) {
+		writes.Lock()
+		defer writes.Unlock()
+		err := conn.SetWriteDeadline(time.Now().Add(10 * time.Second))
+		if err == nil {
+			err = enc.Encode(m)
+		}
+		if err != nil {
+			_ = conn.Close()
+		}
+	}
+	var forwards sync.WaitGroup
+	gone := make(chan struct{})
+	defer forwards.Wait()
+	defer close(gone)
 	greeted := false
 	for in.Scan() {
 		var m Message
 		if err := json.Unmarshal(in.Bytes(), &m); err != nil {
-			_ = out.Encode(Message{Type: "error", Error: "a message is one JSON object on one line"})
+			send(Message{Type: "error", Error: "a message is one JSON object on one line"})
 			return
 		}
 		switch {
 		case m.Type == "hello" && m.Protocol == Protocol:
 			greeted = true
-			_ = out.Encode(Message{Type: "hello", Protocol: Protocol, Version: s.version})
+			send(Message{Type: "hello", Protocol: Protocol, Version: s.version})
 		case m.Type == "hello":
-			_ = out.Encode(Message{Type: "error", Protocol: Protocol, Version: s.version,
+			send(Message{Type: "error", Protocol: Protocol, Version: s.version,
 				Error: fmt.Sprintf("the watcher speaks protocol %d, not %d", Protocol, m.Protocol)})
 			return
 		case !greeted:
-			_ = out.Encode(Message{Type: "error", Error: "send hello first"})
+			send(Message{Type: "error", Error: "send hello first"})
 			return
+		case m.Type == "watch" && m.Watch != nil && m.Watch.valid():
+			ch, leave := s.subscribe(ctx, *m.Watch)
+			forwards.Go(func() {
+				defer leave()
+				for {
+					select {
+					case <-gone:
+						return
+					case got := <-ch:
+						send(got)
+					}
+				}
+			})
+		case m.Type == "watch":
+			send(Message{Type: "error", Error: "a watch names kind, base, repo, and pr"})
 		case m.Type == "status":
 			s.mu.Lock()
 			// The caller is not one of the clients that it asks about.
 			n := len(s.clients) - 1
 			s.mu.Unlock()
-			_ = out.Encode(Message{Type: "status", Protocol: Protocol, Version: s.version, PID: os.Getpid(),
+			send(Message{Type: "status", Protocol: Protocol, Version: s.version, PID: os.Getpid(),
 				Since: s.started.UTC().Format(time.RFC3339), Clients: n})
 		case m.Type == "stop":
-			_ = out.Encode(Message{Type: "stop"})
+			send(Message{Type: "stop"})
 			s.Stop()
 			return
 		default:
-			_ = out.Encode(Message{Type: "error", Error: "unknown message " + m.Type})
+			send(Message{Type: "error", Error: "unknown message " + m.Type})
 		}
 	}
 }
 
-// Ask connects to the watcher of dir, says hello, sends one message, and returns the answer. It
-// returns ErrNotRunning when no watcher listens.
-func Ask(ctx context.Context, dir, version, kind string) (Message, error) {
+// client is one connection that said hello.
+type client struct {
+	conn net.Conn
+	in   *bufio.Scanner
+	out  *json.Encoder
+}
+
+func (c *client) read() (Message, error) {
+	var r Message
+	if !c.in.Scan() {
+		return r, errors.Join(errors.New("the watcher closed the connection"), c.in.Err())
+	}
+	err := json.Unmarshal(c.in.Bytes(), &r)
+	return r, err
+}
+
+func (c *client) exchange(m Message) (Message, error) {
+	if err := c.out.Encode(m); err != nil {
+		return Message{}, err
+	}
+	r, err := c.read()
+	if err == nil && r.Type == "error" {
+		err = errors.New(r.Error)
+	}
+	return r, err
+}
+
+// connect opens a connection to the watcher of dir and says hello. It returns ErrNotRunning when
+// no watcher listens. The connection ends at the deadline of ctx.
+func connect(ctx context.Context, dir, version string) (*client, error) {
 	path := socketPath(dir)
 	// Nothing goes to a socket that another user could have made.
 	for _, p := range []string{dir, path} {
 		if err := private(p); err != nil {
 			if errors.Is(err, fs.ErrNotExist) {
-				return Message{}, ErrNotRunning
+				return nil, ErrNotRunning
 			}
-			return Message{}, err
+			return nil, err
 		}
 	}
-	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
-	defer cancel()
 	var d net.Dialer
 	conn, err := d.DialContext(ctx, "unix", path)
 	if err != nil {
-		return Message{}, ErrNotRunning
+		return nil, ErrNotRunning
 	}
-	defer func() { _ = conn.Close() }()
 	if end, ok := ctx.Deadline(); ok {
 		if err := conn.SetDeadline(end); err != nil {
-			return Message{}, err
+			_ = conn.Close()
+			return nil, err
 		}
 	}
-	in, out := bufio.NewScanner(conn), json.NewEncoder(conn)
-	exchange := func(m Message) (Message, error) {
-		var r Message
-		if err := out.Encode(m); err != nil {
-			return r, err
-		}
-		if !in.Scan() {
-			return r, errors.Join(errors.New("the watcher closed the connection"), in.Err())
-		}
-		if err := json.Unmarshal(in.Bytes(), &r); err != nil {
-			return r, err
-		}
-		if r.Type == "error" {
-			return r, errors.New(r.Error)
-		}
-		return r, nil
+	c := &client{conn: conn, in: scanner(conn), out: json.NewEncoder(conn)}
+	if _, err := c.exchange(Message{Type: "hello", Protocol: Protocol, Version: version}); err != nil {
+		_ = conn.Close()
+		return nil, err
 	}
-	if _, err := exchange(Message{Type: "hello", Protocol: Protocol, Version: version}); err != nil {
+	return c, nil
+}
+
+// Ask connects to the watcher of dir, sends one message, and returns the answer. It returns
+// ErrNotRunning when no watcher listens.
+func Ask(ctx context.Context, dir, version, kind string) (Message, error) {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	c, err := connect(ctx, dir, version)
+	if err != nil {
 		return Message{}, err
 	}
-	return exchange(Message{Type: kind})
+	defer func() { _ = c.conn.Close() }()
+	return c.exchange(Message{Type: kind})
+}
+
+// Follow asks the watcher of dir for one pull request, and calls each with every snapshot and
+// read error. It returns when each returns false, or ctx ends, or the connection drops.
+func Follow(ctx context.Context, dir, version string, w Watch, each func(Message) bool) error {
+	c, err := connect(ctx, dir, version)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = c.conn.Close() }()
+	// A read that waits ends when ctx does.
+	stop := context.AfterFunc(ctx, func() { _ = c.conn.Close() })
+	defer stop()
+	if err := c.out.Encode(Message{Type: "watch", Watch: &w}); err != nil {
+		return err
+	}
+	for {
+		m, err := c.read()
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		if err != nil {
+			return err
+		}
+		if !each(m) {
+			return nil
+		}
+	}
 }
