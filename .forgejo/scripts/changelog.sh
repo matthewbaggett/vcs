@@ -56,10 +56,11 @@ fragments() {
 # Print the text of one section of a pull request, with no blank line at each end.
 section() {
   awk -F'\t' '
-    $1 == "comment" && NF == 3 { exit }
-    /^<!--/ { exit }
+    $1 == "comment" && NF == 3 { done = 1 }
+    /^<!--/ { done = 1 }
+    done { next }
     /^## / { on = ($0 ~ /^## What changes for you[[:space:]]*$/); next }
-    on && /^[[:space:]]*$/ { if (seen) blank++; next }
+    on &&/^[[:space:]]*$/ { if (seen) blank++; next }
     on { while (blank) { print ""; blank-- } print; seen = 1 }
   '
 }
@@ -87,7 +88,8 @@ item() {
 # Print the entry of one tag.
 entry() {
   local tag=$1 before range sha subject title number text link files file date
-  before=$(tags | awk -v t="$tag" '$0 == t { print last; exit } { last = $0 }')
+  # awk must read to the end. An early exit can break the pipe and fail the script with 141.
+  before=$(tags | awk -v t="$tag" '$0 == t { print last; found = 1 } !found { last = $0 }')
   range=$tag
   [ -z "$before" ] || range=$before..$tag
   date=$(git log -1 --format=%cs "$tag")
