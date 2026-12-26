@@ -1,6 +1,6 @@
 # The `vcs subscribe` command
 
-Ask for news of one item. It records the item and returns at once. Then vcs subscribe wait reads each item. The list belongs to the session in this worktree. VCS_SESSION names a session, else the session id of Claude Code or OpenCode does.
+Ask for news of one item. It records the item and returns at once. Then vcs subscribe wait reads each item. The list belongs to the session in this worktree, and it ends 7 days after the last command that used it. vcs pr create and vcs git push add what they make. VCS_SESSION names a session, else the session id of Claude Code or OpenCode does.
 
 The command tree generates this page, so change the tree and not the page.
 

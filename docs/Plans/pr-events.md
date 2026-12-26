@@ -34,7 +34,8 @@ Each event is one JSON object on one line.
 A linked issue is one that the pull request body names with `close`, `fix`, or `resolve`.
 
 `vcs subscribe wait` prints the same lines for many items. It names an item with `pr`, `issue`,
-`branch`, or `tag`, and it adds the events `opened` and `release`.
+`branch`, or `tag`, and it adds the events `opened`, `release`, `assigned`, and
+`review_requested`. A review request wakes only when the writer of the pull request counts.
 
 ## Trust rule
 

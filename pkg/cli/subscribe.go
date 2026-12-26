@@ -20,9 +20,11 @@ import (
 
 // subscription is one item and what the last read of it found.
 type subscription struct {
-	Kind  string     `json:"kind"` // pr, issue, branch, or repo
-	Key   string     `json:"key,omitempty"`
-	Place eventPlace `json:"place"`
+	Kind string `json:"kind"` // pr, issue, branch, or repo
+	Key  string `json:"key,omitempty"`
+	// Branch is the head of a pull request that vcs subscribed, so that a push adds no branch item.
+	Branch string     `json:"branch,omitempty"`
+	Place  eventPlace `json:"place"`
 }
 
 func (s subscription) name() string { return strings.TrimSpace(s.Kind + " " + s.Key) }
@@ -30,19 +32,22 @@ func (s subscription) name() string { return strings.TrimSpace(s.Kind + " " + s.
 func (s subscription) same(t subscription) bool { return s.Kind == t.Kind && s.Key == t.Key }
 
 // eventKinds are the values that --on takes.
-var eventKinds = []string{"comment", "review", "inline", "push", "check", "conflict", "merged", "closed", "opened", "release"}
+var eventKinds = []string{"comment", "review", "inline", "push", "check", "conflict", "merged", "closed", "opened", "release", "assigned", "review_requested"}
+
+// subscriptionLife is how long a list lasts after the last command that used it.
+const subscriptionLife = 7 * 24 * time.Hour
 
 // repoReadLimit is the most issues, and the most pull requests, that a repo read looks at.
 const repoReadLimit = 50
 
 // subscriptionsPath names the list of one session. It lives in the git folder of the worktree, so
-// two worktrees never share a list.
-func subscriptionsPath(ctx context.Context, env Env, host, repo string) (string, error) {
+// two worktrees never share a list. The dir arguments go to git ahead of its verb, as in -C.
+func subscriptionsPath(ctx context.Context, env Env, host, repo string, dir ...string) (string, error) {
 	if env.Exec == nil {
 		return "", fmt.Errorf("this build can't run git")
 	}
-	out, code := gitOut(ctx, env, "rev-parse", "--path-format=absolute", "--git-dir")
-	if code != 0 {
+	out, code := gitOut(ctx, env, append(dir, "rev-parse", "--path-format=absolute", "--git-dir")...)
+	if code != 0 || !filepath.IsAbs(strings.TrimSpace(out)) {
 		return "", fmt.Errorf("this folder is not a git repository")
 	}
 	session := env.Getenv("VCS_SESSION")
@@ -53,7 +58,14 @@ func subscriptionsPath(ctx context.Context, env Env, host, repo string) (string,
 	return filepath.Join(strings.TrimSpace(out), fmt.Sprintf("subscriptions-%x.json", sum[:8])), nil
 }
 
-func loadSubscriptions(path string) ([]subscription, error) {
+func loadSubscriptions(env Env, path string) ([]subscription, error) {
+	now := time.Now
+	if env.Now != nil {
+		now = env.Now
+	}
+	if st, err := os.Stat(path); err == nil && now().Sub(st.ModTime()) > subscriptionLife {
+		return nil, nil
+	}
 	raw, err := os.ReadFile(path)
 	if os.IsNotExist(err) {
 		return nil, nil
@@ -114,7 +126,7 @@ func subscribeChange(ctx context.Context, v Verb, env Env, o opts, host, repo st
 	if err != nil {
 		return fail(env, err)
 	}
-	list, err := loadSubscriptions(path)
+	list, err := loadSubscriptions(env, path)
 	if err != nil {
 		return fail(env, err)
 	}
@@ -143,14 +155,76 @@ func subscribeList(ctx context.Context, v Verb, env Env, o opts, host, repo stri
 	if err != nil {
 		return fail(env, err)
 	}
-	list, err := loadSubscriptions(path)
+	list, err := loadSubscriptions(env, path)
 	if err != nil {
 		return fail(env, err)
 	}
 	for _, s := range list {
 		row(env, s.Kind, orDashStr(s.Key))
 	}
+	if len(list) > 0 {
+		// A command that reads the list keeps it alive. A failure only shortens its life.
+		now := time.Now()
+		_ = os.Chtimes(path, now, now)
+	}
 	return ExitOK
+}
+
+// autoSubscribe adds the item that a push or a new pull request made. It says nothing on a fault,
+// because it must never break a command that worked.
+func autoSubscribe(ctx context.Context, env Env, host, repo string, item subscription, dir ...string) {
+	path, err := subscriptionsPath(ctx, env, host, repo, dir...)
+	if err != nil {
+		return
+	}
+	list, err := loadSubscriptions(env, path)
+	if err != nil {
+		return
+	}
+	switch item.Kind {
+	case "pr":
+		// The checks of the pull request are those of its branch, so one item is enough.
+		list = slices.DeleteFunc(list, subscription{Kind: "branch", Key: item.Branch}.same)
+	case "branch":
+		if slices.ContainsFunc(list, func(s subscription) bool { return s.Kind == "pr" && s.Branch == item.Key }) {
+			_ = saveSubscriptions(path, list)
+			return
+		}
+	}
+	if i := slices.IndexFunc(list, item.same); i < 0 {
+		list = append(list, item)
+	} else if item.Branch != "" {
+		list[i].Branch = item.Branch
+	}
+	_ = saveSubscriptions(path, list)
+}
+
+// involved returns the events for a new assignment or review request of the signed-in user, and
+// records both in the place. The first read of an item records them and reports none.
+func involved(p *eventPlace, first bool, on prEvent, n int, me, author string, assignees, reviewers []string, trusted map[string]bool) []prEvent {
+	var out []prEvent
+	for _, c := range []struct {
+		event string
+		has   bool
+	}{{"assigned", slices.Contains(assignees, me)}, {"review_requested", slices.Contains(reviewers, me)}} {
+		key := c.event + ":" + strconv.Itoa(n)
+		if c.has && !p.Seen[key] && !first {
+			e := on
+			e.V, e.Event = 1, c.event
+			if c.event == "review_requested" {
+				// The writer of a pull request can ask for a review, so the writer must count.
+				ok := trusted[author]
+				e.By, e.Trusted = author, &ok
+			}
+			out = append(out, e)
+		}
+		if c.has {
+			p.Seen[key] = true
+		} else {
+			delete(p.Seen, key)
+		}
+	}
+	return out
 }
 
 // subscriber reads the items of one wait.
@@ -163,6 +237,7 @@ type subscriber struct {
 	remote  string
 	foreign bool
 	self    string // "" keeps your own text
+	me      string // the signed-in login
 	// warned stops a second message about the list of people who count.
 	warned bool
 }
@@ -189,9 +264,17 @@ func (w *subscriber) poll(ctx context.Context, s *subscription) ([]prEvent, erro
 	case "pr":
 		n, _ := strconv.Atoi(s.Key)
 		src := &eventSource{c: w.c, fr: w.fr, er: w.er, env: w.env, n: n, remote: w.remote, foreign: w.foreign, self: w.self, warned: w.warned}
+		first := s.Place.State == ""
 		list, err := src.poll(ctx, &s.Place)
 		w.warned = src.warned
-		return list, err
+		if err != nil || s.Place.State != "open" {
+			return list, err
+		}
+		people, err := w.er.People(ctx, n)
+		if err != nil {
+			return nil, err
+		}
+		return append(list, involved(&s.Place, first, prEvent{PR: n}, n, w.me, people.Author, people.Assignees, people.Reviewers, w.trusted(ctx))...), nil
 	case "issue":
 		return w.issue(ctx, s)
 	case "branch":
@@ -213,9 +296,13 @@ func (w *subscriber) issue(ctx context.Context, s *subscription) ([]prEvent, err
 		return nil, err
 	}
 	snap := prSnapshot{PR: n, Rows: rows, Trusted: w.trusted(ctx), Watch: forge.WatchState{State: issue.State}}
+	first := s.Place.State == ""
 	list := s.Place.compare(snap, w.self)
 	for i := range list {
 		list[i].PR, list[i].On, list[i].Issue = 0, 0, n
+	}
+	if issue.State == "open" {
+		list = append(list, involved(&s.Place, first, prEvent{Issue: n}, n, w.me, "", issue.Assignees, nil, nil)...)
 	}
 	return list, nil
 }
@@ -284,9 +371,11 @@ func (w *subscriber) repo(ctx context.Context, s *subscription) ([]prEvent, erro
 	}
 	for _, i := range issues {
 		opened(prEvent{Issue: i.Number, URL: i.URL}, i.Number, i.Author, i.Title)
+		out = append(out, involved(&s.Place, first, prEvent{Issue: i.Number, URL: i.URL}, i.Number, w.me, i.Author, i.Assignees, nil, trusted)...)
 	}
 	for _, p := range prs {
 		opened(prEvent{PR: p.Number}, p.Number, p.Author, p.Title)
+		out = append(out, involved(&s.Place, first, prEvent{PR: p.Number}, p.Number, w.me, p.Author, p.Assignees, p.Reviewers, trusted)...)
 	}
 	s.Place.Max = high
 	for _, r := range releases {
@@ -305,8 +394,8 @@ func (w *subscriber) repo(ctx context.Context, s *subscription) ([]prEvent, erro
 
 // keepSubscriptions writes the places back. It reads the list again first, so an item that
 // another command added or dropped during the read stays that way.
-func keepSubscriptions(path string, read []subscription) error {
-	list, err := loadSubscriptions(path)
+func keepSubscriptions(env Env, path string, read []subscription) error {
+	list, err := loadSubscriptions(env, path)
 	if err != nil {
 		return err
 	}
@@ -358,10 +447,11 @@ func subscribeWait(ctx context.Context, v Verb, c forge.Client, env Env, o opts,
 		return fail(env, err)
 	}
 	w := &subscriber{c: c, fr: fr, er: er, rd: rd, env: env, remote: remote, foreign: foreignFolder(ctx, env, remote, o)}
+	if w.me, err = fr.CurrentUser(ctx); err != nil {
+		return fail(env, err)
+	}
 	if o.flags["include-self"] != "true" {
-		if w.self, err = fr.CurrentUser(ctx); err != nil {
-			return fail(env, err)
-		}
+		w.self = w.me
 	}
 	sleep := env.Sleep
 	if sleep == nil {
@@ -376,7 +466,7 @@ func subscribeWait(ctx context.Context, v Verb, c forge.Client, env Env, o opts,
 	enc := json.NewEncoder(env.Stdout)
 	enc.SetEscapeHTML(false)
 	for waited := 0; ; waited += interval {
-		items, err := loadSubscriptions(path)
+		items, err := loadSubscriptions(env, path)
 		if err != nil {
 			return fail(env, err)
 		}
@@ -385,17 +475,26 @@ func subscribeWait(ctx context.Context, v Verb, c forge.Client, env Env, o opts,
 			return ExitClosed
 		}
 		wake := false
+		// The repo item and the item itself can both find one assignment or review request.
+		printed := map[string]bool{}
 		for i := range items {
 			events, err := w.poll(ctx, &items[i])
 			if err != nil {
 				// Keep what the earlier items found, so that none repeats without need.
-				_ = keepSubscriptions(path, items[:i])
+				_ = keepSubscriptions(env, path, items[:i])
 				fprintf(env.Stderr, "vcs: subscribe: cannot read %s\n", items[i].name())
 				return fail(env, err)
 			}
 			for _, e := range events {
 				if on != nil && !slices.Contains(on, e.Event) {
 					continue
+				}
+				if e.Event == "assigned" || e.Event == "review_requested" {
+					key := fmt.Sprintf("%s:%d:%d", e.Event, e.PR, e.Issue)
+					if printed[key] {
+						continue
+					}
+					printed[key] = true
 				}
 				if err := enc.Encode(e); err != nil {
 					return fail(env, err)
@@ -404,7 +503,7 @@ func subscribeWait(ctx context.Context, v Verb, c forge.Client, env Env, o opts,
 			}
 		}
 		// The places go to disk after the print, so a stop repeats an event and loses none.
-		if err := keepSubscriptions(path, items); err != nil {
+		if err := keepSubscriptions(env, path, items); err != nil {
 			return fail(env, err)
 		}
 		switch {

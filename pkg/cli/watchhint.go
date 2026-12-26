@@ -6,6 +6,7 @@ package cli
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -117,6 +118,13 @@ func (g gitRunner) watchHint(args []string) {
 	for _, b := range branches {
 		if sha, found := commitOf(g.ctx, g.env, b); found && toOrigin(args) {
 			rememberPush(g.env, pushed{Host: host, Repo: repo, Ref: b, SHA: sha})
+		}
+		if _, isBranch := commitOf(g.ctx, g.env, "refs/heads/"+b); isBranch && toOrigin(args) {
+			item := subscription{Kind: "branch", Key: b}
+			if n := pulls[b]; n > 0 {
+				item = subscription{Kind: "pr", Key: strconv.Itoa(n), Branch: b}
+			}
+			autoSubscribe(g.ctx, g.env, host, repo, item, g.git(nil)...)
 		}
 		if n := pulls[b]; n > 0 {
 			sayWatch(g.env, fmt.Sprintf("vcs pr watch %d", n))

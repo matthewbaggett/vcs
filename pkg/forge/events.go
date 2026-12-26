@@ -15,6 +15,46 @@ type EventReader interface {
 	Comments(ctx context.Context, n int) ([]FeedbackRow, error)
 	// Assignees returns the logins that the forge lets you assign an issue to.
 	Assignees(ctx context.Context) ([]string, error)
+	// People returns who wrote one pull request, who holds it, and who has a review request.
+	People(ctx context.Context, n int) (People, error)
+}
+
+// People are the logins of one pull request.
+type People struct {
+	Author    string
+	Assignees []string
+	Reviewers []string
+}
+
+// Login is one user of an answer of the forge.
+type Login struct {
+	Login string `json:"login"`
+}
+
+// Logins returns the names of a list of users.
+func Logins(users []Login) []string {
+	var out []string
+	for _, u := range users {
+		out = append(out, u.Login)
+	}
+	return out
+}
+
+// PeopleOf reads the logins of one pull request. Forgejo and GitHub name the fields alike.
+func PeopleOf(ctx context.Context, get Getter, repo string, n int) (People, error) {
+	raw, err := get(ctx, fmt.Sprintf("repos/%s/pulls/%d", repo, n))
+	if err != nil {
+		return People{}, err
+	}
+	var pr struct {
+		User      Login   `json:"user"`
+		Assignees []Login `json:"assignees"`
+		Reviewers []Login `json:"requested_reviewers"`
+	}
+	if json.Unmarshal(raw, &pr) != nil {
+		return People{}, fmt.Errorf("the server did not return pull request %d", n)
+	}
+	return People{Author: pr.User.Login, Assignees: Logins(pr.Assignees), Reviewers: Logins(pr.Reviewers)}, nil
 }
 
 // BodyOf reads the text of a pull request.

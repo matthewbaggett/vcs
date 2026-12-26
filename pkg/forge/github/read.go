@@ -18,10 +18,12 @@ const (
 )
 
 type itemJSON struct {
-	ID      int64  `json:"id"`
-	HTMLURL string `json:"html_url"`
-	Number  int    `json:"number"`
-	User    struct {
+	Assignees []forge.Login `json:"assignees"`
+	Reviewers []forge.Login `json:"requested_reviewers"`
+	ID        int64         `json:"id"`
+	HTMLURL   string        `json:"html_url"`
+	Number    int           `json:"number"`
+	User      struct {
 		Login string `json:"login"`
 	} `json:"user"`
 	Title  string `json:"title"`
@@ -128,7 +130,7 @@ func (c *Client) PRList(ctx context.Context, f forge.ListFilter) ([]forge.PRInfo
 	for _, it := range items {
 		p := forge.PRInfo{
 			Number: it.Number, Title: it.Title, Head: it.Head.Ref, Base: it.Base.Ref,
-			Labels: it.labels(), Milestone: it.milestone(), Author: it.User.Login,
+			Labels: it.labels(), Milestone: it.milestone(), Author: it.User.Login, Assignees: forge.Logins(it.Assignees), Reviewers: forge.Logins(it.Reviewers),
 		}
 		if it.State == "open" {
 			body, err := c.get(ctx, fmt.Sprintf("repos/%s/pulls/%d", c.cfg.Repo, it.Number))
@@ -157,7 +159,7 @@ func (c *Client) IssueList(ctx context.Context, f forge.ListFilter) ([]forge.Iss
 	for _, it := range items {
 		out = append(out, forge.IssueInfo{
 			Number: it.Number, Title: it.Title, State: it.State,
-			Labels: it.labels(), Milestone: it.milestone(), Author: it.User.Login, URL: it.HTMLURL,
+			Labels: it.labels(), Milestone: it.milestone(), Author: it.User.Login, Assignees: forge.Logins(it.Assignees), URL: it.HTMLURL,
 		})
 	}
 	return out, nil
@@ -175,7 +177,7 @@ func (c *Client) IssueView(ctx context.Context, n int) (forge.IssueInfo, error) 
 	}
 	out := forge.IssueInfo{
 		Number: it.Number, Title: it.Title, State: it.State,
-		Labels: it.labels(), Milestone: it.milestone(), Body: it.Body,
+		Labels: it.labels(), Milestone: it.milestone(), Body: it.Body, Assignees: forge.Logins(it.Assignees),
 		ID: it.ID, URL: it.HTMLURL,
 	}
 	type commentJSON struct {
