@@ -183,6 +183,15 @@ func (g gitRunner) notDefault(what string) int {
 	return -1
 }
 
+// firstCommit tells whether the next commit is the first one, on main or master.
+func (g gitRunner) firstCommit() bool {
+	if b := g.branchName(); b != "main" && b != "master" {
+		return false
+	}
+	_, code := g.query("rev-parse", "--verify", "--quiet", "HEAD")
+	return code != 0
+}
+
 // branchOK checks the branch name against the type/short-description rule.
 func (g gitRunner) branchOK() int {
 	b := g.branchName()
@@ -441,11 +450,17 @@ func (g gitRunner) commit(args []string) int {
 	if c := g.bypass(args, true); c >= 0 {
 		return c
 	}
-	if c := g.notDefault("commit"); c >= 0 {
-		return c
-	}
-	if c := g.branchOK(); c >= 0 {
-		return c
+	// The first commit of a repository has no other place to go, because a branch needs a commit
+	// to start from.
+	if g.firstCommit() {
+		fprintln(g.env.Stdout, "vcs: check not-default-branch: skipped (the first commit)")
+	} else {
+		if c := g.notDefault("commit"); c >= 0 {
+			return c
+		}
+		if c := g.branchOK(); c >= 0 {
+			return c
+		}
 	}
 	g.doctor()
 	if r := guard.Credit(trailers(args)); len(r) > 0 {
