@@ -208,6 +208,7 @@ func main() {
 		NewClient:   client(os.Stderr),
 		QuietClient: client(io.Discard),
 		WatchDir:    updater("").CacheDir,
+		TokenClient: tokenClient,
 		NotifyClient: func(server, repo, token string) forge.Client {
 			return forgejo.New(forgejo.Config{BaseURL: server, Repo: repo, Token: token})
 		},
@@ -247,6 +248,19 @@ func homeDir() string {
 		return ""
 	}
 	return home
+}
+
+// tokenClient builds the driver of a forge from a token alone, for the watcher.
+func tokenClient(kind, base, repo, token string) (forge.Client, error) {
+	switch forge.Kind(kind) {
+	case forge.KindGitHub:
+		return github.New(github.Config{Repo: repo, Token: token}), nil
+	case forge.KindForgejo:
+		return forgejo.New(forgejo.Config{BaseURL: base, Repo: repo, Token: token}), nil
+	case forge.KindGitea:
+		return gitea.New(forgejo.Config{BaseURL: base, Repo: repo, Token: token}), nil
+	}
+	return nil, forge.ErrUnsupported
 }
 
 // client builds the driver of a host. It writes the reason for a host that it cannot name to warn.

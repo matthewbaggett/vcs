@@ -53,6 +53,9 @@ type Env struct {
 	// NewClient builds a driver for a host and a repo. It returns forge.ErrUnsupported
 	// when the host has no driver.
 	NewClient func(host, repo string) (forge.Client, error)
+	// TokenClient builds a driver from what a client of the watcher sends: the kind of forge, its
+	// address, the repo, and the token. It reads no file and no vault.
+	TokenClient func(kind, base, repo, token string) (forge.Client, error)
 	// NotifyClient builds a Forgejo driver for a server address and a token of a CI runner.
 	NotifyClient func(server, repo, token string) forge.Client
 	// QuietClient is NewClient for a call that must print nothing. Nil means NewClient.
