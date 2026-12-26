@@ -32,6 +32,7 @@ var NounPurpose = map[string]string{
 	"runners":     "Read the CI runners.",
 	"secret":      "Set and list CI secrets.",
 	"session":     "Sign in to the web side of the forge, for the verbs that need it.",
+	"watcher":     "Run, show, and stop the one background process of a user.",
 	"site":        "Build the command site.",
 	"stopwatch":   "Start, stop, and list issue stopwatches and their records.",
 	"subscribe":   "Ask for news of pull requests, issues, branches, or the repository, and wait on it.",

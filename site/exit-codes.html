@@ -144,6 +144,18 @@
 <td>0 dropped; 1 there is no such item, or vcs cannot write the list; 64 usage error</td>
 </tr>
 <tr>
+<td><a href="commands/watcher-run.html"><code>vcs watcher run</code></a></td>
+<td>0 stopped; 1 a watcher already runs, or the socket did not open; 64 usage error</td>
+</tr>
+<tr>
+<td><a href="commands/watcher-status.html"><code>vcs watcher status</code></a></td>
+<td>0 the watcher runs; 1 no watcher runs, or it did not answer; 64 usage error</td>
+</tr>
+<tr>
+<td><a href="commands/watcher-stop.html"><code>vcs watcher stop</code></a></td>
+<td>0 stopped, or there was none; 1 the watcher did not answer; 64 usage error</td>
+</tr>
+<tr>
 <td><a href="commands/package-list.html"><code>vcs package list</code></a></td>
 <td>0 listed, or no package exists; 1 the call failed; 64 usage error; 69 no usable driver; 77 the server refused the token</td>
 </tr>
@@ -757,6 +769,12 @@
 <h2>vcs version</h2>
 <ul>
 <li><a href="commands/version.html">version</a></li>
+</ul>
+<h2>vcs watcher</h2>
+<ul>
+<li><a href="commands/watcher-run.html">watcher run</a></li>
+<li><a href="commands/watcher-status.html">watcher status</a></li>
+<li><a href="commands/watcher-stop.html">watcher stop</a></li>
 </ul>
 <h2>vcs workflow</h2>
 <ul>

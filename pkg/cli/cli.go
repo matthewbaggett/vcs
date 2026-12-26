@@ -316,6 +316,9 @@ func homeOf(env Env, o opts) (host, repo string, ok bool) {
 }
 
 func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
+	if v.Noun == "watcher" {
+		return watcherVerb(ctx, v, o, env)
+	}
 	if v.Noun == "hooks" && v.Name == "run" {
 		return hooksRun(ctx, v, o, env)
 	}
