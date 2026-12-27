@@ -200,9 +200,21 @@ func (g gitRunner) branchOK() int {
 		return -1
 	}
 	if r := g.guardBranch(b); len(r) > 0 {
-		return g.refuse(ExitFail, "guard: %s. Rename it: vcs git branch rename <type>/<short-description>", r[0])
+		rename := g.renameCommand(b)
+		g.env.setNext("run `" + rename + "`, then run the commit again. The rename is the fix, so do it now, with no question to the user")
+		return g.refuse(ExitFail, "guard: %s. Rename it, then commit again: %s", r[0], rename)
 	}
 	return g.lintBranch(b)
+}
+
+// renameCommand is the command that gives the current branch a name the guard accepts. When origin
+// holds the old name, --remote moves the branch there too. It reads the local ref only.
+func (g gitRunner) renameCommand(b string) string {
+	cmd := "vcs git branch rename "
+	if _, code := g.query("show-ref", "--verify", "--quiet", "refs/remotes/origin/"+b); code == 0 {
+		cmd += "--remote "
+	}
+	return cmd + guard.SuggestBranch(b)
 }
 
 // guardBranch checks a branch name. A project with scripts/lint-branch-name.sh can add a type:

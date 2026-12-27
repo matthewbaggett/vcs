@@ -49,3 +49,19 @@ func TestPush(t *testing.T) {
 		t.Errorf("refused: %v", r)
 	}
 }
+
+func TestSuggestBranch(t *testing.T) {
+	for in, want := range map[string]string{
+		"feat/gemini-board": "feature/gemini-board",
+		"bugfix/A_b":        "fix/a-b",
+		"fix-login":         "fix/login",
+		"claude/new-thing":  "feature/claude-new-thing",
+		"wip":               "feature/wip",
+		"Feature/":          "feature/work",
+	} {
+		got := SuggestBranch(in)
+		if got != want || len(Branch(got)) != 0 {
+			t.Errorf("%s: %s, want %s", in, got, want)
+		}
+	}
+}
