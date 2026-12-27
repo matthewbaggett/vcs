@@ -10,6 +10,7 @@ jobs:
     name: Write the release texts
     runs-on: ubuntu-latest
     container: ghcr.io/matthewbaggett/act-runner:php8.5-tools
+    timeout-minutes: 30
     env:
       VCS_TOKEN: ${{ github.token }}
     steps:
