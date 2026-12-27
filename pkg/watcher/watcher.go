@@ -13,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -22,15 +23,20 @@ const Protocol = 1
 // IdleStop is how long the watcher waits with no client before it stops.
 const IdleStop = 10 * time.Minute
 
+// checkBinary is how often the watcher looks at its binary on disk.
+const checkBinary = 5 * time.Second
+
 // The faults that a caller tells apart.
 var (
 	ErrRunning    = errors.New("a watcher already runs")
 	ErrNotRunning = errors.New("no watcher runs")
+	// ErrRestart says that the watcher stops for a new binary. Start one and ask again.
+	ErrRestart = errors.New("the watcher restarts")
 )
 
 // Message is one line on the socket.
 type Message struct {
-	Type     string `json:"type"` // hello, status, stop, watch, snapshot, or error
+	Type     string `json:"type"` // hello, status, stop, watch, snapshot, restart, or error
 	Protocol int    `json:"protocol,omitempty"`
 	Version  string `json:"version,omitempty"`
 	PID      int    `json:"pid,omitempty"`
@@ -74,7 +80,14 @@ func socketPath(dir string) string { return filepath.Join(dir, "watcher.sock") }
 // Server is a watcher that holds the lock and listens.
 type Server struct {
 	// Reader reads a pull request for the watch messages. Set it before Serve.
-	Reader      Reader
+	Reader Reader
+	// Binary is the file that this watcher runs from. When another file takes its place, the
+	// watcher tells each watching client to restart, and stops. Empty turns the check off. Set
+	// it before Serve.
+	Binary      string
+	check       time.Duration
+	replaced    atomic.Bool
+	watching    map[net.Conn]func(Message)
 	minInterval time.Duration
 	feeds       map[string]*feed
 	reads       sync.WaitGroup
@@ -119,6 +132,7 @@ func Listen(dir, version string, idle time.Duration) (*Server, error) {
 	return &Server{
 		version: version, idle: idle, started: time.Now(), lock: lock, ln: ln, path: socketPath(dir),
 		clients: map[net.Conn]bool{}, stop: make(chan struct{}), minInterval: MinInterval, feeds: map[string]*feed{},
+		check: checkBinary, watching: map[net.Conn]func(Message){},
 	}, nil
 }
 
@@ -170,6 +184,12 @@ func (s *Server) Serve(ctx context.Context) error {
 		cancel()
 		_ = s.ln.Close()
 	}()
+	if s.Binary != "" {
+		// A file that is not there now has no state to compare with, so the check stays off.
+		if first, err := os.Stat(s.Binary); err == nil {
+			wg.Go(func() { s.watchBinary(first) })
+		}
+	}
 	var fault error
 	for {
 		conn, err := s.ln.Accept()
@@ -186,8 +206,26 @@ func (s *Server) Serve(ctx context.Context) error {
 		})
 	}
 	s.Stop()
+	// This process still holds the lock, so no other watcher made the socket at this name.
+	if err := os.Remove(s.path); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		fault = errors.Join(fault, err)
+	}
+	// Closing the file frees the lock. It comes before the clients hear of a restart, so that
+	// the next watcher can start at once.
+	fault = errors.Join(fault, s.lock.Close())
 	s.mu.Lock()
 	s.timer.Stop()
+	var told []func(Message)
+	if s.replaced.Load() {
+		for _, send := range s.watching {
+			told = append(told, send)
+		}
+	}
+	s.mu.Unlock()
+	for _, send := range told {
+		send(Message{Type: "restart"})
+	}
+	s.mu.Lock()
 	for conn := range s.clients {
 		_ = conn.Close()
 	}
@@ -195,12 +233,30 @@ func (s *Server) Serve(ctx context.Context) error {
 	wg.Wait()
 	cancel()
 	s.reads.Wait()
-	// This process still holds the lock, so no other watcher made the socket at this name.
-	if err := os.Remove(s.path); err != nil && !errors.Is(err, fs.ErrNotExist) {
-		fault = errors.Join(fault, err)
+	return fault
+}
+
+// watchBinary stops the watcher when the file at Binary is no longer the one that was first.
+func (s *Server) watchBinary(first fs.FileInfo) {
+	tick := time.NewTicker(s.check)
+	defer tick.Stop()
+	for {
+		select {
+		case <-s.stop:
+			return
+		case <-tick.C:
+		}
+		now, err := os.Stat(s.Binary)
+		// An installer can remove the old file before it writes the new one. Wait for it.
+		if err != nil {
+			continue
+		}
+		if !os.SameFile(first, now) || !now.ModTime().Equal(first.ModTime()) || now.Size() != first.Size() {
+			s.replaced.Store(true)
+			s.Stop()
+			return
+		}
 	}
-	// Closing the file frees the lock.
-	return errors.Join(fault, s.lock.Close())
 }
 
 // Stop ends Serve. It is safe to call more than once.
@@ -226,6 +282,7 @@ func (s *Server) leave(conn net.Conn) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	delete(s.clients, conn)
+	delete(s.watching, conn)
 	if len(s.clients) == 0 {
 		s.timer.Reset(s.idle)
 	}
@@ -270,6 +327,9 @@ func (s *Server) talk(ctx context.Context, conn net.Conn) {
 			send(Message{Type: "error", Error: "send hello first"})
 			return
 		case m.Type == "watch" && m.Watch != nil && m.Watch.valid():
+			s.mu.Lock()
+			s.watching[conn] = send
+			s.mu.Unlock()
 			ch, leave := s.subscribe(ctx, *m.Watch)
 			forwards.Go(func() {
 				defer leave()
@@ -374,7 +434,8 @@ func Ask(ctx context.Context, dir, version, kind string) (Message, error) {
 }
 
 // Follow asks the watcher of dir for one pull request, and calls each with every snapshot and
-// read error. It returns when each returns false, or ctx ends, or the connection drops.
+// read error. It returns when each returns false, or ctx ends, or the connection drops. It
+// returns ErrRestart when the watcher stops for a new binary.
 func Follow(ctx context.Context, dir, version string, w Watch, each func(Message) bool) error {
 	c, err := connect(ctx, dir, version)
 	if err != nil {
@@ -394,6 +455,9 @@ func Follow(ctx context.Context, dir, version string, w Watch, each func(Message
 		}
 		if err != nil {
 			return err
+		}
+		if m.Type == "restart" {
+			return ErrRestart
 		}
 		if !each(m) {
 			return nil
