@@ -255,5 +255,4 @@ jobs:
             exit 0
           fi
           echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
-          docker push "${IMAGE}:${VERSION}"
-          docker push "${IMAGE}:${FLOATING}"
+          .forgejo/scripts/image-push.sh

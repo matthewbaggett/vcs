@@ -117,7 +117,9 @@ A dev build never goes to GitHub. The job does not push code or tags. The mirror
    image tags `<version>` and `latest`. A push to `main` gives `dev-<short sha>` and `dev`.
 3. Run the image with `--version`.
 4. Stop with a notice and a pass when `GHCR_TOKEN` is absent.
-5. Log in to `ghcr.io` as `matthewbaggett`, then push both tags.
+5. Log in to `ghcr.io` as `matthewbaggett`.
+6. Run `.forgejo/scripts/image-push.sh`. It pushes both tags. It moves `dev` only for the head
+   of `main`, so an old run cannot move `dev` back.
 
 The job sets no `container`, so it runs on the host runner. It needs a Docker daemon there.
 
