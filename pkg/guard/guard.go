@@ -22,6 +22,37 @@ func Branch(name string) []string {
 	return nil
 }
 
+// typeAliases maps the usual short and other forms of a type to the type.
+var typeAliases = map[string]string{
+	"feature": "feature", "feat": "feature", "features": "feature",
+	"fix": "fix", "bugfix": "fix", "hotfix": "fix", "bug": "fix",
+	"docs": "docs", "doc": "docs",
+	"chore": "chore", "chores": "chore",
+	"refactor": "refactor", "refact": "refactor",
+	"test": "test", "tests": "test",
+	"ci": "ci", "perf": "perf", "performance": "perf",
+	"build": "build", "revert": "revert",
+}
+
+var notWordRe = regexp.MustCompile(`[^a-z0-9]+`)
+
+// SuggestBranch turns a refused branch name into one that Branch accepts. It keeps the words of
+// the old name. A name that says no type gets feature.
+func SuggestBranch(name string) string {
+	lower := strings.ToLower(name)
+	kind, rest := "feature", lower
+	if i := strings.IndexAny(lower, "/-_"); i > 0 {
+		if t := typeAliases[lower[:i]]; t != "" {
+			kind, rest = t, lower[i+1:]
+		}
+	}
+	desc := strings.Trim(notWordRe.ReplaceAllString(rest, "-"), "-")
+	if desc == "" {
+		desc = "work"
+	}
+	return kind + "/" + desc
+}
+
 // Shaped reports whether a name has the type/short-description shape, with any type. A project
 // can add a type of its own, and its check decides that.
 func Shaped(name string) bool { return shapeRe.MatchString(name) }

@@ -190,6 +190,23 @@ func TestGitCommit(t *testing.T) {
 	}
 }
 
+func TestGitCommitBadBranchNamesTheRename(t *testing.T) {
+	for _, held := range []bool{false, true} {
+		s := &gitSim{branch: "feat/gemini-board", top: t.TempDir(), held: held}
+		var errb bytes.Buffer
+		env := Env{Stdout: &bytes.Buffer{}, Stderr: &errb, Exec: s.exec,
+			Getenv: func(k string) string { return map[string]string{"VCS_CALLER": "agent"}[k] }}
+		code := Run(context.Background(), []string{"git", "commit", "-m", "A"}, env)
+		want := "vcs git branch rename feature/gemini-board"
+		if held {
+			want = "vcs git branch rename --remote feature/gemini-board"
+		}
+		if code != ExitFail || !strings.Contains(errb.String(), "vcs: next: run `"+want+"`, then run the commit again") {
+			t.Errorf("held %v: %d %q", held, code, errb.String())
+		}
+	}
+}
+
 func TestGitProjectChecks(t *testing.T) {
 	top := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(top, ".claude", "agent-standards", "hooks"), 0o755); err != nil {

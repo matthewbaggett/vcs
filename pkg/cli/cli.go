@@ -90,6 +90,15 @@ type Env struct {
 	PidAlive func(pid int) bool
 	// Update is this binary as the update verb sees it. A nil value turns the verb off.
 	Update *update.Updater
+	// next holds the next line that a verb chose for this run. See setNext.
+	next *string
+}
+
+// setNext replaces the next line of a failed run with one that names the exact fix.
+func (e Env) setNext(line string) {
+	if e.next != nil {
+		*e.next = line
+	}
 }
 
 // IsAgent tells whether an agent called vcs.
@@ -155,6 +164,7 @@ func Run(ctx context.Context, args []string, env Env) int {
 			fprintf(env.Stderr, "vcs: no verb %q %q\n", "git", rest[0])
 			return ExitUsage
 		}
+		env.next = new(string)
 		code := gitVerb(ctx, verb, append(dir, rest[1:]...), env)
 		hint(verb, code, opts{}, env)
 		return code
@@ -229,7 +239,11 @@ func hint(v Verb, code int, o opts, env Env) {
 	if (v.Name == "watch" || v.Name == "events" || v.Key() == "subscribe wait") && watchOutcomes[code] != "" {
 		out = watchOutcomes[code]
 	}
-	if h := v.Hints[out]; h != "" {
+	h := v.Hints[out]
+	if code == ExitFail && env.next != nil && *env.next != "" {
+		h = *env.next
+	}
+	if h != "" {
 		fprintf(env.Stderr, "vcs: next: %s\n", h)
 	}
 }
