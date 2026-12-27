@@ -17,6 +17,7 @@ jobs:
     name: Build the site
     runs-on: ubuntu-latest
     container: ghcr.io/matthewbaggett/act-runner:php8.5-tools
+    timeout-minutes: 15
     env:
       # Fewer compiles at once, and an earlier memory cleanup. See issue 212.
       GOFLAGS: -p=4
