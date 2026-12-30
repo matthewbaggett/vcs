@@ -109,13 +109,16 @@ logins, cannot open such a vault. Export the token there instead.
 
 An earlier `vcs` kept each token in `tokens/<name>` and each session in `session.<host>.json`,
 as readable text. A read uses such a file and leaves it in place. The next sign-in or sign-out
-moves each file into the vault, and deletes it only after the vault reads back. A token that an
+moves each token file into the vault. A session file moves only at `vcs session login`, `import`,
+or `logout` of its host. `vcs` deletes a file only after the vault reads back. A token that an
 earlier `vcs` kept in the keyring moves at the next `vcs auth setup`, when the keyring can hold
 the key.
 
-A `vcs` up to v0.0.16 cannot read the vault. A sign-in or a sign-out with a newer one deletes the
-old files, so the older copy loses its tokens and web sessions. Update each copy of `vcs` on the
-machine, and each version that a project pins, at the same time.
+A `vcs` up to v0.0.16 cannot read the vault. With a newer one, a sign-in or a sign-out deletes the
+old token files. A session login, import, or logout deletes the old session file. The older copy
+then reports `no session`. Update each copy of `vcs` on the machine, and each version that a
+project pins, at the same time. A version manager, such as mise, runs the version of the current
+folder. `vcs version` in that folder shows which one.
 
 ### Rotation
 

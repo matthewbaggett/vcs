@@ -165,12 +165,15 @@ logins, cannot open such a vault. Export the token there instead.</p>
 <h3 id="old-secret-files">Old secret files</h3>
 <p>An earlier <code>vcs</code> kept each token in <code>tokens/&lt;name&gt;</code> and each session in <code>session.&lt;host&gt;.json</code>,
 as readable text. A read uses such a file and leaves it in place. The next sign-in or sign-out
-moves each file into the vault, and deletes it only after the vault reads back. A token that an
+moves each token file into the vault. A session file moves only at <code>vcs session login</code>, <code>import</code>,
+or <code>logout</code> of its host. <code>vcs</code> deletes a file only after the vault reads back. A token that an
 earlier <code>vcs</code> kept in the keyring moves at the next <code>vcs auth setup</code>, when the keyring can hold
 the key.</p>
-<p>A <code>vcs</code> up to v0.0.16 cannot read the vault. A sign-in or a sign-out with a newer one deletes the
-old files, so the older copy loses its tokens and web sessions. Update each copy of <code>vcs</code> on the
-machine, and each version that a project pins, at the same time.</p>
+<p>A <code>vcs</code> up to v0.0.16 cannot read the vault. With a newer one, a sign-in or a sign-out deletes the
+old token files. A session login, import, or logout deletes the old session file. The older copy
+then reports <code>no session</code>. Update each copy of <code>vcs</code> on the machine, and each version that a
+project pins, at the same time. A version manager, such as mise, runs the version of the current
+folder. <code>vcs version</code> in that folder shows which one.</p>
 <h3 id="rotation">Rotation</h3>
 <ol>
 <li>Make a new token on the forge.</li>

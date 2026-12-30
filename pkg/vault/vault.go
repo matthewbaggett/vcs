@@ -21,6 +21,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -363,7 +364,7 @@ func (v *Vault) KeyPlace() string {
 // Put sets one entry, and makes the vault when there is none. With fileKey false, it writes
 // only when the key is in the system keyring, and returns ErrNoKeyring otherwise.
 func (v *Vault) Put(name, value string, fileKey bool) error {
-	if err := v.migrate(); err != nil {
+	if err := v.migrate(name); err != nil {
 		return err
 	}
 	return v.withLock(func() error {
@@ -392,7 +393,7 @@ func (v *Vault) Put(name, value string, fileKey bool) error {
 // Delete removes one entry. A missing entry is not an error. A vault with no entry left goes
 // away, with its key.
 func (v *Vault) Delete(name string) error {
-	if err := v.migrate(); err != nil {
+	if err := v.migrate(name); err != nil {
 		return err
 	}
 	if _, err := os.Stat(v.Path()); errors.Is(err, os.ErrNotExist) {
@@ -491,15 +492,27 @@ func (v *Vault) LegacyFiles() []string {
 	return out
 }
 
-// migrate moves the files of an earlier vcs into the vault. Only a write calls it, such as a
-// sign-in or a sign-out. It removes the files only after the vault reads back. A file wins over
-// an entry. The key goes to a file when no keyring takes it: the secrets are readable text now.
-func (v *Vault) migrate() error {
-	if len(v.legacy()) == 0 {
+// movable reads the old files that a write of the entry name moves: each token file, and the
+// session file of that entry only. An earlier vcs reads a session file and not the vault, and
+// it has no other source of a session. So a token write must leave the session files alone.
+func (v *Vault) movable(name string) map[string]oldSecret {
+	out := v.legacy()
+	maps.DeleteFunc(out, func(n string, _ oldSecret) bool {
+		return n != name && strings.HasPrefix(n, SessionEntry(""))
+	})
+	return out
+}
+
+// migrate moves files of an earlier vcs into the vault, before a write of the entry name. Only
+// a write calls it, such as a sign-in or a sign-out. It removes the files only after the vault
+// reads back. A file wins over an entry. The key goes to a file when no keyring takes it: the
+// secrets are readable text now.
+func (v *Vault) migrate(name string) error {
+	if len(v.movable(name)) == 0 {
 		return nil
 	}
 	return v.withLock(func() error {
-		old := v.legacy()
+		old := v.movable(name)
 		if len(old) == 0 {
 			return nil
 		}

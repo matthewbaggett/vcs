@@ -203,7 +203,6 @@ func TestMigration(t *testing.T) {
 		v := newVault(t, nil)
 		write(t, filepath.Join(v.Dir, "tokens", "h"), "host-token\n")
 		write(t, filepath.Join(v.Dir, "tokens", "h%2Fo%2Fr"), "repo-token\n")
-		write(t, filepath.Join(v.Dir, "session.git.h.json"), `{"host":"git.h","i_like_gitea":"c"}`)
 		write(t, filepath.Join(v.Dir, "auth.json"), "{}")
 		if err := use(v); err != nil {
 			t.Fatal(err)
@@ -219,12 +218,47 @@ func TestMigration(t *testing.T) {
 		}
 		want(t, v, "token/h", "host-token")
 		want(t, v, "token/h/o/r", "repo-token")
-		want(t, v, "session/git.h", `{"host":"git.h","i_like_gitea":"c"}`)
 
 		// An old vcs writes a file again. It is newer than the entry, so it wins.
 		write(t, filepath.Join(v.Dir, "tokens", "h"), "newer\n")
 		want(t, v, "token/h", "newer")
 		want(t, v, "token/h/o/r", "repo-token")
+	}
+}
+
+// An earlier vcs reads its session from a file only. So a write of another entry leaves that
+// file, and a write of the session itself moves it.
+func TestOnlyItsOwnWriteMovesASessionFile(t *testing.T) {
+	const old = `{"host":"git.h","i_like_gitea":"c"}`
+	v := newVault(t, nil)
+	path := filepath.Join(v.Dir, "session.git.h.json")
+	write(t, path, old)
+	for _, use := range []func() error{
+		func() error { return v.Put("token/h", "t", true) },
+		func() error { return v.Delete("token/h") },
+		func() error { return v.Put("session/other.h", "o", true) },
+	} {
+		if err := use(); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := os.Stat(path); err != nil {
+			t.Fatalf("a write of another entry moved the session file: %v", err)
+		}
+		want(t, v, "session/git.h", old)
+	}
+	put(t, v, "session/git.h", "new")
+	if _, err := os.Stat(path); !errors.Is(err, os.ErrNotExist) {
+		t.Error("the session file is still there")
+	}
+	want(t, v, "session/git.h", "new")
+
+	// An old vcs signs in again. A sign-out removes that file too.
+	write(t, path, old)
+	if err := v.Delete("session/git.h"); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok, err := v.Get("session/git.h"); ok || err != nil {
+		t.Errorf("the session is still there: %v %v", ok, err)
 	}
 }
 

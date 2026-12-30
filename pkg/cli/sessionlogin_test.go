@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"git.grey.ooo/packages/vcs/pkg/auth"
+	"git.grey.ooo/packages/vcs/pkg/session"
 )
 
 // loginSite is the web side of a forge. It accepts the cookie value good. With secondFactor
@@ -106,6 +107,54 @@ func TestSessionImportAsksAtAHiddenPrompt(t *testing.T) {
 	}
 	if code := g.run(t, "session", "import"); code != ExitUsage {
 		t.Errorf("empty paste: %d", code)
+	}
+}
+
+func TestSessionStatusSaysWhatIsWrong(t *testing.T) {
+	g, _ := sessionRig(t, "", false)
+	status := func(wantCode int, words ...string) {
+		t.Helper()
+		g.err.Reset()
+		if code := g.run(t, "session", "status"); code != wantCode {
+			t.Errorf("status: exit %d, %q", code, g.err.String())
+		}
+		for _, w := range words {
+			if !strings.Contains(g.err.String(), w) {
+				t.Errorf("status lacks %q: %q", w, g.err.String())
+			}
+		}
+	}
+	status(ExitNoSession, "none is saved in "+g.env.Vault.Path())
+
+	if err := session.Save(g.env.Vault, "git.example", "session", "good"); err != nil {
+		t.Fatal(err)
+	}
+	status(ExitOK, "The session was saved ")
+	if err := session.Save(g.env.Vault, "git.example", "session", "stale"); err != nil {
+		t.Fatal(err)
+	}
+	status(ExitNoSession, "HTTP 303", "The session was saved ")
+
+	if err := g.env.Vault.Put("session/git.example", "junk", true); err != nil {
+		t.Fatal(err)
+	}
+	status(ExitNoSession, "is damaged")
+}
+
+// An earlier vcs signs in to a file and cannot read the vault. A sign-in of this one deletes
+// that file, so it says why the earlier one then has no session.
+func TestSessionImportSaysThatItMovedAnOldFile(t *testing.T) {
+	g, _ := sessionRig(t, "", false)
+	old := filepath.Join(g.env.ConfigDir, "session.git.example.json")
+	if err := os.MkdirAll(g.env.ConfigDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(old, []byte(`{"host":"git.example","i_like_gitea":"good"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	g.pasted = []string{"session=good"}
+	if code := g.run(t, "session", "import"); code != ExitOK || !strings.Contains(g.err.String(), "Moved "+old) {
+		t.Errorf("import: %d %q", code, g.err.String())
 	}
 }
 
