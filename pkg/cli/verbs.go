@@ -1608,7 +1608,7 @@ var Tree = []Verb{
 	{
 		Noun: "session", Name: "status",
 		Usage:   "vcs session status",
-		Summary: "Tell whether the session that vcs keeps in its encrypted vault is still good. An old session file moves into the vault at the next sign-in or sign-out.",
+		Summary: "Tell whether the session that vcs keeps in its encrypted vault is still good, and when a sign-in stored it. When it is not good, it names the cause: vcs has no session, vcs cannot read it, or the server refuses it. An old session file moves into the vault only at session login, import, or logout of its host. vcs 0.0.16 and earlier read that file and not the vault.",
 		Output:  "`ok`.",
 		Exits:   []string{"0 the session is good", "64 usage error", "77 no session, or the server no longer accepts it"},
 		Hints: map[string]string{

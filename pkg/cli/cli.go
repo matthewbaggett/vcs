@@ -1755,7 +1755,7 @@ func sessionVerb(ctx context.Context, v Verb, o opts, env Env) int {
 			fprintf(env.Stderr, "vcs: %v\n", err)
 			return ExitFail
 		}
-		if err := session.Save(env.vault(), host, name, val); err != nil {
+		if err := saveSession(env, host, name, val); err != nil {
 			fprintf(env.Stderr, "vcs: %v\n", err)
 			return ExitFail
 		}
@@ -1776,6 +1776,11 @@ func sessionVerb(ctx context.Context, v Verb, o opts, env Env) int {
 		}
 		if err != nil {
 			fprintf(env.Stderr, "vcs: no good session for %s. %v\n", host, err)
+		}
+		if at := session.SavedAt(env.vault(), host); !at.IsZero() {
+			fprintf(env.Stderr, "The session was saved %s.\n", at.Local().Format("2006-01-02 15:04 MST"))
+		}
+		if err != nil {
 			return ExitNoSession
 		}
 	case "logout":
@@ -1786,6 +1791,20 @@ func sessionVerb(ctx context.Context, v Verb, o opts, env Env) int {
 	}
 	fprintln(env.Stdout, "ok")
 	return ExitOK
+}
+
+// saveSession keeps a session in the vault. A session file of the host means that an earlier
+// vcs signs in on this machine too. The save deletes that file, so say what that does.
+func saveSession(env Env, host, name, value string) error {
+	v := env.vault()
+	old := v.OldFile(vault.SessionEntry(host))
+	if err := session.Save(v, host, name, value); err != nil {
+		return err
+	}
+	if old != "" {
+		fprintf(env.Stderr, "Moved %s into the vault. vcs 0.0.16 and earlier cannot read the vault. Update each project that pins one of them.\n", old)
+	}
+	return nil
 }
 
 // pasteCookie reads a cookie value at a hidden prompt.
@@ -1820,7 +1839,7 @@ func keepCookie(ctx context.Context, env Env, v Verb, base, host, input string) 
 		fprintf(env.Stderr, "vcs: %v\n", err)
 		return ExitFail
 	}
-	if err := session.Save(env.vault(), host, name, val); err != nil {
+	if err := saveSession(env, host, name, val); err != nil {
 		fprintf(env.Stderr, "vcs: %v\n", err)
 		return ExitFail
 	}
