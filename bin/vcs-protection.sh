@@ -1,1 +1,0 @@
-../.claude/agent-standards/tools/forgejo/vcs-protection.sh
