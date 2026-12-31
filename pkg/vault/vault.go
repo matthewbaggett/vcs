@@ -9,6 +9,9 @@
 // same user can still ask an open keyring for the key.
 //
 // A password can be a third place of the key later: the file names the place of its key.
+//
+// The files of an earlier vcs, tokens/<key> and session.<host>.json, are readable text until a
+// sign-in or a sign-out moves them. Nothing here protects them before that.
 package vault
 
 import (
@@ -89,8 +92,9 @@ func DefaultKeyDir(getenv func(string) string, home string) string {
 // TokenEntry is the name of the entry that holds the token of a key.
 func TokenEntry(key string) string { return "token/" + key }
 
-// SessionEntry is the name of the entry that holds the web session of a host.
-func SessionEntry(host string) string { return "session/" + host }
+// SessionEntry is the name of the entry that holds the web session of a host. A server name
+// has no case, so the entry uses lower case.
+func SessionEntry(host string) string { return "session/" + strings.ToLower(host) }
 
 // Path is where the vault is.
 func (v *Vault) Path() string { return filepath.Join(v.Dir, FileName) }

@@ -1,6 +1,7 @@
 package session
 
 import (
+	"net"
 	"os"
 	"path/filepath"
 	"strings"
@@ -31,6 +32,11 @@ func loadJar(host string) (name, value string, ok bool) {
 	if err != nil {
 		return "", "", false
 	}
+	// A cookie jar names the domain with no port.
+	bare, _, err := net.SplitHostPort(host)
+	if err != nil {
+		bare = host
+	}
 	known := map[string]bool{}
 	for _, n := range Candidates {
 		known[n] = true
@@ -42,6 +48,11 @@ func loadJar(host string) (name, value string, ok bool) {
 		}
 		f := strings.Split(line, "\t")
 		if len(f) < 7 || !known[f[5]] || f[6] == "" {
+			continue
+		}
+		// FORGEJO_SESSION_JAR names one file for every host, so the domain of the line says
+		// which server may get the cookie.
+		if !strings.EqualFold(strings.TrimPrefix(f[0], "."), bare) {
 			continue
 		}
 		name, value, ok = f[5], f[6], true

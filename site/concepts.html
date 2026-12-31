@@ -44,11 +44,11 @@ named <code>kind-&lt;host&gt;</code>. Later runs read the file and make no extra
 issue, manage labels, manage milestones, track time, and rename a branch. A driver that lacks one
 makes the verb exit 69. The hint then tells the agent to stop and ask.</p>
 <h2 id="agents-and-people">Agents and people</h2>
-<p><code>vcs</code> treats a caller as an agent when you pass <code>--agent</code>, when you export <code>VCS_CALLER=agent</code>, or when it sees
+<p><code>vcs</code> treats a caller as an agent when you pass <code>--caller agent</code>, when you export <code>VCS_CALLER=agent</code>, or when it sees
 <code>CLAUDECODE=1</code> or <code>CLAUDE_CODE_ENTRYPOINT</code>. An agent gets one line on stderr after each run:</p>
 <pre><code class="language-text">vcs: next: &lt;hint&gt;
 </code></pre>
-<p>A person at a terminal never sees that line. Use <code>--human</code> to force it off.</p>
+<p>A person at a terminal never sees that line. Use <code>--caller human</code> to force it off.</p>
 <h2 id="text-checks">Text checks</h2>
 <p>Each verb that sends text runs the prose lint first. A failed lint exits 65 and sends nothing. The
 verb also refuses text that holds an AI credit line. See <a href="language-enforcement.html">Language
@@ -95,6 +95,19 @@ enforcement</a>.</p>
 </table>
 <p>The token of <code>gh</code> can reach every repository of your account. <code>vcs</code> reads it from the files of
 <code>gh</code>, or from its keyring entry. It never runs <code>gh</code>, and <code>vcs auth logout</code> leaves it in place.</p>
+<h2 id="chosen-servers">Chosen servers</h2>
+<p>The remote of a checkout can name any server. So <code>VCS_TOKEN</code>, the file of <code>FORGEJO_TOKEN_FILE</code>,
+a netrc default entry, and <code>VCS_PASSWORD</code> go to a server that you chose, and to no other. A
+server counts as your choice when one of these is true.</p>
+<ul>
+<li><code>tea</code> or <code>fj</code> has a login for it.</li>
+<li><code>vcs</code> stored a key for it.</li>
+<li>A <code>machine</code> line of the netrc file names it.</li>
+<li><code>VCS_HOST</code> names it.</li>
+<li>A CI job runs on it, as <code>GITHUB_SERVER_URL</code> or <code>FORGEJO_SERVER_URL</code> says.</li>
+</ul>
+<p>For another server, <code>vcs</code> sends no token and tells you how to change that. The GitHub variables apply to
+<code>github.com</code> only, so this rule does not change them.</p>
 <p>With no token, the Forgejo driver reads the user name and password of the host from <code>~/.netrc</code>, or
 from the file that <code>NETRC</code> names. <code>vcs</code> warns when other users can read that file.</p>
 <p><code>vcs auth setup</code> also looks in fj, gh, and the git credential helpers. It copies a token from there
@@ -155,6 +168,8 @@ release can add a password as another place.</p>
 </tr>
 </tbody>
 </table>
+<p>The table covers the vault only. The old secret files below are readable text until <code>vcs</code> moves
+them.</p>
 <p>A key in a file does not make the secrets safe from a program that you run. An agent session is
 such a program. The environment variables of a token are never in the vault.</p>
 <h3 id="when-you-lose-the-key">When you lose the key</h3>
@@ -256,6 +271,12 @@ that it can recognise in that text.</p>
 <li><a href="commands/comment-edit.html">comment edit</a></li>
 <li><a href="commands/comment-list.html">comment list</a></li>
 <li><a href="commands/comment-reply.html">comment reply</a></li>
+</ul>
+<h2>vcs debug</h2>
+<ul>
+<li><a href="commands/debug-export.html">debug export</a></li>
+<li><a href="commands/debug-purge.html">debug purge</a></li>
+<li><a href="commands/debug-stats.html">debug stats</a></li>
 </ul>
 <h2>vcs docs</h2>
 <ul>

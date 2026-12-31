@@ -46,7 +46,8 @@ on `github.com` in `gh`. It asks nothing.
 
 A token for one host never goes to another host. The GitHub variables apply to `github.com`
 only, and the Forgejo variables never apply there. `VCS_TOKEN` names no host, so `setup` and
-`status` send it to the home remote only.
+`status` send it to the home remote only. `vcs` sends it only to a server that you chose, such as
+one with a `tea` login or one that `VCS_HOST` names.
 
 `setup` shows each source that it finds, and asks before it takes one. With `--yes` it takes
 the first good one. It copies the token that it takes. A rotated token needs a new `setup`.

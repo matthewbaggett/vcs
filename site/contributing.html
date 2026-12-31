@@ -38,6 +38,10 @@ shape <code>type/short-description</code> stays.</p>
 <td><code>go vet ./...</code></td>
 </tr>
 <tr>
+<td>Lint Go</td>
+<td><code>golangci-lint run ./...</code></td>
+</tr>
+<tr>
 <td>Test</td>
 <td><code>go test ./...</code></td>
 </tr>
@@ -47,7 +51,7 @@ shape <code>type/short-description</code> stays.</p>
 </tr>
 <tr>
 <td>Prose</td>
-<td><code>.claude/agent-standards/bin/lint-prose-quality.php --base origin/main</code></td>
+<td><code>.claude/agent-standards/bin/lint-prose-quality.php --code --base origin/main</code></td>
 </tr>
 <tr>
 <td>Wiring</td>
@@ -55,11 +59,13 @@ shape <code>type/short-description</code> stays.</p>
 </tr>
 </tbody>
 </table>
-<h2 id="generated-files">Generated files</h2>
+<h2 id="more-checks-on-the-server">More checks on the server</h2>
+<p>Each pull request also adds a short file under <code>.changelog/</code>. CI checks for it, and it tests the
+changelog scripts.</p>
 <p>CI also runs one check that you do not need to run. It scans for known faults in the modules with
 <code>govulncheck</code>. It fails on a fault that has a fix, in a function that the code calls. The
 <code>fault-scan</code> artifact of each run holds the result.</p>
-<h2 id="generated-files-1">Generated files</h2>
+<h2 id="generated-files">Generated files</h2>
 <p>Two folders hold generated files. Never edit them by hand.</p>
 <table>
 <thead>
@@ -152,6 +158,12 @@ plain words.</p>
 <li><a href="commands/comment-edit.html">comment edit</a></li>
 <li><a href="commands/comment-list.html">comment list</a></li>
 <li><a href="commands/comment-reply.html">comment reply</a></li>
+</ul>
+<h2>vcs debug</h2>
+<ul>
+<li><a href="commands/debug-export.html">debug export</a></li>
+<li><a href="commands/debug-purge.html">debug purge</a></li>
+<li><a href="commands/debug-stats.html">debug stats</a></li>
 </ul>
 <h2>vcs docs</h2>
 <ul>

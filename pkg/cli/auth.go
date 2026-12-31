@@ -10,6 +10,7 @@ import (
 	"git.grey.ooo/packages/vcs/pkg/auth"
 	"git.grey.ooo/packages/vcs/pkg/forge"
 	"git.grey.ooo/packages/vcs/pkg/session"
+	"git.grey.ooo/packages/vcs/pkg/vault"
 )
 
 // AuthEnv is what the auth verbs take from outside the process.
@@ -174,6 +175,10 @@ func authVerb(ctx context.Context, v Verb, o opts, env Env) int {
 				return fail(env, err)
 			}
 		}
+		// This verb removes tokens only. A session file of an earlier vcs is readable text.
+		if old := env.vault().OldFile(vault.SessionEntry(host)); old != "" {
+			fprintf(env.Stderr, "vcs: %s still holds a web session as readable text. Run vcs session logout --host %s\n", old, host)
+		}
 		fprintln(env.Stdout, "ok")
 		return ExitOK
 	}
@@ -233,6 +238,9 @@ func describe(r auth.Report) string {
 }
 
 func authStatus(ctx context.Context, f authForge, env Env) bool {
+	if why := f.system(env).Withheld(ctx, f.kind, f.host, f.repo); why != "" {
+		fprintf(env.Stderr, "vcs: %s\n", why)
+	}
 	found, ok := f.system(env).Current(ctx, f.kind, f.host, f.repo)
 	if !ok {
 		row(env, f.host, string(f.kind), "none", "no token")
@@ -265,6 +273,9 @@ func authSetup(ctx context.Context, f authForge, o opts, env Env) bool {
 	yes := o.flags["yes"] == "true"
 	found := f.system(env).Find(ctx, f.kind, f.host, f.repo)
 	fprintf(env.Stderr, "%s (%s)\n", f.host, f.kind)
+	if why := f.system(env).Withheld(ctx, f.kind, f.host, f.repo); why != "" {
+		fprintf(env.Stderr, "vcs: %s\n", why)
+	}
 
 	type candidate struct {
 		auth.Found

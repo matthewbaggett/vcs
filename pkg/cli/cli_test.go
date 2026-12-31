@@ -999,3 +999,33 @@ func TestPRStatusDefaultStaysHeaderless(t *testing.T) {
 		t.Fatalf("default output changed: %q", out)
 	}
 }
+
+// The server gives the name of an artifact. With --all, no typed name guards it, so a name that
+// is a path writes nothing.
+func TestCIArtifactGetRefusesAPathName(t *testing.T) {
+	for _, name := range []string{"../escape", "..", "a/b", `a\b`, "/abs"} {
+		for _, unzip := range []bool{false, true} {
+			root := t.TempDir()
+			work := filepath.Join(root, "work")
+			if err := os.Mkdir(work, 0o700); err != nil {
+				t.Fatal(err)
+			}
+			t.Chdir(work)
+			c := artFake()
+			c.arts = []forge.Artifact{{ID: 1, Name: "fine"}, {ID: 2, Name: name}}
+			args := []string{"ci", "artifact", "get", "9", "--all"}
+			if unzip {
+				args = append(args, "--unzip")
+			}
+			code, _, errOut := run(t, c, nil, true, args...)
+			if code != ExitFail || !strings.Contains(errOut, "not a plain file name") {
+				t.Errorf("%q unzip=%v: %d %q", name, unzip, code, errOut)
+			}
+			inside, _ := os.ReadDir(work)
+			outside, _ := os.ReadDir(root)
+			if len(inside) != 0 || len(outside) != 1 {
+				t.Errorf("%q unzip=%v: wrote %v %v", name, unzip, inside, outside)
+			}
+		}
+	}
+}

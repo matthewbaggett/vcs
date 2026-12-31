@@ -417,6 +417,37 @@ var Tree = []Verb{
 		Hints:   map[string]string{OutOK: "", OutFail: "run vcs subscribe list to see the items", OutUsage: "give pr <n>, issue <n>, branch <name>, or repo", OutUnavailable: ""},
 	},
 	{
+		Noun: "debug", Name: "export",
+		Usage:   "vcs debug export [--since <time>] [--until <time>] [--session <id>] [--kind <kind>]",
+		Summary: "Print the records of the debug log as JSON lines, oldest first. The log keeps commands, requests, events, and faults, with no token and no secret value. A key from the vault encrypts the file, which is debug.vcslog in the config folder. With no vault, such as with a token from a variable or a tea login only, vcs keeps nothing. It is on by default for the home Forgejo host of vcs. The --debug flag turns it on for one command, and --debug=false turns it off. The debug_hosts list in config.toml of the config folder names the hosts that log with no flag. An empty list turns that off. For a git, vale, or lexi command, put --debug before that word. Past 4 GiB the oldest records go. A record holds text of other people, so keep an export as private as your tokens.",
+		Output:  "One JSON object on each line, with time, kind, session, project, and branch, then the fields of the kind.",
+		Flags: []Flag{
+			{"--since <time>", "Keep records from this time on: a date, a full time such as 2026-01-02T03:04:05Z, or an age such as 24h."},
+			{"--until <time>", "Keep records before this time, in the same forms."},
+			{"--session <id>", "Keep the records of one session."},
+			{"--kind <kind>", "Keep one kind: command, request, event, news, forecast, or fault."},
+		},
+		Exits: []string{"0 printed, or the log holds nothing", "1 the log did not open", "64 usage error"},
+		Hints: map[string]string{OutOK: "", OutFail: "read what vcs printed. See the log with vcs debug stats", OutUsage: "run vcs help debug export", OutUnavailable: ""},
+	},
+	{
+		Noun: "debug", Name: "stats",
+		Usage:   "vcs debug stats",
+		Summary: "Show the size and the age of the debug log, and the count of each kind of record.",
+		Output:  "One row for each fact, as name and value: file, bytes, frames, oldest, newest, then each kind. A cut row follows when a crash left a part of a frame.",
+		Exits:   []string{"0 printed", "1 the log did not open", "64 usage error"},
+		Hints:   map[string]string{OutOK: "", OutFail: "read what vcs printed", OutUsage: "run vcs debug stats with no argument", OutUnavailable: ""},
+	},
+	{
+		Noun: "debug", Name: "purge",
+		Usage:   "vcs debug purge [--before <time>]",
+		Summary: "Remove the debug log, or only the records before a time. A removal of the whole file needs no key.",
+		Output:  "One line: `ok`, or `removed <n>` with --before.",
+		Flags:   []Flag{{"--before <time>", "Remove the records before this time: a date, a full time such as 2026-01-02T03:04:05Z, or an age such as 24h."}},
+		Exits:   []string{"0 removed, or there was nothing", "1 the removal failed", "64 usage error"},
+		Hints:   map[string]string{OutOK: "", OutFail: "read what vcs printed. vcs debug purge with no flag removes the whole file", OutUsage: "run vcs help debug purge", OutUnavailable: ""},
+	},
+	{
 		Noun: "watcher", Name: "run",
 		Usage:   "vcs watcher run",
 		Summary: "Run the watcher in this terminal: the one background process of a user. It opens a socket that only you can open. The socket is in XDG_RUNTIME_DIR, else in the cache folder. It stops after 10 minutes with no client. It also stops when another file takes the place of its binary, as an update does. A command that waits on it then starts the new one. You do not need to run it: pr watch and pr events start it, and share its reads of the forge. Set VCS_WATCHER=off to stop that, so each command reads the forge itself.",
@@ -1379,7 +1410,7 @@ var Tree = []Verb{
 	{
 		Noun: "git", Name: "push",
 		Usage:   "vcs git [-C <dir>] push [<git push arguments>...]",
-		Summary: "Push with the guard checks: never a force-push, never a hook bypass. With no arguments it pushes the current branch, and sets the upstream when the branch has none that carries its name. When hk.pkl declares a pre-push stage, vcs runs it first, and a bad step stops the push. vcs then tells git to skip its own pre-push hook, so that the check runs once. With no hk.pkl and no pre-push hook, vcs runs its common set: a secret scan of the added lines, and go test on the changed packages. Git keeps a hook that does not call hk. It also keeps the hk hook when the push sends more than the current branch. After a push, standard error names the command that watches the checks. It is vcs pr watch for a branch with an open pull request. It is vcs ci runs for any other branch.",
+		Summary: "Push with the guard checks: never a force-push, never a hook bypass, never a delete of a ref, and never another name pushed to main. To delete a branch, use vcs git branch delete with --remote. With no arguments it pushes the current branch, and sets the upstream when the branch has none that carries its name. When hk.pkl declares a pre-push stage, vcs runs it first, and a bad step stops the push. vcs then tells git to skip its own pre-push hook, so that the check runs once. With no hk.pkl and no pre-push hook, vcs runs its common set: a secret scan of the added lines, and go test on the changed packages. Git keeps a hook that does not call hk. It also keeps the hk hook when the push sends more than the current branch. After a push, standard error names the command that watches the checks. It is vcs pr watch for a branch with an open pull request. It is vcs ci runs for any other branch.",
 		Output:  "The whole output of git push, after one line for each check.",
 		Exits:   []string{"0 pushed", "1 a check or git failed", "64 usage error, or a refused flag", "65 a declared step did not pass", "69 this build cannot run git, or a declared step cannot run"},
 		Hints: map[string]string{
@@ -1581,7 +1612,7 @@ var Tree = []Verb{
 	{
 		Noun: "session", Name: "login",
 		Usage:   "vcs session login [--user <name>]",
-		Summary: "Sign in to the Forgejo web interface and keep the session. Some verbs, such as ci rerun, need it because the token API cannot do them. It asks the server to remember the login, for 31 days on a default server, and then renews a dead session with no prompt. With a good session, it says so and asks nothing. In a terminal it asks for the user name and the password, and hides the password. It offers the user name of a tea or fj login, or of the token that vcs stored. First it offers what the machine holds: the remember cookie of Firefox, Chrome, Chromium, or Brave, then the password in the keyring. It asks before it reads either one. The search uses sqlite3, and secret-tool or security. It works on Linux and macOS. With a second factor, it asks for the session cookie of your browser at a hidden prompt. A script sets VCS_PASSWORD and passes --user. The password never goes in an argument. The session cookie goes into the encrypted file of vcs, so you have no key to keep.",
+		Summary: "Sign in to the Forgejo web interface and keep the session. Some verbs, such as ci rerun, need it because the token API cannot do them. It asks the server to remember the login, for 31 days on a default server, and then renews a dead session with no prompt. With a good session, it says so and asks nothing. In a terminal it asks for the user name and the password, and hides the password. It offers the user name of a tea or fj login, or of the token that vcs stored. First it offers what the machine holds: the remember cookie of Firefox, Chrome, Chromium, or Brave, then the password in the keyring. It asks before it reads either one. The search uses sqlite3, and secret-tool or security. It works on Linux and macOS. With a second factor, it asks for the session cookie of your browser at a hidden prompt. A script sets VCS_PASSWORD and passes --user. That password goes to a chosen server only, such as one that VCS_HOST names. The password never goes in an argument. The session cookie goes into the encrypted file of vcs, so you have no key to keep.",
 		Output:  "`ok`.",
 		Flags:   []Flag{{"--user", "The user name. VCS_USER, then FORGEJO_USER, is the fallback. The password comes from VCS_PASSWORD, then FORGEJO_PASSWORD. Only login takes --user."}},
 		Exits:   []string{"0 signed in", "1 the server refused the login, or the account needs a second factor", "64 usage error"},

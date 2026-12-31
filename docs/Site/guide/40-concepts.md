@@ -25,14 +25,14 @@ makes the verb exit 69. The hint then tells the agent to stop and ask.
 
 ## Agents and people
 
-`vcs` treats a caller as an agent when you pass `--agent`, when you export `VCS_CALLER=agent`, or when it sees
+`vcs` treats a caller as an agent when you pass `--caller agent`, when you export `VCS_CALLER=agent`, or when it sees
 `CLAUDECODE=1` or `CLAUDE_CODE_ENTRYPOINT`. An agent gets one line on stderr after each run:
 
 ```text
 vcs: next: <hint>
 ```
 
-A person at a terminal never sees that line. Use `--human` to force it off.
+A person at a terminal never sees that line. Use `--caller human` to force it off.
 
 ## Text checks
 
@@ -62,6 +62,21 @@ A verb takes the first token that it finds, in this order.
 
 The token of `gh` can reach every repository of your account. `vcs` reads it from the files of
 `gh`, or from its keyring entry. It never runs `gh`, and `vcs auth logout` leaves it in place.
+
+## Chosen servers
+
+The remote of a checkout can name any server. So `VCS_TOKEN`, the file of `FORGEJO_TOKEN_FILE`,
+a netrc default entry, and `VCS_PASSWORD` go to a server that you chose, and to no other. A
+server counts as your choice when one of these is true.
+
+- `tea` or `fj` has a login for it.
+- `vcs` stored a key for it.
+- A `machine` line of the netrc file names it.
+- `VCS_HOST` names it.
+- A CI job runs on it, as `GITHUB_SERVER_URL` or `FORGEJO_SERVER_URL` says.
+
+For another server, `vcs` sends no token and tells you how to change that. The GitHub variables apply to
+`github.com` only, so this rule does not change them.
 
 With no token, the Forgejo driver reads the user name and password of the host from `~/.netrc`, or
 from the file that `NETRC` names. `vcs` warns when other users can read that file.
@@ -93,6 +108,9 @@ release can add a password as another place.
 | Someone reads a copy of the config directory, such as a synced or committed dotfile | Protected | Protected |
 | Someone reads a copy of your whole home directory | As safe as your keyring | Not protected. The copy holds the key |
 | A program that runs as your user | Not protected. It can ask an open keyring | Not protected. It can read both files |
+
+The table covers the vault only. The old secret files below are readable text until `vcs` moves
+them.
 
 A key in a file does not make the secrets safe from a program that you run. An agent session is
 such a program. The environment variables of a token are never in the vault.

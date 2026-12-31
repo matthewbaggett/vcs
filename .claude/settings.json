@@ -195,6 +195,15 @@
             "timeout": 30
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/check-open-guesses.sh",
+            "timeout": 15
+          }
+        ]
       }
     ],
     "PostToolUse": [

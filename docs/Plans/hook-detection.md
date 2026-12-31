@@ -165,7 +165,7 @@ The common set is a **fallback**. `vcs` uses it only when the project declares n
 that check. When the project declares a hook, the project wins. `vcs` runs the declared
 command and not its own.
 
-`vcs` does the first two rows and the last row today. The rest of the set is the new work. For
+`vcs` runs the set today. See `pkg/hooks/common.go`. For
 a Go project such as this one, the set also holds `gofmt -l`, `go vet`, and `go test` on the
 changed packages. These come from the gate table in `CLAUDE.md`, not from a hook.
 

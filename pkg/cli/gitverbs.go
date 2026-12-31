@@ -709,7 +709,18 @@ func (g gitRunner) rebase(v Verb, args []string) int {
 		case "--abort", "--continue", "--skip", "--quit":
 			control = true
 		}
-		if a == "-i" || guard.Is(a, "--interactive") {
+		// The letters before s, X, C, or S are flags. A later letter starts a value.
+		short := ""
+		if len(a) > 1 && a[0] == '-' && a[1] != '-' {
+			short = a[1:]
+			if i := strings.IndexAny(short, "sXCS"); i >= 0 {
+				short = short[:i]
+			}
+		}
+		if strings.Contains(short, "x") || guard.Is(a, "--exec") {
+			return g.refuse(ExitUsage, "a rebase cannot run a command. Drop -x or --exec, and run the command yourself")
+		}
+		if strings.Contains(short, "i") || guard.Is(a, "--interactive") {
 			return g.refuse(ExitUsage, "nobody answers an editor, so a rebase cannot be interactive")
 		}
 	}

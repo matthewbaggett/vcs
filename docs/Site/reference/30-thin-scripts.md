@@ -13,7 +13,7 @@ call to the `vcs` binary. A script goes away when the same test passes on the bi
 
 ## Where it stands
 
-The verbs for pull requests, issues, labels, milestones, time, CI, and the git steps exist. The
-scripts of agent-standards switch in a separate pull request in that repository.
+The verbs for pull requests, issues, labels, milestones, time, CI, and the git steps exist.
+agent-standards has removed most of the scripts. A few stay until `vcs` owns their verbs.
 
 The full map lives in the repository, in `docs/Plans/thin-scripts.md`.

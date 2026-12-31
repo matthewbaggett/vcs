@@ -61,6 +61,10 @@ func (h *subHost) serve(t *testing.T) forge.Client {
 		case "/repos/o/r/issues":
 			put("[" + h.issues + "]")
 		case "/repos/o/r/pulls":
+			if req.Method == http.MethodPost {
+				put(`{"number":7,"html_url":"https://git.example/o/r/pulls/7"}`)
+				return
+			}
 			put("[" + h.pulls + "]")
 		case "/repos/o/r/releases":
 			put("[" + h.releases + "]")
@@ -231,6 +235,16 @@ func TestAutoSubscribeKeepsOneItemForABranch(t *testing.T) {
 	add(subscription{Kind: "branch", Key: "topic"})
 	add(subscription{Kind: "pr", Key: "7", Branch: "topic"})
 	add(subscription{Kind: "branch", Key: "topic"})
+	if got := must(t, c, "subscribe list", 0); got != "pr\t7\n" {
+		t.Errorf("list: %q", got)
+	}
+}
+
+// A new pull request subscribes itself.
+func TestPRCreateSubscribes(t *testing.T) {
+	watchRepo(t, false)
+	c := (&subHost{}).serve(t)
+	must(t, c, "pr create Add --head feature/y --body x", 0)
 	if got := must(t, c, "subscribe list", 0); got != "pr\t7\n" {
 		t.Errorf("list: %q", got)
 	}

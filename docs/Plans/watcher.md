@@ -193,7 +193,7 @@ its own worktree counts as a new session. `VCS_SESSION` sets a subagent apart. `
 ([issue 309](https://git.grey.ooo/packages/vcs/issues/309)). The watcher then takes over the
 polling, and the commands stay the same. `job` comes with the watcher.
 
-A subscription ends 7 days after the last command of its session. News holds no quoted text, so a
+A subscription list ends 7 days after the last command that used it. News holds no quoted text, so a
 stranger cannot put words into the output of an unrelated command. Text from a person who does
 not count makes no news.
 
@@ -212,7 +212,7 @@ It takes the first signal of this list. The first two exist today.
 
 | Order | Signal | Result |
 |---|---|---|
-| 1 | `--agent` or `--human` | As the flag says |
+| 1 | `--caller agent` or `--caller human` | As the flag says |
 | 2 | `VCS_CALLER=agent` or `human` | As the variable says |
 | 3 | `CLAUDECODE=1`, `CLAUDE_CODE_ENTRYPOINT`, `OPENCODE=1`, `AGENT=1`, or `AI_AGENT` | Agent. All but the first two are new in this list |
 | 4 | Standard output is not a terminal | Agent |
@@ -374,7 +374,7 @@ holds a password. Bodies hold the text of other people, so the file is as privat
 |---|---|---|---|
 | Vault | `~/.config/vcs/secrets.vault`, and `.lock` | Tokens and web sessions | Encrypted |
 | Vault key | System keyring, or `~/.local/share/vcs/keys/` | Key of the vault | Yes |
-| Old tokens | `~/.config/vcs/tokens/`, `session.<host>.json` | Files of an earlier `vcs`, until the next sign-in | **Readable** |
+| Old tokens | `~/.config/vcs/tokens/`, `session.<host>.json` | Files of an earlier `vcs`. A token file stays until the next sign-in, and a session file until the next session write | **Readable** |
 | Choice of token | `~/.config/vcs/auth.json`, and `.vcs-auth.json` in a clone | Which token a project uses | No |
 | Forge kind | `~/.config/vcs/kind-<host>` | Forgejo, Gitea, or GitHub | No |
 | Settings and timers | `~/.config/vcs/update.json`, `timers.json` | Update choice, running timers | No |
