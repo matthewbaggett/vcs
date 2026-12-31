@@ -193,7 +193,7 @@ its own worktree counts as a new session. `VCS_SESSION` sets a subagent apart. `
 ([issue 309](https://git.grey.ooo/packages/vcs/issues/309)). The watcher then takes over the
 polling, and the commands stay the same. `job` comes with the watcher.
 
-A subscription ends 7 days after the last command of its session. News holds no quoted text, so a
+A subscription list ends 7 days after the last command that used it. News holds no quoted text, so a
 stranger cannot put words into the output of an unrelated command. Text from a person who does
 not count makes no news.
 
