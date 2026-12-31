@@ -16,6 +16,8 @@
       "Bash(fj *)",
       "Bash(tea)",
       "Bash(tea *)",
+      "Bash(gt)",
+      "Bash(gt *)",
       "Bash(git push --force*)",
       "Bash(git push -f*)",
       "Bash(git push --no-verify*)",

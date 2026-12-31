@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -221,7 +222,7 @@ func (s *settings) missing(list []wanted) []string {
 
 func checkDeny(s *settings) []Result {
 	var out []Result
-	for _, tool := range []string{"gh", "fj", "tea"} {
+	for _, tool := range []string{"gh", "fj", "tea", "gt"} {
 		name := "deny-" + tool
 		if m := s.missing(forgeCLI(tool)); len(m) > 0 {
 			out = append(out, fix(name, "add to permissions.deny in %s: %s. Use vcs for every %s read and write", projectFile, strings.Join(m, ", "), tool))
@@ -359,7 +360,7 @@ func checkBypass(s *settings) []Result {
 // checkAllow finds an allow rule that matches a command that the project must deny.
 func checkAllow(s *settings) []Result {
 	const name = "no-allow-conflict"
-	all := append(append(forgeCLI("gh"), append(forgeCLI("fj"), forgeCLI("tea")...)...), gitWrites()...)
+	all := slices.Concat(forgeCLI("gh"), forgeCLI("fj"), forgeCLI("tea"), forgeCLI("gt"), gitWrites())
 	var bad []string
 	for _, a := range s.allow {
 		p, isBash := bashPattern(a.text)

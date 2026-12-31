@@ -6,14 +6,14 @@ import (
 	"strings"
 )
 
-// A direct tea or fj write skips the lint that vcs forces. This file finds such a write, and the
-// text of a vcs or Forgejo script call.
+// A direct tea, gt, or fj write skips the lint that vcs forces. This file finds such a write,
+// and the text of a vcs or Forgejo script call.
 
 type text struct{ kind, value string }
 
 type calls struct {
 	what, use string // the first direct write, and the command that replaces it
-	lint      bool   // a tea command that still carries text
+	lint      bool   // a tea or gt command that still carries text
 	texts     []text
 }
 
@@ -27,6 +27,9 @@ func re(s string) *regexp.Regexp { return regexp.MustCompile(s) }
 
 var (
 	teaSkip    = re(`^(?:-r|--repo|-R|--remote|-l|--login|-o|--output)$`)
+	gtSkip     = re(`^(?:-R|--repo|--remote|--host|--user|--jq)$`)
+	teaAPISkip = re(`^(?:--header|-H|--output|-o|--login|-l|--repo|-r|--remote|-R)$`)
+	gtAPISkip  = re(`^(?:--header|-H|--repo|-R|--remote|--host|--user|--jq|-q|--template|-t)$`)
 	fjSkip     = re(`^(?:-H|--host|-C|--cwd|-R|--remote|--style)$`)
 	vcsSkip    = re(`^(?:-C|--cwd|-R|--repo|--remote|-H|--host)$`)
 	noSkip     = re(`^$`)
@@ -41,7 +44,7 @@ var (
 	teaTimes      = re(`^(?:times?|t)$`)
 
 	apiMethodEq = re(`^(?:--method=|-X)(.*)$`)
-	apiBodyRe   = re(`^(?:--(?:field|Field|data)=|-[fFd].)`)
+	apiBodyRe   = re(`^(?:--(?:field|Field|data|raw-field|input)=|-[fFd].)`)
 	apiAssets   = re(`/(?:assets|attachments)(?:[/?]|$)`)
 	apiDispatch = re(`/actions/workflows/[^/]+/dispatches`)
 
@@ -78,7 +81,7 @@ func (c *calls) tea(a []string) {
 	}
 	ent, a := a[0], a[1:]
 	if ent == "api" {
-		c.teaAPI(a)
+		c.api("tea", teaAPISkip, a)
 		return
 	}
 	v, rest, _ := verbOf(teaSkip, a)
@@ -142,8 +145,91 @@ func (c *calls) tea(a []string) {
 	}
 }
 
-// teaAPI refuses a tea api write to a tracker object. A GET passes.
-func (c *calls) teaAPI(a []string) {
+// gt reads a call of the gt client, which replaces tea. A global flag can stand before the noun.
+func (c *calls) gt(a []string) {
+	ent, a, ok := verbOf(gtSkip, a)
+	if !ok {
+		return
+	}
+	if ent == "api" {
+		c.api("gt", gtAPISkip, a)
+		return
+	}
+	v, rest, _ := verbOf(gtSkip, a)
+	w := strings.TrimSuffix("gt "+ent+" "+v, " ")
+	switch {
+	case teaIssues.MatchString(ent):
+		if oneOf(v, "create", "new") {
+			c.deny(w, "vcs issue create <title> --body-file <file>")
+		}
+		if v == "edit" {
+			c.deny(w, "vcs issue edit <n> [--title <title>] [--milestone <title|none>] [--body-file <file>] [--add-label <a,b>] [--rm-label <a,b>]")
+		}
+		if v == "close" {
+			c.deny(w, "vcs issue edit <n> --state closed")
+		}
+		if v == "comment" {
+			c.gtComment(w, rest)
+		}
+		c.lint = c.lint || v == "reopen"
+	case teaPulls.MatchString(ent):
+		if oneOf(v, "create", "new") {
+			c.deny(w, "vcs pr create <title> --head <branch> --body-file <file> [--draft]")
+		}
+		if oneOf(v, "edit", "ready") {
+			c.deny(w, "vcs pr edit <n> [--title <title>] [--body-file <file>], vcs pr ready <n>, or vcs pr draft <n>")
+		}
+		if v == "close" {
+			c.deny(w, "vcs pr close <n>")
+		}
+		if v == "merge" {
+			c.deny(w, "vcs pr merge <n> [--method <m>] [--delete-branch]")
+		}
+		if v == "comment" {
+			c.gtComment(w, rest)
+		}
+		c.lint = c.lint || oneOf(v, "review", "reopen")
+	case teaLabels.MatchString(ent):
+		if oneOf(v, "create", "new", "import") {
+			c.deny(w, "vcs label create <name> <color> [--desc <text>]")
+		}
+		if v == "edit" {
+			c.deny(w, "vcs label rename <id> <name>")
+		}
+	case teaMilestones.MatchString(ent):
+		if oneOf(v, "create", "new") {
+			c.deny(w, "vcs milestone create <title> [--due <date>] [--desc <text>]")
+		}
+		if oneOf(v, "issue", "issues") {
+			if v2, _, ok := verbOf(gtSkip, rest); ok && oneOf(v2, "add", "remove", "rm") {
+				c.deny(w+" "+v2, "vcs issue edit <n> --milestone <title|none>")
+			}
+		}
+	case teaTimes.MatchString(ent):
+		if oneOf(v, "create", "add", "log") {
+			c.deny(w, "vcs time add <n> <duration>")
+		}
+	}
+}
+
+// gtComment reads the words after gt issue comment or gt pr comment. A word that is not a
+// known verb is the number of the thread that gets a new comment.
+func (c *calls) gtComment(w string, a []string) {
+	v, _, ok := verbOf(gtSkip, a)
+	switch {
+	case !ok || oneOf(v, "list", "ls", "view", "attachment"):
+	case v == "edit":
+		c.deny(w+" "+v, "vcs comment edit <comment-id> --body-file <file>")
+	case oneOf(v, "delete", "rm"):
+		c.deny(w+" "+v, "vcs comment delete <comment-id>")
+	default:
+		c.deny(w, "vcs comment add <n> --body-file <file> (it works for an issue and for a pull request)")
+	}
+}
+
+// api refuses a tea api or gt api write to a tracker object. A GET passes. A flag that skip
+// matches takes the word after it.
+func (c *calls) api(tool string, skip *regexp.Regexp, a []string) {
 	method, ep, body := "", "", false
 	for len(a) > 0 {
 		x := a[0]
@@ -165,10 +251,10 @@ func (c *calls) teaAPI(a []string) {
 			method = next()
 		case apiBodyRe.MatchString(x):
 			body = true
-		case oneOf(x, "--field", "--Field", "--data", "-f", "-F", "-d"):
+		case oneOf(x, "--field", "--Field", "--data", "--raw-field", "--input", "-f", "-F", "-d"):
 			body = true
 			next()
-		case oneOf(x, "--header", "-H", "--output", "-o", "--login", "-l", "--repo", "-r", "--remote", "-R"):
+		case skip.MatchString(x):
 			next()
 		case strings.HasPrefix(x, "-"):
 		case ep == "":
@@ -195,7 +281,7 @@ func (c *calls) teaAPI(a []string) {
 		{"/issues", "vcs issue create or vcs issue edit"},
 	} {
 		if re(r.part + `(?:[/?]|$)`).MatchString(ep) {
-			c.deny("tea api -X "+method+" "+ep, r.use)
+			c.deny(tool+" api -X "+method+" "+ep, r.use)
 			return
 		}
 	}
@@ -373,6 +459,8 @@ func (c *calls) check(s string) {
 		switch {
 		case b == "tea":
 			c.tea(t[i+1:])
+		case b == "gt":
+			c.gt(t[i+1:])
 		case b == "fj":
 			c.fj(t[i+1:])
 		case b == "vcs":

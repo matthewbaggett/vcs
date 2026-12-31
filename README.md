@@ -142,6 +142,9 @@ its usage line.
 and the key of the host that `vcs auth setup` stored. Then comes the tea login. On GitHub, the token
 of `gh` comes last.
 
+`vcs` does not read a login of `gt`, the client that replaces `tea`. With only a `gt` login, set
+`VCS_TOKEN` or run `vcs auth setup`.
+
 Forgejo and Gitea share one driver, because their web interfaces match. `vcs` asks the host once
 what forge it runs, and it saves the answer. A driver that lacks a call makes the verb exit 69.
 
@@ -213,7 +216,7 @@ network. A `[FIX]` line says which edit to make.
 
 | Check | What must hold |
 |---|---|
-| `deny-gh`, `deny-fj`, `deny-tea` | `permissions.deny` blocks the tool, in the forms `Bash(<tool>)` and `Bash(<tool> *)`. `vcs` covers every read of the tool |
+| `deny-gh`, `deny-fj`, `deny-tea`, `deny-gt` | `permissions.deny` blocks the tool, in the forms `Bash(<tool>)` and `Bash(<tool> *)`. `vcs` covers every read of the tool. The `gt` rule also blocks the `gt` command of Graphite |
 | `deny-git-writes` | `permissions.deny` blocks `commit`, `push`, `merge`, `rebase`, each `branch` flag that deletes, moves, copies, or sets an upstream, `switch -c`, `checkout -b`, `--force`, and `--no-verify` |
 | `git-reads-open` | No deny rule blocks `status`, `log`, `diff`, `show`, or `fetch` |
 | `guard-hook-registered`, `guard-hook-file` | A `PreToolUse` hook with the matcher `Bash` runs `vcs-guard.sh`. The file exists and is executable |
