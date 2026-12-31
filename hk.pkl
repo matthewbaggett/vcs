@@ -85,7 +85,8 @@ hooks {
                 check = "env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_PREFIX .forgejo/scripts/changelog.test.sh"
             }
             ["changelog-file"] {
-                check = "env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_PREFIX .forgejo/scripts/changelog.sh check origin/main"
+                // As in CI, it builds vcs from the source. A release can lack the lint verb.
+                check = "d=$(mktemp -d) && trap 'rm -rf \"$d\"' EXIT && go build -o \"$d/vcs\" ./cmd/vcs && env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_PREFIX VCS=\"$d/vcs\" .forgejo/scripts/changelog.sh check origin/main"
             }
         }
     }
