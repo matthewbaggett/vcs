@@ -1,0 +1,1 @@
+../agent-standards/hooks/check-open-guesses.sh
