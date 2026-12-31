@@ -84,7 +84,7 @@ func (f Finder) query(ctx context.Context, db, sql string) ([]string, error) {
 }
 
 // Cookies lists the cookies of these names that a browser holds for the host. It reads no value.
-// The error tells why a browser with a cookie file could not be searched.
+// The error tells why a search of a browser with a cookie file did not work.
 func (f Finder) Cookies(ctx context.Context, host string, names []string) ([]Cookie, error) {
 	host = bare(host)
 	if !hostName.MatchString(host) {
