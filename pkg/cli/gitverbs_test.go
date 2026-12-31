@@ -317,6 +317,18 @@ func TestGitMergeRebase(t *testing.T) {
 			t.Errorf("%v: %d", a, code)
 		}
 	}
+	// Each spelling that runs a command, also with a rebase that only goes on.
+	for _, a := range [][]string{{"-x", "make"}, {"-xmake"}, {"-qx", "make"}, {"--exec", "make"}, {"--exec=make"}, {"--exe=make"}, {"-qi"}} {
+		s := &gitSim{branch: "feature/x", top: t.TempDir()}
+		if code, _, _ := gitRun(t, s, append([]string{"rebase", "x"}, a...)...); code != ExitUsage || len(s.calls) != 0 {
+			t.Errorf("%v: %d %v", a, code, s.calls)
+		}
+	}
+	// A value can hold the same letters.
+	s = &gitSim{branch: "feature/x", top: t.TempDir()}
+	if code, _, errb := gitRun(t, s, "rebase", "-Xignore-space-change", "-sours", "x"); code != ExitOK {
+		t.Errorf("strategy flags: %d %q", code, errb)
+	}
 	s = &gitSim{branch: "main", top: t.TempDir()}
 	if code, _, _ := gitRun(t, s, "rebase", "x"); code != ExitFail {
 		t.Errorf("rebase main: %d", code)
