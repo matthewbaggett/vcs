@@ -271,7 +271,11 @@ func client(warn io.Writer) func(host, repo string) (forge.Client, error) {
 			return nil, forge.ErrUnsupported
 		}
 		cfg := forgejo.Config{BaseURL: "https://" + host, Repo: repo, Token: token(kind, host, repo)}
-		if cfg.Token == "" {
+		if why := authSystem().Withheld(context.Background(), kind, host, repo); why != "" {
+			_, _ = fmt.Fprintf(warn, "vcs: %s\n", why)
+		}
+		// A netrc default entry names no server, as a token of the environment does not.
+		if cfg.Token == "" && authSystem().Chosen(context.Background(), host, repo) {
 			cfg.Login, cfg.Password = forge.NetrcLogin(host)
 		}
 		// A missing session is not an error here. A verb that needs one says so.

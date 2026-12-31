@@ -238,6 +238,9 @@ func describe(r auth.Report) string {
 }
 
 func authStatus(ctx context.Context, f authForge, env Env) bool {
+	if why := f.system(env).Withheld(ctx, f.kind, f.host, f.repo); why != "" {
+		fprintf(env.Stderr, "vcs: %s\n", why)
+	}
 	found, ok := f.system(env).Current(ctx, f.kind, f.host, f.repo)
 	if !ok {
 		row(env, f.host, string(f.kind), "none", "no token")
@@ -270,6 +273,9 @@ func authSetup(ctx context.Context, f authForge, o opts, env Env) bool {
 	yes := o.flags["yes"] == "true"
 	found := f.system(env).Find(ctx, f.kind, f.host, f.repo)
 	fprintf(env.Stderr, "%s (%s)\n", f.host, f.kind)
+	if why := f.system(env).Withheld(ctx, f.kind, f.host, f.repo); why != "" {
+		fprintf(env.Stderr, "vcs: %s\n", why)
+	}
 
 	type candidate struct {
 		auth.Found

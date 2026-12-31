@@ -26,7 +26,7 @@ verbs, the pass-through verbs, and the usage errors of these verbs, with no toke
 The suite runs only with the `live` build tag and a token. Without `VCS_TOKEN` it skips.
 
 ```bash
-VCS_TOKEN=<token> go test -tags live ./live/ -count=1 -timeout 15m -v
+VCS_TOKEN=<token> VCS_HOST=git.grey.ooo go test -tags live ./live/ -count=1 -timeout 15m -v
 ```
 
 | Variable | Default | Meaning |

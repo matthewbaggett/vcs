@@ -63,6 +63,21 @@ A verb takes the first token that it finds, in this order.
 The token of `gh` can reach every repository of your account. `vcs` reads it from the files of
 `gh`, or from its keyring entry. It never runs `gh`, and `vcs auth logout` leaves it in place.
 
+## Chosen servers
+
+The remote of a checkout can name any server. So `VCS_TOKEN`, the file of `FORGEJO_TOKEN_FILE`,
+a netrc default entry, and `VCS_PASSWORD` go to a server that you chose, and to no other. A
+server counts as your choice when one of these is true.
+
+- `tea` or `fj` has a login for it.
+- `vcs` stored a key for it.
+- A `machine` line of the netrc file names it.
+- `VCS_HOST` names it.
+- A CI job runs on it, as `GITHUB_SERVER_URL` or `FORGEJO_SERVER_URL` says.
+
+For another server, `vcs` sends no token and tells you how to change that. The GitHub variables apply to
+`github.com` only, so this rule does not change them.
+
 With no token, the Forgejo driver reads the user name and password of the host from `~/.netrc`, or
 from the file that `NETRC` names. `vcs` warns when other users can read that file.
 

@@ -11,7 +11,7 @@ set -euo pipefail
 shopt -s inherit_errexit
 
 case ${1:-} in
-  forgejo) export VCS_TOKEN="$TOKEN" ;;
+  forgejo) export VCS_TOKEN="$TOKEN" VCS_HOST="$HOST" ;;
   github) export GITHUB_TOKEN="$TOKEN" ;;
   *)
     echo "usage: release-notes.sh forgejo|github" >&2

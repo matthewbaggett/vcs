@@ -40,7 +40,7 @@ case $TAG in
 esac
 
 case $1 in
-  forgejo) export VCS_TOKEN="$TOKEN" ;;
+  forgejo) export VCS_TOKEN="$TOKEN" VCS_HOST="$HOST" ;;
   github) export GITHUB_TOKEN="$TOKEN" ;;
   *) usage ;;
 esac
