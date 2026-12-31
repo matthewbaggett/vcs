@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"testing"
 
 	"github.com/zalando/go-keyring"
 
@@ -35,16 +36,43 @@ type Keyring interface {
 // OSKeyring is the keyring of the machine, through go-keyring.
 type OSKeyring struct{}
 
+// ErrKeyringOff means that this process must not touch the keyring of the machine.
+var ErrKeyringOff = errors.New("the keyring is off")
+
+// keyringOff keeps a test away from the keyring of the person who runs it. A test binary is off
+// unless VCS_KEYRING_TEST=1, which TestRealKeyring needs on a D-Bus session of its own. A test
+// that starts a built vcs sets VCS_NO_KEYRING, because that binary is not a test binary. An empty
+// environment is no guard: the session bus has a default address.
+func keyringOff() error {
+	if os.Getenv("VCS_NO_KEYRING") != "" || (testing.Testing() && os.Getenv("VCS_KEYRING_TEST") != "1") {
+		return ErrKeyringOff
+	}
+	return nil
+}
+
 // Get reads one entry.
-func (OSKeyring) Get(service, user string) (string, error) { return keyring.Get(service, user) }
+func (OSKeyring) Get(service, user string) (string, error) {
+	if err := keyringOff(); err != nil {
+		return "", err
+	}
+	return keyring.Get(service, user)
+}
 
 // Set writes one entry.
 func (OSKeyring) Set(service, user, secret string) error {
+	if err := keyringOff(); err != nil {
+		return err
+	}
 	return keyring.Set(service, user, secret)
 }
 
 // Delete removes one entry.
-func (OSKeyring) Delete(service, user string) error { return keyring.Delete(service, user) }
+func (OSKeyring) Delete(service, user string) error {
+	if err := keyringOff(); err != nil {
+		return err
+	}
+	return keyring.Delete(service, user)
+}
 
 var repoRe = regexp.MustCompile(`^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)?$`)
 

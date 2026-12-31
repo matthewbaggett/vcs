@@ -37,7 +37,7 @@ func TestTeaTokenNeverPrinted(t *testing.T) {
 	}
 	for _, args := range [][]string{{"pr", "status", "1", "--host", "127.0.0.1:1", "--repo", "a/b"}, {"pr", "list", "--host", "127.0.0.1:1", "--repo", "a/b"}} {
 		cmd := exec.Command(bin, args...)
-		cmd.Env = append(os.Environ(), "TEA_CONFIG="+cfg, "VCS_TOKEN=", "HOME="+dir)
+		cmd.Env = append(os.Environ(), "TEA_CONFIG="+cfg, "VCS_TOKEN=", "HOME="+dir, "VCS_NO_KEYRING=1")
 		out, _ := cmd.CombinedOutput()
 		if strings.Contains(string(out), secret) {
 			t.Errorf("vcs %v printed the token", args)

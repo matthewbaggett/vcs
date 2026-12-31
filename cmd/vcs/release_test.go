@@ -451,7 +451,7 @@ func TestReleaseWithTheBuiltBinary(t *testing.T) {
 	cmd := exec.CommandContext(t.Context(), "bash", "../../.forgejo/scripts/release.sh", "forgejo", dist)
 	cmd.Env = append(os.Environ(), "NOTES="+notes, "TAG=v1.0.0", "VERSION=v1.0.0", "PRERELEASE=false", "GITHUB_SHA=aaa", "HOST="+srv.URL,
 		"REPO=o/r", "TOKEN=x", "WAIT=0", "VCS=", "HOME="+dir, "XDG_CONFIG_HOME="+dir, "XDG_CACHE_HOME="+dir,
-		"VCS_CONFIG_DIR="+dir, "VCS_TOKEN=", "SSL_CERT_FILE="+cert, "DBUS_SESSION_BUS_ADDRESS=")
+		"VCS_CONFIG_DIR="+dir, "VCS_TOKEN=", "SSL_CERT_FILE="+cert, "VCS_NO_KEYRING=1")
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("%v: %s", err, out)
 	}
