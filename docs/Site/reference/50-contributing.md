@@ -10,8 +10,9 @@ Name a branch `type/short-description`. The types are feature, fix, docs, chore,
 perf, build, and revert. Never commit to `main`.
 
 A project can add a type. Give it an executable `scripts/lint-branch-name.sh` that takes the branch
-name and exits 0 for each name it accepts. For a type outside the list, `vcs` asks that script. The
-shape `type/short-description` stays.
+name and exits 0 for each name it accepts. For a name outside the rule, `vcs` asks that script. So
+a project can accept the branch of a bot, such as `renovate/go-1.x`. A name that reads as `main` or
+`master` stays refused.
 
 ## The gate
 
