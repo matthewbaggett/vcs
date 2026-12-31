@@ -64,7 +64,7 @@ func Check(ctx context.Context, tool string, input map[string]any, cwd string, e
 	g := &guard{ctx: ctx, env: env, cwd: cwd, cmd: cmd, orig: cmd}
 	stripped := strings.NewReplacer(`"`, "", `'`, "", `\`, "").Replace(cmd)
 	g.stripped = stripped
-	if !g.mentions("gh", "git", "curl", "tea", "fj", "forgejo", "vcs") {
+	if !g.mentions("gh", "git", "curl", "tea", "gt", "fj", "forgejo", "vcs") {
 		return ""
 	}
 	return g.check()
@@ -553,7 +553,7 @@ func (g *guard) lintScriptText(s, what string) string {
 }
 
 func (g *guard) tracker() string {
-	if !g.mentions("tea", "fj", "forgejo", "vcs") {
+	if !g.mentions("tea", "gt", "fj", "forgejo", "vcs") {
 		return ""
 	}
 	var c calls
@@ -562,7 +562,7 @@ func (g *guard) tracker() string {
 		return "A direct `" + c.what + "` writes to the tracker without the prose lint that the Forgejo scripts force. Use " + c.use + " instead. It lints the text, then sends it. A read stays allowed. See docs/Topics/Forgejo-Scripts.md and docs/Topics/VCS.md § Direct tea and fj writes."
 	}
 	if c.lint {
-		msg := g.message("-t|--title|-d|--description|--body|--comment", "--body-file")
+		msg := g.message("-t|--title|-d|--description|-b|--body|-c|--comment", "-F|--body-file")
 		for _, m := range quotedRe.FindAllStringSubmatch(g.cmd, -1) {
 			msg += m[1] + m[2] + "\n\n"
 		}
