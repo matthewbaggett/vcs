@@ -934,8 +934,13 @@ func resolveRun(ctx context.Context, c forge.Client, runIndex int64) (int64, err
 const ruleSourceNote = "vcs: note: vcs set none of these rules. Your .vale.ini or .alexrc chose them. To change a rule, edit that config"
 
 // lintText runs the checkers on a text that a verb is about to send. A finding gives exit 65,
-// and so does a checker that cannot run, because a text that no checker saw must not go out.
+// and so does a checker that cannot run, because a text that no checker saw must not go out. An
+// AI credit line stops here too, so that no verb can send one.
 func lintText(env Env, text string) int {
+	if r := guard.Credit(text); len(r) > 0 {
+		fprintf(env.Stderr, "vcs: guard: %s. Nothing was sent\n", r[0])
+		return ExitLint
+	}
 	if len(env.Checkers) == 0 {
 		return ExitOK
 	}
