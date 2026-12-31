@@ -365,6 +365,7 @@ func events(ctx context.Context, c forge.Client, env Env, n int, o opts) int {
 			if err := enc.Encode(e); err != nil {
 				return fail(env, err)
 			}
+			env.debugEvent(o.atHost, e)
 			wake = wake || e.wakes()
 		}
 		// The place goes to disk after the print, so a stop repeats an event and loses none.

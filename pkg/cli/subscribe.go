@@ -499,6 +499,7 @@ func subscribeWait(ctx context.Context, v Verb, c forge.Client, env Env, o opts,
 				if err := enc.Encode(e); err != nil {
 					return fail(env, err)
 				}
+				env.debugEvent(o.atHost, e)
 				wake = wake || e.wakes()
 			}
 		}

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -16,6 +17,7 @@ import (
 
 	"git.grey.ooo/packages/vcs/pkg/auth"
 	"git.grey.ooo/packages/vcs/pkg/cli"
+	"git.grey.ooo/packages/vcs/pkg/debuglog"
 	"git.grey.ooo/packages/vcs/pkg/forge"
 	"git.grey.ooo/packages/vcs/pkg/forge/forgejo"
 	"git.grey.ooo/packages/vcs/pkg/forge/gitea"
@@ -209,6 +211,10 @@ func main() {
 			return forgejo.New(forgejo.Config{BaseURL: server, Repo: repo, Token: token})
 		},
 	}
+	env.Debug = &debuglog.Log{Dir: configDir(), Vault: env.Vault, Warn: os.Stderr}
+	env.Debug.Environ(os.Environ())
+	// Each driver takes the default transport, so this one place sees each request.
+	http.DefaultTransport = env.Debug.Transport(http.DefaultTransport)
 	env.NewVale = func(config string) (*lint.Vale, error) {
 		v, err := lint.NewVale(vale.Options{ConfigPath: config})
 		if err != nil {
