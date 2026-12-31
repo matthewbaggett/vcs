@@ -1,0 +1,58 @@
+# A pull request that moves the submodule pin leaves the install stamp behind, and the wiring
+# guard then refuses every session. This job runs the installer on the pull request branch and
+# commits what it changes. See docs/ci/restamp-agent-standards.md.
+#
+# Forgejo ignores .github/workflows/ here, so the copy that the installer keeps there never runs.
+#
+# A push with the job token does not start CI again. The secret RESTAMP_TOKEN holds a token that
+# can push to the branch, so CI runs on the new commit.
+name: Restamp agent-standards
+
+on:
+  pull_request:
+    paths:
+      - .claude/agent-standards
+      - .forgejo/workflows/restamp-agent-standards.yml
+
+permissions:
+  contents: write
+
+jobs:
+  restamp:
+    name: Run the installer after a pin bump
+    # A pull request from a fork has no push access.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    container: ghcr.io/matthewbaggett/act-runner:php8.5-tools
+    timeout-minutes: 10
+    steps:
+      # No stored credential. It would override the token that the push step sends.
+      - uses: https://git.grey.ooo/actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          persist-credentials: false
+      # The submodule URL is ssh. The runner has no key, so read it over https with the job token.
+      - name: Fetch the standards submodule
+        run: |
+          git config --global url."https://oauth2:${{ github.token }}@git.grey.ooo/".insteadOf "ssh://git@git.grey.ooo:222/"
+          git submodule update --init .claude/agent-standards
+      - name: Run the installer
+        run: .claude/agent-standards/bin/install.sh
+      # The installer writes under these three paths.
+      - name: Commit what the installer changed
+        env:
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+          PUSH_TOKEN: ${{ secrets.RESTAMP_TOKEN || github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ -z "$(git status --porcelain --ignore-submodules=all -- .claude bin .github/workflows)" ]; then
+            echo "The stamp is current."
+            exit 0
+          fi
+          git config user.name "agent-standards restamp"
+          git config user.email "restamp@users.noreply.invalid"
+          git add -A -- .claude bin .github/workflows
+          git commit -m "Run the agent-standards installer after the pin bump"
+          git push "https://oauth2:${PUSH_TOKEN}@git.grey.ooo/${REPO}.git" "HEAD:${BRANCH}"
+      - name: Check the install
+        run: .claude/agent-standards/bin/install.sh --check
