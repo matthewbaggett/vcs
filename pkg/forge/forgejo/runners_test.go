@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strings"
 	"testing"
 
 	"git.grey.ooo/packages/vcs/pkg/forge"
@@ -34,5 +35,25 @@ func TestRunnerListRefused(t *testing.T) {
 	c := newServer(t, func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write([]byte(`{}`)) })
 	if _, err := c.RunnerList(context.Background()); err == nil {
 		t.Errorf("a non-list body gave no error")
+	}
+}
+
+// Forgejo gives each label as a plain string.
+func TestRunnerListStringLabels(t *testing.T) {
+	c := newServer(t, func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`[{"id":1,"name":"a","labels":["heavy","arm64"]}]`))
+	})
+	rs, err := c.RunnerList(context.Background())
+	if err != nil || len(rs) != 1 || strings.Join(rs[0].Labels, ",") != "heavy,arm64" {
+		t.Fatalf("runners: %+v %v", rs, err)
+	}
+}
+
+func TestRunnerListBadLabel(t *testing.T) {
+	c := newServer(t, func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`[{"id":1,"labels":[7]}]`))
+	})
+	if _, err := c.RunnerList(context.Background()); err == nil || !strings.Contains(err.Error(), "labels") {
+		t.Fatalf("error: %v", err)
 	}
 }
