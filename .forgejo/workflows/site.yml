@@ -23,12 +23,12 @@ jobs:
       GOFLAGS: -p=4
       GOGC: "50"
     steps:
-      - uses: https://git.grey.ooo/actions/checkout@v7
+      - uses: https://git.grey.ooo/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Build the site
         run: go run ./cmd/vcs site gen docs/Site site-out
       - name: Check that site/ matches
         run: diff -r site site-out
-      - uses: https://git.grey.ooo/actions/upload-artifact@v3
+      - uses: https://git.grey.ooo/actions/upload-artifact@ff15f0306b3f739f7b6fd43fb5d26cd321bd4de5 # v3.2.1
         with:
           name: site
           path: site-out

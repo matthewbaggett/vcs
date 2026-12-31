@@ -34,7 +34,7 @@ jobs:
       GOFLAGS: -p=4
       GOGC: "50"
     steps:
-      - uses: https://git.grey.ooo/actions/checkout@v7
+      - uses: https://git.grey.ooo/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Run the live suite
         run: test/forge/forge.sh test ${{ matrix.forge }} ${{ matrix.version }}
       # The script removes its server itself. A cancel can stop it first.

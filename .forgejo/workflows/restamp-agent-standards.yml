@@ -27,7 +27,7 @@ jobs:
     timeout-minutes: 10
     steps:
       # No stored credential. It would override the token that the push step sends.
-      - uses: https://git.grey.ooo/actions/checkout@v7
+      - uses: https://git.grey.ooo/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.ref }}
           persist-credentials: false

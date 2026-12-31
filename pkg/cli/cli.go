@@ -966,7 +966,8 @@ func lintText(env Env, text string) int {
 }
 
 func fail(env Env, err error) int {
-	fprintf(env.Stderr, "vcs: %v\n", err)
+	// An error can quote the answer of the server.
+	fprintf(env.Stderr, "vcs: %s\n", cleanText(err.Error()))
 	if errors.Is(err, forge.ErrNoSession) {
 		return ExitNoSession
 	}
@@ -984,13 +985,13 @@ func fail(env Env, err error) int {
 }
 
 func field(s string) string {
-	return strings.NewReplacer("\t", " ", "\n", " ", "\r", " ").Replace(s)
+	return cleanText(strings.NewReplacer("\t", " ", "\n", " ", "\r", " ").Replace(s))
 }
 
 // commentLine puts a comment on one line. Each newline becomes the two characters \n.
 func commentLine(s string) string {
 	s = strings.ReplaceAll(s, "\r\n", "\n")
-	return strings.NewReplacer("\n", `\n`, "\r", " ").Replace(s)
+	return cleanText(strings.NewReplacer("\n", `\n`, "\r", " ").Replace(s))
 }
 
 func row(env Env, cols ...string) {
@@ -1261,7 +1262,7 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 			id = strconv.FormatInt(i.ID, 10)
 		}
 		row(env, strconv.Itoa(i.Number), i.Title, i.State, strings.Join(i.Labels, ","), i.Milestone, id, i.URL)
-		text := func(s string) string { return strings.TrimRight(strings.ReplaceAll(s, "\r", ""), "\n") }
+		text := func(s string) string { return strings.TrimRight(cleanText(s), "\n") }
 		fprintf(env.Stdout, "\n%s\n", text(i.Body))
 		for _, cm := range i.Comments {
 			fprintf(env.Stdout, "\ncomment\t%s\t%s\n%s\n", field(cm.Author), field(cm.Created), text(cm.Body))
@@ -1677,7 +1678,7 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 		if err != nil {
 			return fail(env, err)
 		}
-		text = ansiRe.ReplaceAllString(text, "")
+		text = cleanText(ansiRe.ReplaceAllString(text, ""))
 		text = strings.TrimRight(text, "\n")
 		if text == "" {
 			return ExitOK

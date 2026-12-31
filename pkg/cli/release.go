@@ -288,7 +288,7 @@ func releaseRun(ctx context.Context, c forge.Client, env Env, v Verb, o opts) in
 		for _, a := range rel.Assets {
 			row(env, "asset", a.Name, strconv.FormatInt(a.Size, 10), a.URL)
 		}
-		fprintf(env.Stdout, "\n%s\n", strings.TrimRight(strings.ReplaceAll(rel.Body, "\r", ""), "\n"))
+		fprintf(env.Stdout, "\n%s\n", strings.TrimRight(cleanText(rel.Body), "\n"))
 	case "edit":
 		var in forge.ReleaseEdit
 		if t := o.flags["title"]; t != "" {
