@@ -21,12 +21,16 @@ Run each check before a commit.
 |---|---|
 | Format | `gofmt -l .` prints nothing |
 | Vet | `go vet ./...` |
+| Lint Go | `golangci-lint run ./...` |
 | Test | `go test ./...` |
 | Coverage | `.claude/check-coverage.sh` reaches 75% |
 | Prose | `.claude/agent-standards/bin/lint-prose-quality.php --base origin/main` |
 | Wiring | `.claude/check-wiring.sh --ci` |
 
-## Generated files
+## More checks on the server
+
+Each pull request also adds a short file under `.changelog/`. CI checks for it, and it tests the
+changelog scripts.
 
 CI also runs one check that you do not need to run. It scans for known faults in the modules with
 `govulncheck`. It fails on a fault that has a fix, in a function that the code calls. The

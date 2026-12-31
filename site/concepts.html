@@ -44,11 +44,11 @@ named <code>kind-&lt;host&gt;</code>. Later runs read the file and make no extra
 issue, manage labels, manage milestones, track time, and rename a branch. A driver that lacks one
 makes the verb exit 69. The hint then tells the agent to stop and ask.</p>
 <h2 id="agents-and-people">Agents and people</h2>
-<p><code>vcs</code> treats a caller as an agent when you pass <code>--agent</code>, when you export <code>VCS_CALLER=agent</code>, or when it sees
+<p><code>vcs</code> treats a caller as an agent when you pass <code>--caller agent</code>, when you export <code>VCS_CALLER=agent</code>, or when it sees
 <code>CLAUDECODE=1</code> or <code>CLAUDE_CODE_ENTRYPOINT</code>. An agent gets one line on stderr after each run:</p>
 <pre><code class="language-text">vcs: next: &lt;hint&gt;
 </code></pre>
-<p>A person at a terminal never sees that line. Use <code>--human</code> to force it off.</p>
+<p>A person at a terminal never sees that line. Use <code>--caller human</code> to force it off.</p>
 <h2 id="text-checks">Text checks</h2>
 <p>Each verb that sends text runs the prose lint first. A failed lint exits 65 and sends nothing. The
 verb also refuses text that holds an AI credit line. See <a href="language-enforcement.html">Language

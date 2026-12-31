@@ -25,14 +25,14 @@ makes the verb exit 69. The hint then tells the agent to stop and ask.
 
 ## Agents and people
 
-`vcs` treats a caller as an agent when you pass `--agent`, when you export `VCS_CALLER=agent`, or when it sees
+`vcs` treats a caller as an agent when you pass `--caller agent`, when you export `VCS_CALLER=agent`, or when it sees
 `CLAUDECODE=1` or `CLAUDE_CODE_ENTRYPOINT`. An agent gets one line on stderr after each run:
 
 ```text
 vcs: next: <hint>
 ```
 
-A person at a terminal never sees that line. Use `--human` to force it off.
+A person at a terminal never sees that line. Use `--caller human` to force it off.
 
 ## Text checks
 

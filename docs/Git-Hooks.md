@@ -18,6 +18,8 @@ because the prose lint is a PHP script.
 
 | Hook | Step | What it checks |
 |---|---|---|
+| `pre-commit` | `vcs-installed` | The `vcs` binary is on your `PATH` |
+| `pre-commit` | `vcs-vale` | That `vcs` has the `vale` verb, which CI uses |
 | `pre-commit` | `gofmt` | `gofmt -l` prints nothing for the staged Go files |
 | `pre-commit` | `govet` | `go vet ./...` |
 | `pre-commit` | `golangci-lint` | `golangci-lint run ./...`, when a Go file, a module file, or `.golangci.yml` changes |
