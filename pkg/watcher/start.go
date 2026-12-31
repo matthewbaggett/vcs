@@ -22,7 +22,7 @@ type Launch struct {
 
 // kept names the variables that the watcher gets. No token and no agent variable is here.
 var kept = []string{
-	"HOME", "PATH", "DBUS_SESSION_BUS_ADDRESS",
+	"HOME", "PATH", "DBUS_SESSION_BUS_ADDRESS", "VCS_NO_KEYRING",
 	"http_proxy", "https_proxy", "no_proxy", "all_proxy",
 	"HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "ALL_PROXY",
 	"SSL_CERT_FILE", "SSL_CERT_DIR",

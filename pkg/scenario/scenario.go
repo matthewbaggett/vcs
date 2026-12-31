@@ -64,7 +64,7 @@ func NewRig(bin string) (*Rig, error) {
 	}
 	r.env = []string{
 		"PATH=" + os.Getenv("PATH"), "HOME=" + filepath.Join(root, "home"), "LC_ALL=C",
-		"VCS_CONFIG_DIR=" + r.Config, "VCS_CALLER=agent",
+		"VCS_CONFIG_DIR=" + r.Config, "VCS_CALLER=agent", "VCS_NO_KEYRING=1",
 		"GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_SYSTEM=/dev/null",
 		"GIT_AUTHOR_NAME=Test", "GIT_AUTHOR_EMAIL=test@example.com",
 		"GIT_COMMITTER_NAME=Test", "GIT_COMMITTER_EMAIL=test@example.com",

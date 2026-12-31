@@ -191,6 +191,7 @@ export VCS_LIVE_SESSION=$session
 export VCS_LIVE_THREADS=$threads
 export VCS_TOKEN=$token
 export VCS_HOST=$addr
+export VCS_NO_KEYRING=1
 export SSL_CERT_FILE=$state/certs/cert.pem
 export GIT_SSL_CAINFO=$state/certs/cert.pem
 EOF
