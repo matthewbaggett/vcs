@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 
 	"git.grey.ooo/packages/vcs/pkg/forge"
@@ -252,34 +254,44 @@ func (g gitRunner) lintBranch(b string) int {
 	return -1
 }
 
-// message finds the text of a commit message in the git arguments.
-func message(args []string) (string, bool) {
+// messageFile reads the file of -F or --file. It returns the text, and the path that git must
+// read in its place.
+type messageFile func(path string) (text, use string, err error)
+
+// message finds the text of a commit message in the git arguments. It returns the arguments for
+// git, with each file path as read gives it.
+func message(args []string, read messageFile) (msg string, call []string, found bool, err error) {
+	call = slices.Clone(args)
 	var parts []string
-	found := false
-	text := func(v string) {
+	text := func(v string) string {
 		parts = append(parts, v)
 		found = true
+		return v
 	}
-	file := func(path string) {
-		if b, err := os.ReadFile(path); err == nil {
-			text(string(b))
+	file := func(path string) string {
+		body, use, e := read(path)
+		if e != nil {
+			err = errors.Join(err, e)
+			return path
 		}
+		text(body)
+		return use
 	}
 	for i := 0; i < len(args); i++ {
 		a := args[i]
-		next := func(use func(string)) {
+		next := func(use func(string) string) {
 			if i+1 < len(args) {
 				i++
-				use(args[i])
+				call[i] = use(args[i])
 			}
 		}
-		long := func(full string, use func(string)) bool {
+		long := func(full string, use func(string) string) bool {
 			v, has, ok := guard.Long(a, full)
 			switch {
 			case !ok:
 				return false
 			case has:
-				use(v)
+				call[i] = strings.TrimSuffix(a, v) + use(v)
 			default:
 				next(use)
 			}
@@ -288,13 +300,13 @@ func message(args []string) (string, bool) {
 		switch {
 		case a == "--":
 			// Each argument after this one is a path.
-			return strings.Join(parts, "\n\n"), found
+			return strings.Join(parts, "\n\n"), call, found, err
 		case long("--message", text), long("--file", file):
 		case len(a) > 1 && a[0] == '-' && a[1] != '-':
 			// Git joins short flags, as in -am. The value of m or F is the rest, else the next argument.
 		letters:
 			for j := 1; j < len(a); j++ {
-				var use func(string)
+				var use func(string) string
 				switch a[j] {
 				case 'm':
 					use = text
@@ -307,7 +319,7 @@ func message(args []string) (string, bool) {
 					continue
 				}
 				if j+1 < len(a) {
-					use(a[j+1:])
+					call[i] = a[:j+1] + use(a[j+1:])
 				} else {
 					next(use)
 				}
@@ -315,7 +327,48 @@ func message(args []string) (string, bool) {
 			}
 		}
 	}
-	return strings.Join(parts, "\n\n"), found
+	return strings.Join(parts, "\n\n"), call, found, err
+}
+
+// messageFiles reads the message files of one git call. Git cannot read standard input a second
+// time, so a message from there goes to a temporary file. done removes that file.
+func (g gitRunner) messageFiles() (read messageFile, done func()) {
+	temp := ""
+	var stdin []byte
+	read = func(path string) (string, string, error) {
+		if path == "-" {
+			if temp == "" {
+				var err error
+				if g.env.Stdin != nil {
+					if stdin, err = io.ReadAll(g.env.Stdin); err != nil {
+						return "", "", err
+					}
+				}
+				f, err := os.CreateTemp("", "vcs-message-*")
+				if err != nil {
+					return "", "", err
+				}
+				temp = f.Name()
+				_, err = f.Write(stdin)
+				if err = errors.Join(err, f.Close()); err != nil {
+					return "", "", err
+				}
+			}
+			return string(stdin), temp, nil
+		}
+		// Git reads a relative path from the folder of -C.
+		full := path
+		if !filepath.IsAbs(full) {
+			full = filepath.Join(g.dir, full)
+		}
+		body, err := os.ReadFile(full)
+		return string(body), path, err
+	}
+	return read, func() {
+		if temp != "" {
+			_ = os.Remove(temp)
+		}
+	}
 }
 
 // trailers gives each --trailer value as git writes it into the message.
@@ -478,7 +531,13 @@ func (g gitRunner) commit(args []string) int {
 	if r := guard.Credit(trailers(args)); len(r) > 0 {
 		return g.refuse(ExitLint, "guard: %s. Delete that --trailer, then run the command again", r[0])
 	}
-	if msg, found := message(args); found {
+	read, done := g.messageFiles()
+	defer done()
+	msg, args, found, err := message(args, read)
+	if err != nil {
+		return g.refuse(ExitFail, "vcs cannot read the commit message, so it cannot check it. %v", err)
+	}
+	if found {
 		if c := g.text(msg, "commit message"); c >= 0 {
 			return c
 		}
@@ -498,7 +557,6 @@ func (g gitRunner) commit(args []string) int {
 	if t, code := g.query("rev-parse", "--show-toplevel"); code == 0 && t != "" {
 		top = t
 		g.ran = &[]string{}
-		msg, found := message(args)
 		skip, after, c := g.commitHooks(top, args, msg, found)
 		if c >= 0 {
 			return c
@@ -654,7 +712,14 @@ func (g gitRunner) merge(v Verb, args []string) int {
 		if c := g.notDefault("merge"); c >= 0 {
 			return c
 		}
-		if msg, found := message(args); found {
+		read, done := g.messageFiles()
+		defer done()
+		msg, call, found, err := message(args, read)
+		if err != nil {
+			return g.refuse(ExitFail, "vcs cannot read the merge message, so it cannot check it. %v", err)
+		}
+		args = call
+		if found {
 			if c := g.text(msg, "merge message"); c >= 0 {
 				return c
 			}
