@@ -1938,6 +1938,14 @@ func artifactGet(ctx context.Context, c forge.Client, env Env, o opts, runIndex 
 			return ExitFail
 		}
 	}
+	// The server gives each name, and the name becomes a path. Check all names before the
+	// first write.
+	for _, a := range want {
+		if !safeAssetName(a.Name) {
+			fprintf(env.Stderr, "vcs: the artifact name %q is not a plain file name, so nothing is written\n", a.Name)
+			return ExitFail
+		}
+	}
 	if o.flags["unzip"] == "true" {
 		return artifactUnzip(ctx, c, env, o, want, all)
 	}
