@@ -123,7 +123,7 @@ changelog job, which runs on a tag after the publish job.</figcaption>
 <p>Six binaries: Linux, macOS, and Windows, each on x86-64 and Arm. It also writes
 <code>vcs_&lt;version&gt;_checksums.txt</code> with the sha256 sum of each file.</p>
 <p>The build runs with <code>CGO_ENABLED=0</code>, <code>-trimpath</code>, and <code>-ldflags &quot;-s -w -X main.version=&lt;version&gt;&quot;</code>.
-The <code>build</code>, <code>publish</code>, <code>publish-github</code>, and <code>dev-github</code> jobs run in
+The <code>build</code>, <code>publish</code>, <code>publish-github</code>, <code>dev-github</code>, and <code>changelog</code> jobs run in
 <code>ghcr.io/matthewbaggett/act-runner:php8.5-tools</code>. The <code>image</code> job sets no container. It runs on the
 host runner <code>ubuntu-latest</code>, which needs a Docker daemon.</p>
 <h2 id="secrets">Secrets</h2>

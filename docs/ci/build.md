@@ -159,7 +159,7 @@ works.
 |---|---|---|
 | Workflow artifact `vcs-<version>` | `build` | The run page |
 | Release and six binaries and a checksums file | `publish` | Releases of `packages/vcs` |
-| Job outputs `version` and `built` | `build` | The `publish`, `publish-github`, and `image` jobs. `built` gates all three |
+| Job outputs `version` and `built` | `build` | The `publish`, `publish-github`, `dev-github`, `changelog`, and `image` jobs. `built` gates all five |
 | Docker image, two tags | `image` | `ghcr.io/matthewbaggett/vcs` |
 
 ### Runners

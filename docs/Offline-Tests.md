@@ -49,7 +49,8 @@ go test ./pkg/scenario/ -count=1
 | `git branch rename --remote` | It calls the forge driver, and the driver detects the forge over the network |
 | `issue`, `comment`, `label`, `milestone`, `time`, `ci`, `workflow`, `secret`, `package`, `protection`, `runners`, `stopwatch`, `attach`, `pr` (the other verbs) | Each one talks to a forge. The unit tests fake the forge, and `docs/Live-Tests.md` lists the live checks. |
 | `docs gen`, `site gen` | The unit tests check them, and `pkg/cli/site_test.go` checks that the committed pages are current |
-| The GitHub write verbs | The live suite doesn't cover them either |
+| `auth`, `release`, `lint`, `hooks`, `check`, `doctor`, `guard`, `watcher`, `subscribe`, `update`, `git pull`, and `git stash` | No offline step yet. The unit tests check them. |
+| The GitHub write verbs | The live suite does not cover them either |
 
 ## The behaviour report
 

@@ -17,9 +17,18 @@ real repository.
 | `TestReviewVerbs` | `pr review`, `pr feedback list`, `comment edit/delete` on an inline comment, and the exit 69 of `comment reply` and `thread resolve` on Forgejo |
 | `TestReadOnlyVerbs` | `protection list`, `board list`, `stopwatch list`, `session status`, `runners list` |
 
-Not covered: `session login`, `session import`, `board add`, `board move`, `pr rebase`, and the
-GitHub write verbs. The offline tests in [Offline-Tests.md](Offline-Tests.md) cover the git
-verbs, the pass-through verbs, and the usage errors of these verbs, with no token.
+The live suite does not cover these:
+
+- `session login`, `import`, and `logout`, and `board add`, `view`, and `move`.
+- `pr rebase`, `pr events`, and `pr feedback seen`.
+- `ci artifact get`, `ci graph`, `ci notify`, `ci watch`, and `ci dispatch`.
+- `stopwatch start`, `stop`, `cancel`, and `records`.
+- `git pull`, `rebase`, and `stash`.
+- The `release`, `auth`, `lint`, `hooks`, `check`, `watcher`, and `subscribe` verbs.
+- `doctor`, `guard`, `update`, `docs`, `site gen`, and the GitHub write verbs.
+
+The offline tests in [Offline-Tests.md](Offline-Tests.md) cover a few git verbs and usage
+errors with no token. The unit tests cover the rest.
 
 ## Run it
 
@@ -129,7 +138,7 @@ image that you can run yourself, so it stays out.
 | Forge | Repository | State |
 |---|---|---|
 | Forgejo | `geusebio/vcs-scratch` on `git.grey.ooo` | Exists. The live suite uses it |
-| GitHub | none yet | Create a private repository, then set `VCS_LIVE_GITHUB_REPO` to its name |
+| GitHub | none yet | Create a private repository. No test reads it yet |
 
 The GitHub scratch repository is for the verbs that only GitHub supports: `comment reply`,
 `thread resolve`, `thread unresolve`, and the inline fallback of `comment edit` and `comment
