@@ -67,7 +67,7 @@ Six binaries: Linux, macOS, and Windows, each on x86-64 and Arm. It also writes
 `vcs_<version>_checksums.txt` with the sha256 sum of each file.
 
 The build runs with `CGO_ENABLED=0`, `-trimpath`, and `-ldflags "-s -w -X main.version=<version>"`.
-The `build`, `publish`, `publish-github`, and `dev-github` jobs run in
+The `build`, `publish`, `publish-github`, `dev-github`, and `changelog` jobs run in
 `ghcr.io/matthewbaggett/act-runner:php8.5-tools`. The `image` job sets no container. It runs on the
 host runner `ubuntu-latest`, which needs a Docker daemon.
 

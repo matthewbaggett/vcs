@@ -212,7 +212,7 @@ It takes the first signal of this list. The first two exist today.
 
 | Order | Signal | Result |
 |---|---|---|
-| 1 | `--agent` or `--human` | As the flag says |
+| 1 | `--caller agent` or `--caller human` | As the flag says |
 | 2 | `VCS_CALLER=agent` or `human` | As the variable says |
 | 3 | `CLAUDECODE=1`, `CLAUDE_CODE_ENTRYPOINT`, `OPENCODE=1`, `AGENT=1`, or `AI_AGENT` | Agent. All but the first two are new in this list |
 | 4 | Standard output is not a terminal | Agent |

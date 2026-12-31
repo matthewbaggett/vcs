@@ -153,14 +153,14 @@ File names are `vcs_<version>_<os>_<arch>`, with `.exe` on windows.
 |---|---|---|
 | Workflow artifact `vcs-<version>` | `build` | The run page |
 | Release and six binaries and a checksums file | `publish` | Releases of `packages/vcs` |
-| Job outputs `version` and `built` | `build` | The `publish`, `publish-github`, and `image` jobs. `built` gates all three |
+| Job outputs `version` and `built` | `build` | The `publish`, `publish-github`, `dev-github`, `changelog`, and `image` jobs. `built` gates all five |
 | Docker image, two tags | `image` | `ghcr.io/matthewbaggett/vcs` |
 
 ### Runners
 
 | Label | Image | Pin |
 |---|---|---|
-| `ubuntu-latest` | `ghcr.io/matthewbaggett/act-runner:php8.5-tools` | The tag in `container:` of `build`, `publish`, and `publish-github`. The image has Go |
+| `ubuntu-latest` | `ghcr.io/matthewbaggett/act-runner:php8.5-tools` | The tag in `container:` of `build`, `publish`, `publish-github`, `dev-github`, and `changelog`. The image has Go |
 | `ubuntu-latest` | None. The `image` job runs on the host runner | No `container:` key. The host needs a Docker daemon |
 
 ### Failure modes

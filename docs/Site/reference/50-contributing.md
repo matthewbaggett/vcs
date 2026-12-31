@@ -24,7 +24,7 @@ Run each check before a commit.
 | Lint Go | `golangci-lint run ./...` |
 | Test | `go test ./...` |
 | Coverage | `.claude/check-coverage.sh` reaches 75% |
-| Prose | `.claude/agent-standards/bin/lint-prose-quality.php --base origin/main` |
+| Prose | `.claude/agent-standards/bin/lint-prose-quality.php --code --base origin/main` |
 | Wiring | `.claude/check-wiring.sh --ci` |
 
 ## More checks on the server

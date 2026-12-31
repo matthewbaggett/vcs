@@ -27,7 +27,7 @@ because the prose lint is a PHP script.
 | `pre-commit` | `gobuild` | `go build ./...` |
 | `pre-commit` | `shellcheck` | The staged shell scripts |
 | `pre-commit` | `actionlint` | The staged workflow files |
-| `pre-commit` | `prose` | The staged Markdown, read from the index |
+| `pre-commit` | `prose` | The staged Markdown, and the comments of the staged source files |
 | `pre-commit` | `prose-generated` | The whole of each staged page under `docs/Commands` and `docs/Site` |
 | `pre-push` | `tests-and-coverage` | `go test ./...` and the 75% coverage floor |
 | `pre-push` | `changelog-scripts` | The tests of the changelog scripts, when a script or a workflow changes |
@@ -44,8 +44,8 @@ than a minute. The test suite takes about 15 seconds.
 - The prose lint reads the index. The lint reads a new staged file in full. A file that
   you did not stage is not in the commit, so the lint skips it. Stage the file before you
   commit.
-- The pages under `site/` are HTML that the build makes from `docs/Site`. The prose lint reads
-  Markdown only, so the hook checks the sources.
+- The pages under `site/` are HTML that the build makes from `docs/Site`. The prose lint does
+  not read HTML, so the hook checks the sources.
 - `core.hooksPath` must be unset. A value there stops hk's hooks, so they never run, and `mise run hooks`
   stops and says so.
 - Do not use `--no-verify`. Fix the finding.
