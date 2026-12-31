@@ -17,6 +17,12 @@ project_rules: |
   Each build-order step of docs/Plans/vcs-go-cli.md is one issue and one pull request.
   A new verb needs a hint table entry for agents, a test, and a page in the generated docs.
 
+# Grants are the user's own words. See the dev-session skill.
+grants:
+  juniors:
+    quote: "Yes, up to 3 (asked: may the vcs development lead start junior sessions on its own for independent issues; they open pull requests and never merge)"
+    date: 2026-12-31
+
 merger:
   enabled: false
 

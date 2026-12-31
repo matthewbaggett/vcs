@@ -5,24 +5,25 @@ This page draws the restamp job and explains it. It follows the
 
 | Workflow | File | Starts on |
 |---|---|---|
-| Restamp agent-standards | `.github/workflows/restamp-agent-standards.yml` | A pull request that moves the submodule pin |
+| Restamp agent-standards | `.forgejo/workflows/restamp-agent-standards.yml` | A pull request that moves the submodule pin |
 
 ## Restamp agent-standards
 
 ### Purpose
 
 A move of the submodule pin leaves the install stamp behind. This job runs the installer on the
-pull request branch and commits what it changes. The installer of `agent-standards` copies the
-file in. Do not edit it.
+pull request branch and commits what it changes.
 
-**This job does not run today.** Forgejo reads `.forgejo/workflows/` in place of this folder,
-and the GitHub mirror takes no pull request. After a pin move, run the installer yourself.
+The installer of `agent-standards` also keeps a copy at
+`.github/workflows/restamp-agent-standards.yml`. That copy does not run. Forgejo reads
+`.forgejo/workflows/` in place of that folder. Do not edit the copy.
 
 ### Triggers
 
 | Event | Filter | Who or what starts it |
 |---|---|---|
 | `pull_request` | Path `.claude/agent-standards` | A pull request, such as one from Renovate |
+| `pull_request` | Path `.forgejo/workflows/restamp-agent-standards.yml` | A change to this job, to test it |
 
 ### Flow diagram
 
@@ -64,10 +65,10 @@ The workflow has one job. The graph draws its steps.
 
 `restamp`:
 
-1. Check out the pull request branch.
+1. Check out the pull request branch, with no stored credential.
 2. Fetch the standards submodule only.
 3. Run the installer.
-4. Commit and push `.claude` when the installer changed it.
+4. Commit and push `.claude`, `bin` and `.github/workflows` when the installer changed them.
 5. Run the installer with `--check`.
 
 ### Inputs
@@ -90,7 +91,7 @@ None.
 
 | Label | Image | Pin |
 |---|---|---|
-| `ubuntu-latest` | The runner image of the host | The host moves it |
+| `ubuntu-latest` | `ghcr.io/matthewbaggett/act-runner:php8.5-tools` | The tag |
 
 ### Failure modes
 
@@ -98,6 +99,7 @@ None.
 |---|---|---|
 | The wiring check fails after a pin move | Nothing ran the installer | Run it on the branch and commit the result |
 | The healed commit has no checks | The job pushed with the job token | Set `RESTAMP_TOKEN`, or push again |
+| The push step fails | The token can not write to the repository, or the branch moved | Fix the token, or run the job again |
 
 ### Local run
 

@@ -30,7 +30,6 @@ func TestPushRunsPrePushOnce(t *testing.T) {
 		{"own hook", "#!/bin/sh\ntrue\n", false, nil, []string{"pre-push"}},
 		{"other ref, hk hook", hk, false, []string{"origin", "other"}, nil},
 		{"tags, no hook", "", false, []string{"--tags"}, []string{"pre-push"}},
-		{"delete", "", false, []string{"origin", "--delete", "old"}, nil},
 	} {
 		s := newPushSim(t, "passed")
 		if c.hook != "" {

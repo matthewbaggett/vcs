@@ -99,22 +99,23 @@ fails.
 
 1. Fail when `RELEASE_TOKEN` is absent.
 2. Check out `main` with full history.
-3. Run `changelog-pr.sh`. It adds each release that `CHANGELOG.md` lacks, removes the used
+3. Build `vcs`.
+4. Run `changelog-pr.sh`. It adds each release that `CHANGELOG.md` lacks, removes the used
    files of `.changelog/`, pushes `chore/changelog-<tag>`, and opens the pull request.
-4. The automerger lands the pull request. The tagged commit does not hold its own entry.
+5. The automerger lands the pull request. The tagged commit does not hold its own entry.
 
 `publish-github` (runs only for a tag `v*`, when `built` is true):
 
-1. Stop with a notice and a pass when `GH_RELEASE_TOKEN` is absent.
-2. Download the artifact.
+1. Download the artifacts.
+2. Stop with a notice and a pass when `GH_RELEASE_TOKEN` is absent.
 3. Create the release through the GitHub API, then attach each file.
 
 The job does not push code. The mirror does that.
 
 `dev-github` (runs only for a push to `main`, when `built` is true):
 
-1. Stop with a notice and a pass when `GH_RELEASE_TOKEN` is absent.
-2. Download the artifact.
+1. Download the artifact.
+2. Stop with a notice and a pass when `GH_RELEASE_TOKEN` is absent.
 3. Replace the GitHub release `dev`.
 
 `image` (runs only when `built` is true):
@@ -147,6 +148,11 @@ File names are `vcs_<version>_<os>_<arch>`, with `.exe` on windows.
 | `GHCR_TOKEN` | `image` | A token with the `write:packages` scope, to push the image to `ghcr.io`. Without it, the job builds the image and skips the push |
 | `github.token` | `publish` | The job token. The default for the release calls |
 
+A release token is only in the environment of a publish step. These are the steps that write a
+release, open the changelog pull request, or push the image. The checkout of `changelog` also
+takes `RELEASE_TOKEN` as an input, and keeps it in the git config of the job, so that the push
+works.
+
 ### Outputs
 
 | Output | Made by | Where it goes |
@@ -160,8 +166,21 @@ File names are `vcs_<version>_<os>_<arch>`, with `.exe` on windows.
 
 | Label | Image | Pin |
 |---|---|---|
-| `ubuntu-latest` | `ghcr.io/matthewbaggett/act-runner:php8.5-tools` | The tag in `container:` of `build`, `publish`, `publish-github`, `dev-github`, and `changelog`. The image has Go |
+| `ubuntu-latest` | `ghcr.io/matthewbaggett/act-runner:php8.5-tools` | The tag and the digest in `container:` of each job but `image`. The image has Go |
 | `ubuntu-latest` | None. The `image` job runs on the host runner | No `container:` key. The host needs a Docker daemon |
+
+### Pins
+
+Each action has a commit pin. The comment after the commit names its release. The job image
+has a digest pin, so a new push of the tag does not change a job. To move a pin, read the new
+value from its source, then change each line that holds the old one.
+
+| Pin | Read the new value with |
+|---|---|
+| An action | `git ls-remote --tags <action address>` |
+| The job image | `docker buildx imagetools inspect ghcr.io/matthewbaggett/act-runner:php8.5-tools` |
+
+The base images in `Dockerfile` keep their tags.
 
 ### Failure modes
 
