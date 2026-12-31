@@ -31,7 +31,7 @@ GitHub mirror: [github.com/matthewbaggett/lexi](https://github.com/matthewbagget
 
 [Vale](https://github.com/vale-cli/vale) is a linter for prose. It reads a set of style rules and
 reports each place where a text breaks one. `vcs` uses a fork, `github.com/matthewbaggett/vale/v3`,
-at version `v3.28.2-fork.1`.
+at a commit after the tag `v3.28.2-fork.1`. The file `go.mod` names it.
 
 - **What the fork adds.** A Go package, `pkg/vale`, that lints a string in process. A second
   package, `cli`, holds the whole Vale command line as `cli.Run`. Upstream Vale is a command. The

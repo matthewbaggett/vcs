@@ -78,12 +78,43 @@ func Credit(text string) []string {
 // Push checks the arguments of a git push.
 func Push(args []string) []string {
 	var out []string
+	// The first word that is no flag names the remote. Each word after it is a refspec.
+	remote, value := false, false
 	for _, a := range args {
+		if value {
+			value = false
+			continue
+		}
+		// The letters before o are flags. What follows o is its value.
+		short := ""
+		if len(a) > 1 && a[0] == '-' && a[1] != '-' {
+			short, _, _ = strings.Cut(a[1:], "o")
+			value = a == "-o"
+		}
 		switch {
 		case a == "-f" || Is(a, "--force") || Is(a, "--force-with-lease") || (strings.HasPrefix(a, "+") && len(a) > 1):
 			out = append(out, "never force-push")
 		case Is(a, "--no-verify"):
 			out = append(out, "never skip the hooks with --no-verify")
+		case strings.Contains(short, "d") || Is(a, "--delete") || Is(a, "--prune") || Is(a, "--mirror"):
+			out = append(out, "never delete a ref on the server")
+		case Is(a, "--all") || Is(a, "--branches"):
+			out = append(out, "never push every branch. Name the branch")
+		case Is(a, "--receive-pack") || Is(a, "--exec"):
+			out = append(out, "never name a program for the push to run")
+		case a == "--push-option" || a == "--repo":
+			value = true
+		case strings.HasPrefix(a, "-"):
+		case !remote:
+			remote = true
+		default:
+			src, dst, renamed := strings.Cut(a, ":")
+			switch {
+			case renamed && src == "":
+				out = append(out, "never delete a ref on the server")
+			case renamed && protected[strings.TrimPrefix(dst, "refs/heads/")]:
+				out = append(out, "never push another name to "+dst)
+			}
 		}
 	}
 	return out

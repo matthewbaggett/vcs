@@ -48,7 +48,8 @@ func newAuthRig(t *testing.T, stdin string, terminal bool, good ...string) *auth
 		w.WriteHeader(http.StatusUnauthorized)
 	}))
 	t.Cleanup(s.Close)
-	g := &authRig{vars: map[string]string{}}
+	// VCS_HOST makes the home server a chosen one, so that VCS_TOKEN reaches it.
+	g := &authRig{vars: map[string]string{"VCS_HOST": "git.example"}}
 	sys := &auth.System{
 		Getenv: func(k string) string { return g.vars[k] }, Home: home, ConfigDir: filepath.Join(home, "vcs"),
 	}
@@ -250,6 +251,19 @@ func TestAuthSetupHostWideAndNoGit(t *testing.T) {
 	}
 	if code := g.run(t, "auth", "logout"); code != ExitOK {
 		t.Errorf("logout with no git: %d %q", code, g.err.String())
+	}
+}
+
+// A logout removes tokens only, so it names a session file that is still readable.
+func TestAuthLogoutNamesAnOldSessionFile(t *testing.T) {
+	g := newAuthRig(t, "", false)
+	g.env.ConfigDir = t.TempDir()
+	path := filepath.Join(g.env.ConfigDir, "session.git.example.json")
+	if err := os.WriteFile(path, []byte(`{"host":"git.example","i_like_gitea":"c"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if code := g.run(t, "auth", "logout"); code != ExitOK || !strings.Contains(g.err.String(), path) {
+		t.Errorf("%d %q", code, g.err.String())
 	}
 }
 

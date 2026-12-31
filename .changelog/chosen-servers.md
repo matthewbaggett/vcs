@@ -1,0 +1,1 @@
+`vcs` now sends `VCS_TOKEN` and `VCS_PASSWORD` only to a server that you chose. A `tea` login, a stored key, or a netrc line chooses a server, and so does a CI job. For any other server, set `VCS_HOST`.

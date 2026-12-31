@@ -45,8 +45,23 @@ func TestPush(t *testing.T) {
 			t.Errorf("allowed %v", bad)
 		}
 	}
-	if r := Push([]string{"-u", "origin", "fix/x"}); r != nil {
-		t.Errorf("refused: %v", r)
+	for _, bad := range [][]string{
+		{"--delete", "origin", "x"}, {"--del", "origin", "x"}, {"-d", "origin", "x"}, {"-qd", "origin", "x"},
+		{"--prune"}, {"--mirror"}, {"--mir"}, {"--all"}, {"--branches"}, {"--receive-pack=sh"}, {"--exec", "sh"},
+		{"origin", ":x"}, {"origin", "HEAD:main"}, {"-u", "origin", "x:refs/heads/master"}, {"-o", "ci.skip", "origin", "HEAD:main"},
+	} {
+		if Push(bad) == nil {
+			t.Errorf("allowed %v", bad)
+		}
+	}
+	for _, good := range [][]string{
+		{"-u", "origin", "fix/x"}, {"git@forge.example:o/r.git", "fix/x"}, {"--tags"}, {"origin", "v1.0.0"},
+		{"-o", "a:b", "origin", "fix/x"}, {"origin", "HEAD:refs/heads/fix/y"}, {"-odelete", "origin"}, {"--push-option", "k:v", "origin", "fix/x"},
+		{"--push-option=k:v"}, {"--dry-run", "--porcelain"}, {"--follow-tags", "--atomic"},
+	} {
+		if r := Push(good); r != nil {
+			t.Errorf("refused %v: %v", good, r)
+		}
 	}
 }
 

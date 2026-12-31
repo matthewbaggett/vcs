@@ -226,6 +226,19 @@ func TestMigration(t *testing.T) {
 	}
 }
 
+// A server name has no case, so a sign-out under another spelling removes the old file.
+func TestSessionEntryIgnoresTheCaseOfAServer(t *testing.T) {
+	v := newVault(t, nil)
+	path := filepath.Join(v.Dir, "session.git.h.json")
+	write(t, path, `{"host":"git.h","i_like_gitea":"c"}`)
+	if err := v.Delete(SessionEntry("GIT.h")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(path); !errors.Is(err, os.ErrNotExist) {
+		t.Error("the session file is still there")
+	}
+}
+
 // An earlier vcs reads its session from a file only. So a write of another entry leaves that
 // file, and a write of the session itself moves it.
 func TestOnlyItsOwnWriteMovesASessionFile(t *testing.T) {

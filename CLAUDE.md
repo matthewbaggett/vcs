@@ -39,11 +39,10 @@ Run these checks before each commit. Chain them and read the exit code.
 | Lint Go | `golangci-lint run ./...` finds nothing, with the `.golangci.yml` baseline |
 | Test | `go test ./...` |
 | Coverage | `.claude/check-coverage.test.sh && .claude/check-coverage.sh` reaches the 75% floor |
-| Lint prose | `.claude/agent-standards/bin/lint-prose-quality.php --base origin/main` |
+| Lint prose | `.claude/agent-standards/bin/lint-prose-quality.php --code --base origin/main` |
 | Wiring | `.claude/check-wiring.sh --ci` |
 
-The project has no Go code yet. A check that has nothing to run passes. State which checks
-you skipped, and why.
+A check that has nothing to run passes. State which checks you skipped, and why.
 
 ## Build order
 

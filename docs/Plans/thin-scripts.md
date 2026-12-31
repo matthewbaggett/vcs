@@ -1,5 +1,8 @@
 # Thin scripts plan
 
+**Status:** agent-standards has removed most of these scripts. A few stay until `vcs` owns their
+verbs. The map below records the move. Many links in `bin/` now point at no file.
+
 Build order step 6 of [the plan](vcs-go-cli.md). Issue 8. Each `vcs-*.sh` script becomes one
 call to the `vcs` binary. A script goes away when the same test passes on the binary.
 
@@ -56,10 +59,4 @@ request. It reaches every project that imports that repository.
 3. Done. Add the write gaps: `pr edit`, `pr merge`, `issue edit`, `label`, `milestone`, `time`.
 4. Done. Add the git verbs, with the guard checks the hook runs today.
 5. Done. The live proof of `pr heal` passed. `vcs-tick-merge.sh` and `vcs-heal-label.sh` run the verbs.
-6. Delete the old `forgejo-` names in the release that ships the binary.
-
-## Blockers
-
-- The binary needs a release. The build pipeline publishes one only on a tag.
-- The agent-standards CI image must hold the binary, or fetch it, before a script calls it.
-- A live proof needs a Forgejo account. Only the owner can give one.
+6. Done. agent-standards removed the old `forgejo-` names.

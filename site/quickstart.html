@@ -47,8 +47,8 @@ prompt opens it.</p>
 protects</a>.</p>
 <p><code>vcs auth status</code> says where the key is, and names each secret. It never prints a value. <code>vcs auth logout</code> deletes a token, and <code>vcs session logout</code> deletes a web session. The file <code>.vcs-auth.json</code>
 in a checkout holds no token, and <code>vcs</code> keeps git away from it.</p>
-<p>You can also export a token. For Forgejo and Gitea, use <code>VCS_TOKEN</code>. For GitHub, use
-<code>GITHUB_TOKEN</code>.</p>
+<p>You can also export a token. For Forgejo and Gitea, use <code>VCS_TOKEN</code>, and name your server in
+<code>VCS_HOST</code>. For GitHub, use <code>GITHUB_TOKEN</code>.</p>
 <p>See <a href="configuration.html">Configuration</a> for each variable.</p>
 <h2 id="2-work-in-a-checkout">2. Work in a checkout</h2>
 <p><code>vcs</code> reads the <code>origin</code> remote of the current directory. It finds the host and the repository from
@@ -143,6 +143,12 @@ vcs ci log &lt;job-id&gt; --tail 50
 <li><a href="commands/comment-edit.html">comment edit</a></li>
 <li><a href="commands/comment-list.html">comment list</a></li>
 <li><a href="commands/comment-reply.html">comment reply</a></li>
+</ul>
+<h2>vcs debug</h2>
+<ul>
+<li><a href="commands/debug-export.html">debug export</a></li>
+<li><a href="commands/debug-purge.html">debug purge</a></li>
+<li><a href="commands/debug-stats.html">debug stats</a></li>
 </ul>
 <h2>vcs docs</h2>
 <ul>

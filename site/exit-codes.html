@@ -144,6 +144,18 @@
 <td>0 dropped; 1 there is no such item, or vcs cannot write the list; 64 usage error</td>
 </tr>
 <tr>
+<td><a href="commands/debug-export.html"><code>vcs debug export</code></a></td>
+<td>0 printed, or the log holds nothing; 1 the log did not open; 64 usage error</td>
+</tr>
+<tr>
+<td><a href="commands/debug-stats.html"><code>vcs debug stats</code></a></td>
+<td>0 printed; 1 the log did not open; 64 usage error</td>
+</tr>
+<tr>
+<td><a href="commands/debug-purge.html"><code>vcs debug purge</code></a></td>
+<td>0 removed, or there was nothing; 1 the removal failed; 64 usage error</td>
+</tr>
+<tr>
 <td><a href="commands/watcher-run.html"><code>vcs watcher run</code></a></td>
 <td>0 stopped; 1 a watcher already runs, or the socket did not open; 64 usage error</td>
 </tr>
@@ -606,6 +618,12 @@
 <li><a href="commands/comment-edit.html">comment edit</a></li>
 <li><a href="commands/comment-list.html">comment list</a></li>
 <li><a href="commands/comment-reply.html">comment reply</a></li>
+</ul>
+<h2>vcs debug</h2>
+<ul>
+<li><a href="commands/debug-export.html">debug export</a></li>
+<li><a href="commands/debug-purge.html">debug purge</a></li>
+<li><a href="commands/debug-stats.html">debug stats</a></li>
 </ul>
 <h2>vcs docs</h2>
 <ul>

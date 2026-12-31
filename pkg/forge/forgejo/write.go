@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"io"
 	"mime/multipart"
 	"net/http"
 	"net/url"
@@ -32,7 +31,7 @@ func (c *Client) send(req *http.Request, path string) ([]byte, error) {
 		return nil, err
 	}
 	defer func() { _ = resp.Body.Close() }()
-	body, err := io.ReadAll(resp.Body)
+	body, err := forge.ReadBody(resp.Body)
 	if err != nil {
 		return nil, err
 	}
@@ -89,7 +88,7 @@ func (c *Client) webPostOnce(ctx context.Context, path string) error {
 		return err
 	}
 	defer func() { _ = resp.Body.Close() }()
-	body, _ := io.ReadAll(resp.Body)
+	body, _ := forge.ReadBody(resp.Body)
 	switch {
 	case resp.StatusCode == http.StatusSeeOther && strings.Contains(resp.Header.Get("Location"), "/user/login"):
 		return forge.ErrNoSession

@@ -72,7 +72,7 @@ one lexi checker. It scans each text as Markdown.</li>
 <h2 id="vale">Vale</h2>
 <p><a href="https://github.com/vale-cli/vale">Vale</a> is a linter for prose. It reads a set of style rules and
 reports each place where a text breaks one. <code>vcs</code> uses a fork, <code>github.com/matthewbaggett/vale/v3</code>,
-at version <code>v3.28.2-fork.1</code>.</p>
+at a commit after the tag <code>v3.28.2-fork.1</code>. The file <code>go.mod</code> names it.</p>
 <ul>
 <li><strong>What the fork adds.</strong> A Go package, <code>pkg/vale</code>, that lints a string in process. A second
 package, <code>cli</code>, holds the whole Vale command line as <code>cli.Run</code>. Upstream Vale is a command. The
@@ -179,6 +179,12 @@ official edition wins when the two disagree.</li>
 <li><a href="commands/comment-edit.html">comment edit</a></li>
 <li><a href="commands/comment-list.html">comment list</a></li>
 <li><a href="commands/comment-reply.html">comment reply</a></li>
+</ul>
+<h2>vcs debug</h2>
+<ul>
+<li><a href="commands/debug-export.html">debug export</a></li>
+<li><a href="commands/debug-purge.html">debug purge</a></li>
+<li><a href="commands/debug-stats.html">debug stats</a></li>
 </ul>
 <h2>vcs docs</h2>
 <ul>

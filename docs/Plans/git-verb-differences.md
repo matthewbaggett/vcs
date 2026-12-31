@@ -1,5 +1,8 @@
 # Git verb differences
 
+**Status:** agent-standards has since removed these scripts, so their links lead nowhere. This
+page records the move.
+
 Issue 75. The git verbs of the binary match the scripts `vcs-branch.sh`, `vcs-commit.sh`,
 `vcs-merge.sh`, `vcs-push.sh`, and `vcs-rebase.sh` of agent-standards. This page lists each
 difference that stays, and why.

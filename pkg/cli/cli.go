@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"git.grey.ooo/packages/vcs/pkg/auth"
+	"git.grey.ooo/packages/vcs/pkg/debuglog"
 	"git.grey.ooo/packages/vcs/pkg/forge"
 	"git.grey.ooo/packages/vcs/pkg/guard"
 	"git.grey.ooo/packages/vcs/pkg/lint"
@@ -92,6 +93,8 @@ type Env struct {
 	PidAlive func(pid int) bool
 	// Update is this binary as the update verb sees it. A nil value turns the verb off.
 	Update *update.Updater
+	// Debug is the debug log. A nil value records nothing.
+	Debug *debuglog.Log
 	// next holds the next line that a verb chose for this run. See setNext.
 	next *string
 }
@@ -142,8 +145,8 @@ type opts struct {
 
 var ansiRe = regexp.MustCompile(`\x1b\[[0-9;]*m`)
 
-// Run runs one command line and returns the exit code.
-func Run(ctx context.Context, args []string, env Env) int {
+// runLine runs one command line and returns the exit code.
+func runLine(ctx context.Context, args []string, env Env) int {
 	args = expandAlias(args)
 	// A help flag wins over everything, so nothing goes to git or to the forge.
 	if words, ok := helpRequest(args); ok {
@@ -251,7 +254,7 @@ func hint(v Verb, code int, o opts, env Env) {
 }
 
 // valued flags take a value. Every other flag is an error.
-var valued = map[string]bool{"vale-config": true, "event": true, "path": true, "line": true, "inline-body": true, "user": true, "title": true, "repo": true, "host": true, "caller": true, "branch": true, "sha": true, "status": true, "limit": true, "tail": true, "o": true, "interval": true, "timeout": true, "body": true, "body-file": true, "head": true, "base": true, "file": true, "state": true, "label": true, "milestone": true, "method": true, "due": true, "desc": true, "add-label": true, "rm-label": true, "live": true, "query": true, "trace": true, "remote": true, "kind": true, "value-file": true, "from-env": true, "ref": true, "input": true, "stale-days": true, "max-mib": true, "sha256": true, "pr": true, "author": true, "auto": true, "daily": true, "result": true, "summary-file": true, "key": true, "target": true, "dir": true, "on": true}
+var valued = map[string]bool{"vale-config": true, "event": true, "path": true, "line": true, "inline-body": true, "user": true, "title": true, "repo": true, "host": true, "caller": true, "branch": true, "sha": true, "status": true, "limit": true, "tail": true, "o": true, "interval": true, "timeout": true, "body": true, "body-file": true, "head": true, "base": true, "file": true, "state": true, "label": true, "milestone": true, "method": true, "due": true, "desc": true, "add-label": true, "rm-label": true, "live": true, "query": true, "trace": true, "remote": true, "kind": true, "value-file": true, "from-env": true, "ref": true, "input": true, "stale-days": true, "max-mib": true, "sha256": true, "pr": true, "author": true, "auto": true, "daily": true, "result": true, "summary-file": true, "key": true, "target": true, "dir": true, "on": true, "since": true, "until": true, "session": true, "before": true}
 
 // boolean flags take no value.
 var boolean = map[string]bool{"failed": true, "comment": true, "all": true, "draft": true, "ci": true, "delete-branch": true, "mine": true, "check": true, "dry-run": true, "merge": true, "write": true, "pushed": true, "latest": true, "description": true, "allow-newest": true, "all-authors": true, "new": true, "include-self": true, "json": true, "inline": true, "header": true, "yes": true, "draw": true, "host-wide": true, "follow": true, "graph": true, "no-graph": true, "prerelease": true, "by-agent": true, "publish": true, "stable": true, "replace": true, "with-tag": true, "unzip": true, "no-trace": true}
@@ -341,6 +344,9 @@ func homeOf(env Env, o opts) (host, repo string, ok bool) {
 }
 
 func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
+	if v.Noun == "debug" {
+		return debugVerb(v, o, env)
+	}
 	if v.Noun == "watcher" {
 		return watcherVerb(ctx, v, o, env)
 	}
@@ -1725,6 +1731,11 @@ func sessionVerb(ctx context.Context, v Verb, o opts, env Env) int {
 			user = firstEnv(env, "VCS_USER", "FORGEJO_USER")
 		}
 		pass := firstEnv(env, "VCS_PASSWORD", "FORGEJO_PASSWORD")
+		// The password of the environment names no server, as a token there does not.
+		if pass != "" && env.Auth != nil && !env.Auth.System.Chosen(ctx, host, "") {
+			fprintf(env.Stderr, "vcs: VCS_PASSWORD is set, but vcs does not send it to %s, a server that you did not choose. To allow it, set VCS_HOST=%s\n", host, host)
+			pass = ""
+		}
 		// A vault that does not open cannot keep the session. Say so before the password.
 		if _, err := env.vault().Names(); errors.Is(err, vault.ErrLocked) {
 			fprintf(env.Stderr, "vcs: %v\n", err)
@@ -1963,6 +1974,14 @@ func artifactGet(ctx context.Context, c forge.Client, env Env, o opts, runIndex 
 		}
 		if want[0].Expired {
 			fprintf(env.Stderr, "vcs: artifact %q expired and the server removed it\n", name)
+			return ExitFail
+		}
+	}
+	// The server gives each name, and the name becomes a path. Check all names before the
+	// first write.
+	for _, a := range want {
+		if !safeAssetName(a.Name) {
+			fprintf(env.Stderr, "vcs: the artifact name %q is not a plain file name, so nothing is written\n", a.Name)
 			return ExitFail
 		}
 	}

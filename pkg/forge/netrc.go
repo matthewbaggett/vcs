@@ -35,6 +35,22 @@ func NetrcLogin(host string) (login, password string) {
 	return login, password
 }
 
+// NetrcMachine reports whether the netrc file at path has a machine line for the host. The
+// default entry names no server, so it does not count.
+func NetrcMachine(path, host string) bool {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return false
+	}
+	toks := strings.Fields(string(data))
+	for i := 0; i+1 < len(toks); i++ {
+		if toks[i] == "machine" && strings.EqualFold(toks[i+1], host) {
+			return true
+		}
+	}
+	return false
+}
+
 func parseNetrc(data, host string) (login, password string) {
 	toks := strings.Fields(data)
 	in := false
