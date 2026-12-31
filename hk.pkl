@@ -78,6 +78,16 @@ hooks {
                 // repos, and those variables point them at this repo. So clear them.
                 check = "env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_PREFIX .claude/check-coverage.sh"
             }
+            // The two changelog steps of CI. The known fault scan of CI stays there: it reads
+            // from the network, can stall, and can fail on a fault that no commit added.
+            ["changelog-scripts"] {
+                glob = List(".forgejo/scripts/*", ".forgejo/workflows/*.yml")
+                check = "env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_PREFIX .forgejo/scripts/changelog.test.sh"
+            }
+            ["changelog-file"] {
+                // As in CI, it builds vcs from the source. A release can lack the lint verb.
+                check = "d=$(mktemp -d) && trap 'rm -rf \"$d\"' EXIT && go build -o \"$d/vcs\" ./cmd/vcs && env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_PREFIX VCS=\"$d/vcs\" .forgejo/scripts/changelog.sh check origin/main"
+            }
         }
     }
 }
