@@ -23,11 +23,11 @@
 </thead>
 <tbody>
 <tr>
-<td><code>--agent</code></td>
+<td><code>--caller agent</code></td>
 <td>Treat the caller as an agent. Print the hint line</td>
 </tr>
 <tr>
-<td><code>--human</code></td>
+<td><code>--caller human</code></td>
 <td>Treat the caller as a person. Print no hint line</td>
 </tr>
 <tr>
@@ -57,6 +57,11 @@
 <tr>
 <td><code>VCS_TOKEN</code></td>
 <td>The token for Forgejo and Gitea. It wins over the tea login</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>FORGEJO_TOKEN_FILE</code></td>
+<td>A file that holds the token for Forgejo and Gitea. <code>VCS_TOKEN</code> wins</td>
 <td>none</td>
 </tr>
 <tr>
@@ -118,6 +123,26 @@
 <td><code>CLAUDE_CODE_ENTRYPOINT</code></td>
 <td>When set, the caller is an agent</td>
 <td>none</td>
+</tr>
+<tr>
+<td><code>VCS_SESSION</code></td>
+<td>The name of the session that owns a list of <code>vcs subscribe</code></td>
+<td>the session id of Claude Code or OpenCode</td>
+</tr>
+<tr>
+<td><code>VCS_WATCHER</code></td>
+<td>Set to <code>off</code> so that each command reads the forge itself</td>
+<td>the watcher runs</td>
+</tr>
+<tr>
+<td><code>VCS_TRACE</code></td>
+<td>The value of <code>--trace</code>, when you give no flag</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>VCS_NO_UPDATE_CHECK</code></td>
+<td>When set, <code>vcs</code> does not look for a new release</td>
+<td>checks once a day</td>
 </tr>
 <tr>
 <td><code>NETRC</code></td>

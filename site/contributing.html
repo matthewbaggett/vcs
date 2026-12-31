@@ -38,6 +38,10 @@ shape <code>type/short-description</code> stays.</p>
 <td><code>go vet ./...</code></td>
 </tr>
 <tr>
+<td>Lint Go</td>
+<td><code>golangci-lint run ./...</code></td>
+</tr>
+<tr>
 <td>Test</td>
 <td><code>go test ./...</code></td>
 </tr>
@@ -55,11 +59,13 @@ shape <code>type/short-description</code> stays.</p>
 </tr>
 </tbody>
 </table>
-<h2 id="generated-files">Generated files</h2>
+<h2 id="more-checks-on-the-server">More checks on the server</h2>
+<p>Each pull request also adds a short file under <code>.changelog/</code>. CI checks for it, and it tests the
+changelog scripts.</p>
 <p>CI also runs one check that you do not need to run. It scans for known faults in the modules with
 <code>govulncheck</code>. It fails on a fault that has a fix, in a function that the code calls. The
 <code>fault-scan</code> artifact of each run holds the result.</p>
-<h2 id="generated-files-1">Generated files</h2>
+<h2 id="generated-files">Generated files</h2>
 <p>Two folders hold generated files. Never edit them by hand.</p>
 <table>
 <thead>

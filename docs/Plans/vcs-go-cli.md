@@ -1,5 +1,8 @@
 # Research: A Go command that replaces `tea`, `fj`, and the script pack
 
+**Status:** this is the plan as written. Some parts were not built this way, such as `vcs hooks
+install` and the screens of the interactive mode. The [command pages](../Commands) show what exists.
+
 This note decides whether the project writes its own forge command in Go. It makes no
 code change. Checked on 2026-11-23 with `tea` 0.15.1 and the current `fj`.
 

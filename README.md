@@ -5,7 +5,8 @@
 One Go command for Forgejo, Gitea, and GitHub. Read and change issues, pull requests, CI runs,
 labels, milestones, boards, and time from one place, with the same exit codes on each forge.
 
-`vcs` is one static binary. It has no server and no runtime. It checks each text it sends. After
+`vcs` is one static binary. It needs no server and no runtime. `vcs pr watch` starts a small watcher
+process on your machine, which stops when no command uses it. It checks each text it sends. After
 each run it prints a short hint on stderr for an agent, so the agent knows what to do next.
 
 ## Language enforcement
@@ -43,7 +44,8 @@ enforcement](site/language-enforcement.html).
 
 ## Install
 
-Each release holds six binaries and one checksum file. Get them from [the latest
+Each release holds six binaries and one checksum file. A tagged release also holds each binary under
+a name with no version, and `vcs_checksums.txt` for those. Get them from [the latest
 release](https://github.com/matthewbaggett/vcs/releases/latest). [The changelog](CHANGELOG.md)
 lists what each release adds.
 
@@ -95,21 +97,34 @@ Every command has the form `vcs <noun> <verb> [arguments]`.
 
 | Noun | Verbs |
 |---|---|
-| `pr` | `create`, `draft`, `ready`, `close`, `edit`, `merge`, `rebase`, `heal`, `tick`, `watch`, `list`, `status`, `statuses` |
-| `issue` | `create`, `edit`, `list`, `view`, `timeline` |
-| `comment` | `add`, `list`, `edit`, `delete` |
-| `ci` | `runs`, `jobs`, `log`, `failed`, `artifacts`, `artifact get`, `rerun`, `watch`, `dispatch`, `notify` |
+| `pr` | `create`, `draft`, `ready`, `close`, `edit`, `merge`, `rebase`, `heal`, `tick`, `watch`, `events`, `list`, `status`, `statuses`, `bind`, `review`, `feedback list`, `feedback seen` |
+| `issue` | `create`, `edit`, `list`, `view`, `timeline`, `newer`, `top` |
+| `comment` | `add`, `list`, `edit`, `delete`, `reply` |
+| `thread` | `resolve`, `unresolve` |
+| `subscribe` | `subscribe`, `subscribe list`, `subscribe wait`, `unsubscribe` |
+| `watcher` | `run`, `status`, `stop` |
+| `ci` | `runs`, `jobs`, `log`, `failed`, `graph`, `artifacts`, `artifact get`, `rerun`, `watch`, `dispatch`, `notify` |
+| `workflow` | `dispatch` |
+| `runners` | `list` |
 | `label` | `list`, `create`, `rename` |
 | `milestone` | `list`, `view`, `create` |
 | `board` | `list`, `view`, `add`, `move` |
+| `release` | `list`, `view`, `create`, `edit`, `delete`, `upload`, `download` |
+| `package` | `list`, `upload`, `delete` |
+| `secret` | `list`, `set`, `delete` |
+| `protection` | `list` |
 | `time` | `add`, `list`, `total` |
 | `stopwatch` | `start`, `stop`, `cancel`, `list`, `records`. On GitHub the timer and its record stay on this machine only, so others cannot see them |
-| `git` | `branch`, `commit`, `push`, `merge`, `rebase`, `stash` |
+| `git` | `branch`, `commit`, `push`, `pull`, `merge`, `rebase`, `stash` |
+| `lint` | `text`, `files`, `staged`, `rules`, `why`, `allow` |
+| `check` | `attribution`, `screenshots` |
+| `hooks` | `check`, `detect`, `run` |
+| `doctor`, `guard`, `help` | none |
 | `attach` | upload files to an issue or a pull request |
 | `session` | `login`, `import`, `status`, `logout` |
 | `auth` | `setup`, `status`, `logout` |
 | `update` | none. `vcs update` replaces the binary. See [update](docs/Commands/update.md) |
-| `version`, `docs gen`, `site gen` | print the version, and build the generated pages |
+| `docs`, `site`, `version` | `docs gen`, `docs report`, `site gen`, and `version` |
 
 Each verb has its own page in [docs/Commands](docs/Commands). Run a verb with no argument to see
 its usage line.
@@ -226,8 +241,10 @@ mirror, so never push to it.
 - Name a branch `type/short-description`. Never commit to `main`.
 - Turn on the git hooks once with `mise install` and `mise run hooks`. See [Git
   hooks](docs/Git-Hooks.md).
-- Run the gate before each commit: `gofmt -l .` prints nothing, `go vet ./...`, `go test ./...`,
-  `.claude/check-coverage.sh` reaches 75%, and `.claude/check-wiring.sh --ci`.
+- Run the gate before each commit: `gofmt -l .` prints nothing, `go vet ./...`,
+  `golangci-lint run ./...`, `go test ./...`, `.claude/check-coverage.sh` reaches 75%, and
+  `.claude/check-wiring.sh --ci`. CI also scans for known faults, checks the changelog file, and
+  lints the prose.
 - Generated files stay generated. Rebuild them with `go run ./cmd/vcs docs gen docs/Commands` and
   `go run ./cmd/vcs site gen docs/Site site`.
 - Write every Markdown file in ASD-STE100 Simplified Technical English. See [the contributing
