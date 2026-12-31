@@ -30,6 +30,11 @@ because the prose lint is a PHP script.
 | `pre-commit` | `prose` | The staged Markdown, read from the index |
 | `pre-commit` | `prose-generated` | The whole of each staged page under `docs/Commands` and `docs/Site` |
 | `pre-push` | `tests-and-coverage` | `go test ./...` and the 75% coverage floor |
+| `pre-push` | `changelog-scripts` | The tests of the changelog scripts, when a script or a workflow changes |
+| `pre-push` | `changelog-file` | The branch adds a file under `.changelog/` |
+
+CI also scans for known faults in the modules. That step stays in CI. It reads from the network,
+and it can fail on a fault that no commit added.
 
 No step changes a file. A failed step blocks the commit or the push. Each hook takes less
 than a minute. The test suite takes about 15 seconds.
