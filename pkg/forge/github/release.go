@@ -201,7 +201,7 @@ func (c *Client) ReleaseAssetUpload(ctx context.Context, rel forge.Release, name
 		return forge.ReleaseAsset{}, err
 	}
 	defer func() { _ = resp.Body.Close() }()
-	body, err := io.ReadAll(resp.Body)
+	body, err := forge.ReadBody(resp.Body)
 	if err != nil {
 		return forge.ReleaseAsset{}, err
 	}

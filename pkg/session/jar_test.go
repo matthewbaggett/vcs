@@ -32,6 +32,23 @@ func TestLoadFallsBackToAScriptJar(t *testing.T) {
 	}
 }
 
+// The cookie of a jar goes to its own domain only. A port and a leading dot do not count.
+func TestAJarCookieStaysOnItsDomain(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "session.jar")
+	if err := os.WriteFile(p, []byte(jar+".dotted.example\tTRUE\t/\tFALSE\t0\tsession\tdot\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("FORGEJO_SESSION_JAR", p)
+	if _, v, err := Load(testVault(t.TempDir()), "evil.example"); !errors.Is(err, ErrNoSession) {
+		t.Errorf("another host got %q %v", v, err)
+	}
+	for host, want := range map[string]string{"git.example:3000": "newer", "dotted.example": "dot"} {
+		if _, v, err := Load(testVault(t.TempDir()), host); err != nil || v != want {
+			t.Errorf("%s: %q %v", host, v, err)
+		}
+	}
+}
+
 // The JSON session of vcs wins over a jar.
 func TestTheJSONSessionBeatsTheJar(t *testing.T) {
 	p := filepath.Join(t.TempDir(), "session.jar")
