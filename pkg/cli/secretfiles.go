@@ -140,6 +140,7 @@ func saidSession(env Env, host, user string) {
 	}
 	fprintf(env.Stderr, "Signed in to %s%s.\n", host, user)
 	if key := env.vault().KeyPlace(); key != "" && key != auth.InKeyring {
-		fprintln(env.Stderr, "This machine has no keyring, so any program of your user can read the session. See vcs auth status.")
+		// The key is in a file for this vault. A keyring can answer today all the same.
+		fprintln(env.Stderr, "The key of the vault is in a file, so any program of your user can read the session. To move the key to a keyring, run vcs auth setup.")
 	}
 }
