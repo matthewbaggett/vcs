@@ -23,6 +23,10 @@ on every forge.
 
 | You want to | Read |
 |---|---|
+| Learn what `vcs` is and how it works | [A tour of vcs](11-tour.md) |
+| See who is the client and who is the server | [Client and server](12-client-server.md) |
+| Follow a change from branch to merge | [Changes and checks](13-changes.md) |
+| Track issues, time, and releases | [Issues and releases](14-tracker.md) |
 | See how `vcs` checks language | [Language enforcement](language-enforcement.md) |
 | See what `vcs` builds on | [Dependencies](dependencies.md) |
 | Install the binary | [Install](install.md) |

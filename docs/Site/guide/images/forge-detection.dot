@@ -1,0 +1,18 @@
+// Render with: dot -Tsvg forge-detection.dot -o forge-detection.svg
+digraph forge_detection {
+  graph [bgcolor="#ffffff", pad=0.25, fontname="Helvetica", fontsize=12, fontcolor="#1b1f24", nodesep=0.3, ranksep=0.4, rankdir=TB]
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=12, margin="0.18,0.09", color="#57606a", fillcolor="#f3f5f7", fontcolor="#1b1f24"]
+  edge [color="#57606a", fontname="Helvetica", fontsize=11, fontcolor="#1b1f24", arrowsize=0.7]
+  remote [label="Read the origin remote\nfor the host and repository", fillcolor="#cfe8ff", color="#0b3a66"]
+  q1 [label="Is the host github.com?", fillcolor="#e6e3fb", color="#4a3fa0"]
+  q2 [label="Does the Forgejo\nversion route answer?", fillcolor="#e6e3fb", color="#4a3fa0"]
+  q3 [label="Does the Gitea\nversion route answer?", fillcolor="#e6e3fb", color="#4a3fa0"]
+  d1 [label="GitHub driver", fillcolor="#c8f0d0", color="#124d20"]
+  d2 [label="Forgejo driver\nalso serves Gitea", fillcolor="#c8f0d0", color="#124d20"]
+  none [label="Exit 69\nno usable driver", fillcolor="#f8caca", color="#6b1010"]
+  remote -> q1
+  q1 -> d1 [label="yes"]; q1 -> q2 [label=" no"]
+  q2 -> d2 [label="yes"]; q2 -> q3 [label=" no"]
+  q3 -> d2 [label="yes"]; q3 -> none [label=" no"]
+  {rank=same; q1; d1}
+}

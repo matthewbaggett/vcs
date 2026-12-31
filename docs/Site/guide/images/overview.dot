@@ -1,0 +1,22 @@
+// Render with: dot -Tsvg overview.dot -o overview.svg
+digraph overview {
+  graph [bgcolor="#ffffff", pad=0.25, fontname="Helvetica", fontsize=12, fontcolor="#1b1f24", nodesep=0.3, ranksep=0.4, rankdir=TB]
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=12, margin="0.18,0.09", color="#57606a", fillcolor="#f3f5f7", fontcolor="#1b1f24"]
+  edge [color="#57606a", fontname="Helvetica", fontsize=11, fontcolor="#1b1f24", arrowsize=0.7]
+  person [label="A person", fillcolor="#cfe8ff", color="#0b3a66"]
+  agent [label="An agent", fillcolor="#cfe8ff", color="#0b3a66"]
+  job [label="A CI job", fillcolor="#cfe8ff", color="#0b3a66"]
+  subgraph cluster_vcs {
+    label="vcs: one binary"; labeljust="l"; style="rounded"; color="#4a3fa0"
+    cmd [label="vcs <noun> <verb>", fillcolor="#e6e3fb", color="#4a3fa0"]
+    check [label="Checks on words,\nbranches, and hooks", fillcolor="#fff0b3", color="#5c4500"]
+    driver [label="Driver for the forge", fillcolor="#e6e3fb", color="#4a3fa0"]
+    cmd -> check -> driver
+  }
+  person -> cmd; agent -> cmd; job -> cmd
+  forgejo [label="Forgejo or Gitea"]
+  hub [label="GitHub"]
+  git [label="git in your checkout"]
+  driver -> forgejo; driver -> hub
+  check -> git [label=" vcs git"]
+}

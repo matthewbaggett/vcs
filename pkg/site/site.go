@@ -34,12 +34,15 @@ type Input struct {
 	Reference []Doc
 	// Commands are one page for each verb. They live in commands/.
 	Commands []Doc
+	// Assets are files that a page shows, such as a diagram. Each key is its path in the site.
+	Assets map[string][]byte
 }
 
 var (
 	titleRe = regexp.MustCompile(`(?m)^# (.+)$`)
-	hrefRe  = regexp.MustCompile(`href="([^"#:]+)\.md(#[^"]*)?"`)
-	tickRe  = regexp.MustCompile("`([^`]*)`")
+	// A page can link to the file of another page, such as 20-install.md. The number goes.
+	hrefRe = regexp.MustCompile(`href="(?:[0-9]+-)?([^"#:]+)\.md(#[^"]*)?"`)
+	tickRe = regexp.MustCompile("`([^`]*)`")
 )
 
 // Title returns the first heading of a page, without the code marks.
@@ -62,6 +65,9 @@ func Build(in Input) (map[string][]byte, error) {
 	files := map[string][]byte{
 		"assets/style.css": []byte(stylesheet),
 		".nojekyll":        {},
+	}
+	for p, b := range in.Assets {
+		files[p] = b
 	}
 	type entry struct {
 		path, title, group string

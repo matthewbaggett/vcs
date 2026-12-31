@@ -1,0 +1,14 @@
+// Render with: dot -Tsvg waiting.dot -o waiting.svg
+digraph waiting {
+  graph [bgcolor="#ffffff", pad=0.25, fontname="Helvetica", fontsize=12, fontcolor="#1b1f24", nodesep=0.3, ranksep=0.4, rankdir=TB]
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=12, margin="0.18,0.09", color="#57606a", fillcolor="#f3f5f7", fontcolor="#1b1f24"]
+  edge [color="#57606a", fontname="Helvetica", fontsize=11, fontcolor="#1b1f24", arrowsize=0.7]
+  w [label="vcs pr watch\nchecks and merge state", fillcolor="#cfe8ff", color="#0b3a66"]
+  e [label="vcs pr events\ncomments, reviews,\nchecks, merge, close", fillcolor="#cfe8ff", color="#0b3a66"]
+  s [label="vcs subscribe wait\npull requests, issues,\nbranches, repository", fillcolor="#cfe8ff", color="#0b3a66"]
+  bg [label="Watcher\none background process\nfor each user", fillcolor="#e6e3fb", color="#4a3fa0"]
+  forge [label="The forge"]
+  w -> bg; e -> bg
+  bg -> forge [label=" shared reads"]
+  s -> forge
+}

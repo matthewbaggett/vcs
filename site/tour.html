@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A tour of vcs | vcs</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"><a class="brand" href="index.html">vcs</a><a class="jump" href="#pages">Pages</a></header>
+<div class="layout">
+<main>
+<h1 id="a-tour-of-vcs">A tour of vcs</h1>
+<p>Read this page first if you do not know <code>vcs</code>. It says what the tool is, which problem it solves,
+and how one command runs.</p>
+<h2 id="the-problem">The problem</h2>
+<p>A change goes through many steps. You make a branch, commit, push, open a pull request, wait for
+the checks, answer the review, and merge. Each forge has its own tool for this, and each tool has
+its own flags and output. Some tools lack a call that you need, such as a job log or a screenshot
+on a pull request. Then people write shell scripts to fill the gap.</p>
+<p>An agent has a harder time than a person. It guesses a flag, it reads a long output, and it
+can send text that no person read.</p>
+<h2 id="what-vcs-is">What vcs is</h2>
+<p><code>vcs</code> is one program for Forgejo, Gitea, and GitHub. Each command has the form
+<code>vcs &lt;noun&gt; &lt;verb&gt;</code>, such as <code>vcs pr create</code> or <code>vcs ci log</code>. The command is the same on each
+forge. It is one static binary, and there is no server to install. See <a href="client-server.html">client and
+server</a> for the parts that talk to each other.</p>
+<p><img src="images/overview.svg" alt="A person, an agent, or a CI job runs vcs. vcs checks the words, branches, and hooks, then calls a driver for Forgejo, Gitea, or GitHub, or runs git in the checkout."></p>
+<table>
+<thead>
+<tr>
+<th>What you get</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One set of commands</td>
+<td>The same noun and verb work on each forge that has the call</td>
+</tr>
+<tr>
+<td>Checks before a send</td>
+<td>Text with a finding does not leave your machine</td>
+</tr>
+<tr>
+<td>Fixed exit codes</td>
+<td>A script or an agent can act on the number</td>
+</tr>
+<tr>
+<td>A next step</td>
+<td>An agent reads one line that says what to do now</td>
+</tr>
+<tr>
+<td>Plain output</td>
+<td>Rows and lines that a script can read</td>
+</tr>
+</tbody>
+</table>
+<h2 id="how-one-command-runs">How one command runs</h2>
+<p><code>vcs</code> checks your arguments first. Then it checks each text that you send. Then it asks whether
+the driver of your forge has the call. Only then does it talk to the forge or run git.</p>
+<p><img src="images/one-command.svg" alt="A command passes the argument check, the text check, and the driver check in turn. A failed step exits 64, 65, or 69. Then the call runs, and an agent reads a next step."></p>
+<table>
+<thead>
+<tr>
+<th>Exit code</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>The command did its work</td>
+</tr>
+<tr>
+<td>1</td>
+<td>The command ran and failed</td>
+</tr>
+<tr>
+<td>64</td>
+<td>The arguments are wrong</td>
+</tr>
+<tr>
+<td>65</td>
+<td>The text has a finding, and <code>vcs</code> sent nothing</td>
+</tr>
+<tr>
+<td>69</td>
+<td>This forge lacks the call, or no driver serves the host</td>
+</tr>
+<tr>
+<td>77</td>
+<td>The command needs a web session, and there is none</td>
+</tr>
+</tbody>
+</table>
+<p>Some verbs add their own codes. See <a href="exit-codes.html">Exit codes and hints</a>.</p>
+<h2 id="which-forge">Which forge</h2>
+<p>You do not name the forge. <code>vcs</code> reads the <code>origin</code> remote of your checkout and finds the host and
+the repository. It asks the host what forge it runs, and saves the answer. The flags <code>--host</code> and
+<code>--repo</code> name them yourself.</p>
+<p><img src="images/forge-detection.svg" alt="vcs reads the origin remote. The host github.com uses the GitHub driver. Else vcs asks for a Forgejo version, then a Gitea version. Both use the Forgejo driver. With no answer, vcs exits 69."></p>
+<p>Forgejo and Gitea share one driver. GitHub Enterprise has no driver yet. Some calls exist on one
+forge and not on another. The page of each command has a table of the forges that run it.</p>
+<h2 id="signing-in">Signing in</h2>
+<p><code>vcs auth setup</code> finds a token on your machine, tests it, and keeps a copy. With no token, it
+opens the token page of your forge, and you paste a new one. The verbs that have no token route use
+a web session.</p>
+<p><img src="images/sign-in.svg" alt="vcs auth setup and vcs session login put a token or a web session into an encrypted vault. A key in the system keyring or in a key file opens the vault."></p>
+<p>A token in a variable, such as <code>VCS_TOKEN</code> or <code>GITHUB_TOKEN</code>, comes first. See <a href="concepts.html">Concepts</a>
+for the order of the sources and for the limits of the encryption.</p>
+<h2 id="the-features">The features</h2>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>What you can do</th>
+<th>Read</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Client and server</td>
+<td>Which part runs where, and what each one does</td>
+<td><a href="client-server.html">Client and server</a></td>
+</tr>
+<tr>
+<td>Git work</td>
+<td>Branch, commit, push, merge, rebase, pull, stash, with checks</td>
+<td><a href="changes.html">Changes and checks</a></td>
+</tr>
+<tr>
+<td>Pull requests</td>
+<td>Open, edit, review, watch, merge, and sweep</td>
+<td><a href="changes.html">Changes and checks</a></td>
+</tr>
+<tr>
+<td>CI</td>
+<td>Read runs, jobs, logs, and artifacts. Restart or start a run</td>
+<td><a href="changes.html">Changes and checks</a></td>
+</tr>
+<tr>
+<td>Waiting</td>
+<td>Wake on a check, a comment, or a merge</td>
+<td><a href="changes.html">Changes and checks</a></td>
+</tr>
+<tr>
+<td>Agent rules</td>
+<td>Stop an agent from going past <code>vcs</code></td>
+<td><a href="changes.html">Changes and checks</a></td>
+</tr>
+<tr>
+<td>Tracker</td>
+<td>Issues, comments, labels, milestones, boards, and time</td>
+<td><a href="tracker.html">Issues and releases</a></td>
+</tr>
+<tr>
+<td>Releases</td>
+<td>Releases, packages, secrets, and runners</td>
+<td><a href="tracker.html">Issues and releases</a></td>
+</tr>
+<tr>
+<td>Text checks</td>
+<td>Plain English and kind words on each send</td>
+<td><a href="language-enforcement.html">Language enforcement</a></td>
+</tr>
+</tbody>
+</table>
+<h2 id="next">Next</h2>
+<p><a href="install.html">Install the binary</a>, then follow the <a href="quickstart.html">quickstart</a>.</p>
+
+</main>
+<nav class="side" id="pages" aria-label="Pages">
+<h2>Guide</h2>
+<ul>
+<li><a href="index.html">Overview</a></li>
+<li><a href="tour.html" aria-current="page">A tour of vcs</a></li>
+<li><a href="client-server.html">Client and server</a></li>
+<li><a href="changes.html">Changes and checks</a></li>
+<li><a href="tracker.html">Issues and releases</a></li>
+<li><a href="language-enforcement.html">Language enforcement</a></li>
+<li><a href="dependencies.html">Dependencies</a></li>
+<li><a href="install.html">Install</a></li>
+<li><a href="quickstart.html">Quickstart</a></li>
+<li><a href="work-loop.html">The work loop</a></li>
+<li><a href="loop-developer.html">The loop for a developer</a></li>
+<li><a href="loop-agent.html">The loop for an agent</a></li>
+<li><a href="agent-session.html">An agent session</a></li>
+<li><a href="concepts.html">Concepts</a></li>
+</ul>
+<h2>Reference</h2>
+<ul>
+<li><a href="configuration.html">Configuration</a></li>
+<li><a href="artifacts.html">Artifacts</a></li>
+<li><a href="thin-scripts.html">Thin scripts</a></li>
+<li><a href="release-pipeline.html">Release pipeline</a></li>
+<li><a href="contributing.html">Contributing</a></li>
+<li><a href="commands.html">Commands</a></li>
+<li><a href="exit-codes.html">Exit codes and agent hints</a></li>
+</ul>
+<h2>vcs attach</h2>
+<ul>
+<li><a href="commands/attach.html">attach</a></li>
+</ul>
+<h2>vcs auth</h2>
+<ul>
+<li><a href="commands/auth-logout.html">auth logout</a></li>
+<li><a href="commands/auth-setup.html">auth setup</a></li>
+<li><a href="commands/auth-status.html">auth status</a></li>
+</ul>
+<h2>vcs board</h2>
+<ul>
+<li><a href="commands/board-add.html">board add</a></li>
+<li><a href="commands/board-list.html">board list</a></li>
+<li><a href="commands/board-move.html">board move</a></li>
+<li><a href="commands/board-view.html">board view</a></li>
+</ul>
+<h2>vcs check</h2>
+<ul>
+<li><a href="commands/check-attribution.html">check attribution</a></li>
+<li><a href="commands/check-screenshots.html">check screenshots</a></li>
+</ul>
+<h2>vcs ci</h2>
+<ul>
+<li><a href="commands/ci-artifact-get.html">ci artifact get</a></li>
+<li><a href="commands/ci-artifacts.html">ci artifacts</a></li>
+<li><a href="commands/ci-dispatch.html">ci dispatch</a></li>
+<li><a href="commands/ci-failed.html">ci failed</a></li>
+<li><a href="commands/ci-graph.html">ci graph</a></li>
+<li><a href="commands/ci-jobs.html">ci jobs</a></li>
+<li><a href="commands/ci-log.html">ci log</a></li>
+<li><a href="commands/ci-notify.html">ci notify</a></li>
+<li><a href="commands/ci-rerun.html">ci rerun</a></li>
+<li><a href="commands/ci-runs.html">ci runs</a></li>
+<li><a href="commands/ci-watch.html">ci watch</a></li>
+</ul>
+<h2>vcs comment</h2>
+<ul>
+<li><a href="commands/comment-add.html">comment add</a></li>
+<li><a href="commands/comment-delete.html">comment delete</a></li>
+<li><a href="commands/comment-edit.html">comment edit</a></li>
+<li><a href="commands/comment-list.html">comment list</a></li>
+<li><a href="commands/comment-reply.html">comment reply</a></li>
+</ul>
+<h2>vcs docs</h2>
+<ul>
+<li><a href="commands/docs-gen.html">docs gen</a></li>
+<li><a href="commands/docs-report.html">docs report</a></li>
+</ul>
+<h2>vcs doctor</h2>
+<ul>
+<li><a href="commands/doctor.html">doctor</a></li>
+</ul>
+<h2>vcs git</h2>
+<ul>
+<li><a href="commands/git-branch.html">git branch</a></li>
+<li><a href="commands/git-commit.html">git commit</a></li>
+<li><a href="commands/git-merge.html">git merge</a></li>
+<li><a href="commands/git-pull.html">git pull</a></li>
+<li><a href="commands/git-push.html">git push</a></li>
+<li><a href="commands/git-rebase.html">git rebase</a></li>
+<li><a href="commands/git-stash.html">git stash</a></li>
+</ul>
+<h2>vcs guard</h2>
+<ul>
+<li><a href="commands/guard.html">guard</a></li>
+</ul>
+<h2>vcs help</h2>
+<ul>
+<li><a href="commands/help.html">help</a></li>
+</ul>
+<h2>vcs hooks</h2>
+<ul>
+<li><a href="commands/hooks-check.html">hooks check</a></li>
+<li><a href="commands/hooks-detect.html">hooks detect</a></li>
+<li><a href="commands/hooks-run.html">hooks run</a></li>
+</ul>
+<h2>vcs issue</h2>
+<ul>
+<li><a href="commands/issue-create.html">issue create</a></li>
+<li><a href="commands/issue-edit.html">issue edit</a></li>
+<li><a href="commands/issue-list.html">issue list</a></li>
+<li><a href="commands/issue-newer.html">issue newer</a></li>
+<li><a href="commands/issue-timeline.html">issue timeline</a></li>
+<li><a href="commands/issue-top.html">issue top</a></li>
+<li><a href="commands/issue-view.html">issue view</a></li>
+</ul>
+<h2>vcs label</h2>
+<ul>
+<li><a href="commands/label-create.html">label create</a></li>
+<li><a href="commands/label-list.html">label list</a></li>
+<li><a href="commands/label-rename.html">label rename</a></li>
+</ul>
+<h2>vcs lint</h2>
+<ul>
+<li><a href="commands/lint-allow.html">lint allow</a></li>
+<li><a href="commands/lint-files.html">lint files</a></li>
+<li><a href="commands/lint-rules.html">lint rules</a></li>
+<li><a href="commands/lint-staged.html">lint staged</a></li>
+<li><a href="commands/lint-text.html">lint text</a></li>
+<li><a href="commands/lint-why.html">lint why</a></li>
+</ul>
+<h2>vcs milestone</h2>
+<ul>
+<li><a href="commands/milestone-create.html">milestone create</a></li>
+<li><a href="commands/milestone-list.html">milestone list</a></li>
+<li><a href="commands/milestone-view.html">milestone view</a></li>
+</ul>
+<h2>vcs package</h2>
+<ul>
+<li><a href="commands/package-delete.html">package delete</a></li>
+<li><a href="commands/package-list.html">package list</a></li>
+<li><a href="commands/package-upload.html">package upload</a></li>
+</ul>
+<h2>vcs pr</h2>
+<ul>
+<li><a href="commands/pr-bind.html">pr bind</a></li>
+<li><a href="commands/pr-close.html">pr close</a></li>
+<li><a href="commands/pr-create.html">pr create</a></li>
+<li><a href="commands/pr-draft.html">pr draft</a></li>
+<li><a href="commands/pr-edit.html">pr edit</a></li>
+<li><a href="commands/pr-events.html">pr events</a></li>
+<li><a href="commands/pr-feedback-list.html">pr feedback list</a></li>
+<li><a href="commands/pr-feedback-seen.html">pr feedback seen</a></li>
+<li><a href="commands/pr-heal.html">pr heal</a></li>
+<li><a href="commands/pr-list.html">pr list</a></li>
+<li><a href="commands/pr-merge.html">pr merge</a></li>
+<li><a href="commands/pr-ready.html">pr ready</a></li>
+<li><a href="commands/pr-rebase.html">pr rebase</a></li>
+<li><a href="commands/pr-review.html">pr review</a></li>
+<li><a href="commands/pr-status.html">pr status</a></li>
+<li><a href="commands/pr-statuses.html">pr statuses</a></li>
+<li><a href="commands/pr-tick.html">pr tick</a></li>
+<li><a href="commands/pr-watch.html">pr watch</a></li>
+</ul>
+<h2>vcs protection</h2>
+<ul>
+<li><a href="commands/protection-list.html">protection list</a></li>
+</ul>
+<h2>vcs release</h2>
+<ul>
+<li><a href="commands/release-create.html">release create</a></li>
+<li><a href="commands/release-delete.html">release delete</a></li>
+<li><a href="commands/release-download.html">release download</a></li>
+<li><a href="commands/release-edit.html">release edit</a></li>
+<li><a href="commands/release-list.html">release list</a></li>
+<li><a href="commands/release-upload.html">release upload</a></li>
+<li><a href="commands/release-view.html">release view</a></li>
+</ul>
+<h2>vcs runners</h2>
+<ul>
+<li><a href="commands/runners-list.html">runners list</a></li>
+</ul>
+<h2>vcs secret</h2>
+<ul>
+<li><a href="commands/secret-delete.html">secret delete</a></li>
+<li><a href="commands/secret-list.html">secret list</a></li>
+<li><a href="commands/secret-set.html">secret set</a></li>
+</ul>
+<h2>vcs session</h2>
+<ul>
+<li><a href="commands/session-import.html">session import</a></li>
+<li><a href="commands/session-login.html">session login</a></li>
+<li><a href="commands/session-logout.html">session logout</a></li>
+<li><a href="commands/session-status.html">session status</a></li>
+</ul>
+<h2>vcs site</h2>
+<ul>
+<li><a href="commands/site-gen.html">site gen</a></li>
+</ul>
+<h2>vcs stopwatch</h2>
+<ul>
+<li><a href="commands/stopwatch-cancel.html">stopwatch cancel</a></li>
+<li><a href="commands/stopwatch-list.html">stopwatch list</a></li>
+<li><a href="commands/stopwatch-records.html">stopwatch records</a></li>
+<li><a href="commands/stopwatch-start.html">stopwatch start</a></li>
+<li><a href="commands/stopwatch-stop.html">stopwatch stop</a></li>
+</ul>
+<h2>vcs subscribe</h2>
+<ul>
+<li><a href="commands/subscribe.html">subscribe</a></li>
+<li><a href="commands/subscribe-list.html">subscribe list</a></li>
+<li><a href="commands/subscribe-wait.html">subscribe wait</a></li>
+</ul>
+<h2>vcs thread</h2>
+<ul>
+<li><a href="commands/thread-resolve.html">thread resolve</a></li>
+<li><a href="commands/thread-unresolve.html">thread unresolve</a></li>
+</ul>
+<h2>vcs time</h2>
+<ul>
+<li><a href="commands/time-add.html">time add</a></li>
+<li><a href="commands/time-list.html">time list</a></li>
+<li><a href="commands/time-total.html">time total</a></li>
+</ul>
+<h2>vcs unsubscribe</h2>
+<ul>
+<li><a href="commands/unsubscribe.html">unsubscribe</a></li>
+</ul>
+<h2>vcs update</h2>
+<ul>
+<li><a href="commands/update.html">update</a></li>
+</ul>
+<h2>vcs version</h2>
+<ul>
+<li><a href="commands/version.html">version</a></li>
+</ul>
+<h2>vcs watcher</h2>
+<ul>
+<li><a href="commands/watcher-run.html">watcher run</a></li>
+<li><a href="commands/watcher-status.html">watcher status</a></li>
+<li><a href="commands/watcher-stop.html">watcher stop</a></li>
+</ul>
+<h2>vcs workflow</h2>
+<ul>
+<li><a href="commands/workflow-dispatch.html">workflow dispatch</a></li>
+</ul>
+</nav>
+</div>
+</body>
+</html>

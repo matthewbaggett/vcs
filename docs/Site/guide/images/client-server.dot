@@ -1,0 +1,18 @@
+// Render with: dot -Tsvg client-server.dot -o client-server.svg
+digraph client_server {
+  graph [bgcolor="#ffffff", pad=0.25, fontname="Helvetica", fontsize=12, fontcolor="#1b1f24", nodesep=0.3, ranksep=0.4, rankdir=TB, compound=true]
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=12, margin="0.18,0.09", color="#57606a", fillcolor="#f3f5f7", fontcolor="#1b1f24"]
+  edge [color="#57606a", fontname="Helvetica", fontsize=11, fontcolor="#1b1f24", arrowsize=0.7]
+  subgraph cluster_me {
+    label="Your machine"; labeljust="l"; style="rounded"; color="#57606a"
+    cli [label="Client\nany vcs command", fillcolor="#cfe8ff", color="#0b3a66"]
+    git [label="git and your checkout"]
+    srv [label="Server\nvcs watcher run\nfor pr watch and pr events", fillcolor="#e6e3fb", color="#4a3fa0"]
+    cli -> git [label=" runs"]
+    cli -> srv [label=" private socket", dir=both]
+    {rank=same; git; cli}
+  }
+  forge [label="Server\nthe forge: Forgejo, Gitea, or GitHub", fillcolor="#c8f0d0", color="#124d20"]
+  cli -> forge [label=" reads and writes", minlen=2]
+  srv -> forge [label=" reads only"]
+}

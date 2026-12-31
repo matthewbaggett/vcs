@@ -8,6 +8,11 @@ labels, milestones, boards, and time from one place, with the same exit codes on
 `vcs` is one static binary. It has no server and no runtime. It checks each text it sends. After
 each run it prints a short hint on stderr for an agent, so the agent knows what to do next.
 
+**New to `vcs`?** Read [a tour of vcs](docs/Site/guide/11-tour.md). It shows the problem that the
+tool solves and how a command runs, with diagrams. [Client and
+server](docs/Site/guide/12-client-server.md) says which part does what. Then read [changes and
+checks](docs/Site/guide/13-changes.md) and [issues and releases](docs/Site/guide/14-tracker.md).
+
 ## Language enforcement
 
 `vcs` checks the words of each text before it sends the text. The check runs inside the binary.

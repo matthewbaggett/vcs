@@ -34,6 +34,23 @@ func readDocs(dir string) ([]site.Doc, error) {
 	return docs, nil
 }
 
+// readImages reads the diagrams of a directory, so that a page can show them as images/<name>.
+func readImages(dir string) (map[string][]byte, error) {
+	names, err := filepath.Glob(filepath.Join(dir, "*.svg"))
+	if err != nil {
+		return nil, err
+	}
+	images := map[string][]byte{}
+	for _, n := range names {
+		b, err := os.ReadFile(n)
+		if err != nil {
+			return nil, err
+		}
+		images["images/"+filepath.Base(n)] = b
+	}
+	return images, nil
+}
+
 // BuildSite renders the whole site. The hand pages come from src/guide and src/reference. The
 // command pages, the command list, and the exit codes page come from the command tree.
 func BuildSite(src string) (map[string][]byte, error) {
@@ -42,6 +59,10 @@ func BuildSite(src string) (map[string][]byte, error) {
 		return nil, err
 	}
 	ref, err := readDocs(filepath.Join(src, "reference"))
+	if err != nil {
+		return nil, err
+	}
+	images, err := readImages(filepath.Join(src, "guide", "images"))
 	if err != nil {
 		return nil, err
 	}
@@ -64,7 +85,7 @@ func BuildSite(src string) (map[string][]byte, error) {
 	for name, md := range Pages() {
 		cmds = append(cmds, site.Doc{Slug: strings.TrimSuffix(name, ".md"), Markdown: md})
 	}
-	return site.Build(site.Input{Name: "vcs", Guide: guide, Reference: ref, Commands: cmds})
+	return site.Build(site.Input{Name: "vcs", Guide: guide, Reference: ref, Commands: cmds, Assets: images})
 }
 
 // WriteSite renders the site into dir. It removes each file of dir that the site no longer holds.

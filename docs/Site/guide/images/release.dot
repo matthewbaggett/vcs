@@ -1,0 +1,13 @@
+// Render with: dot -Tsvg release.dot -o release.svg
+digraph release {
+  graph [bgcolor="#ffffff", pad=0.25, fontname="Helvetica", fontsize=12, fontcolor="#1b1f24", nodesep=0.3, ranksep=0.4, rankdir=TB]
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=12, margin="0.18,0.09", color="#57606a", fillcolor="#f3f5f7", fontcolor="#1b1f24"]
+  edge [color="#57606a", fontname="Helvetica", fontsize=11, fontcolor="#1b1f24", arrowsize=0.7]
+  create [label="vcs release create <tag> <files>", fillcolor="#e6e3fb", color="#4a3fa0"]
+  draft [label="Draft release\nfiles upload", fillcolor="#fff0b3", color="#5c4500"]
+  pub [label="Published release\nwith its tag", fillcolor="#c8f0d0", color="#124d20"]
+  down [label="vcs release download", fillcolor="#cfe8ff", color="#0b3a66"]
+  create -> draft
+  draft -> pub [label=" the last upload ends"]
+  pub -> down
+}

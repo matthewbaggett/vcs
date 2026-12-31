@@ -46,6 +46,7 @@ a { color: var(--accent); }
 .jump { font-size: 0.95rem; }
 .layout { display: block; max-width: 1100px; margin: 0 auto; padding: 0 16px; }
 main { min-width: 0; padding: 8px 0 32px; }
+main img { display: block; max-width: 100%; height: auto; margin: 1rem auto; border: 1px solid var(--line); border-radius: 6px; }
 main h1 { font-size: 1.8rem; line-height: 1.25; margin: 1.2rem 0 0.8rem; overflow-wrap: anywhere; }
 main h2 { font-size: 1.3rem; margin: 2rem 0 0.6rem; padding-bottom: 0.2rem; border-bottom: 1px solid var(--line); }
 main h3 { font-size: 1.1rem; margin: 1.5rem 0 0.4rem; }

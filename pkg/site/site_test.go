@@ -8,7 +8,8 @@ import (
 func TestBuild(t *testing.T) {
 	files, err := Build(Input{
 		Name:      "x",
-		Guide:     []Doc{{"home", "# Home\n\n[Next](two.md)\n"}},
+		Guide:     []Doc{{"home", "# Home\n\n[Next](two.md) [Num](20-two.md#a) ![d](images/d.svg)\n"}},
+		Assets:    map[string][]byte{"images/d.svg": []byte("<svg/>")},
 		Reference: []Doc{{"two", "# Two\n"}},
 		Commands:  []Doc{{"pr-tick", "# The `vcs pr tick` command\n"}},
 	})
@@ -17,6 +18,9 @@ func TestBuild(t *testing.T) {
 	}
 	if !strings.Contains(string(files["index.html"]), `href="two.html"`) {
 		t.Error("link not rewritten")
+	}
+	if !strings.Contains(string(files["index.html"]), `href="two.html#a"`) || string(files["images/d.svg"]) != "<svg/>" {
+		t.Error("numbered link or asset wrong")
 	}
 	c := string(files["commands/pr-tick.html"])
 	if !strings.Contains(c, `href="../assets/style.css"`) || !strings.Contains(c, `aria-current="page"`) {

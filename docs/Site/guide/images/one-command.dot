@@ -1,0 +1,22 @@
+// Render with: dot -Tsvg one-command.dot -o one-command.svg
+digraph one_command {
+  graph [bgcolor="#ffffff", pad=0.25, fontname="Helvetica", fontsize=12, fontcolor="#1b1f24", nodesep=0.3, ranksep=0.4, rankdir=TB]
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=12, margin="0.18,0.09", color="#57606a", fillcolor="#f3f5f7", fontcolor="#1b1f24"]
+  edge [color="#57606a", fontname="Helvetica", fontsize=11, fontcolor="#1b1f24", arrowsize=0.7]
+  start [label="You run a command", fillcolor="#cfe8ff", color="#0b3a66"]
+  usage [label="Are the arguments right?", fillcolor="#e6e3fb", color="#4a3fa0"]
+  text [label="Is each text clean?", fillcolor="#fff0b3", color="#5c4500"]
+  can [label="Can the driver\ndo this call?", fillcolor="#e6e3fb", color="#4a3fa0"]
+  send [label="Call the forge or run git", fillcolor="#e6e3fb", color="#4a3fa0"]
+  done [label="Exit 0, or 1 when the call failed", fillcolor="#c8f0d0", color="#124d20"]
+  e64 [label="Exit 64\nusage error", fillcolor="#f8caca", color="#6b1010"]
+  e65 [label="Exit 65\nnothing is sent", fillcolor="#f8caca", color="#6b1010"]
+  e69 [label="Exit 69\nstop and ask", fillcolor="#f8caca", color="#6b1010"]
+  hint [label="An agent also reads one line:\nvcs: next: <what to do>", fillcolor="#cfe8ff", color="#0b3a66"]
+  start -> usage
+  usage -> text [label=" yes"]; usage -> e64 [label="no"]
+  text -> can [label=" yes"]; text -> e65 [label="no"]
+  can -> send [label=" yes"]; can -> e69 [label="no"]
+  send -> done -> hint
+  {rank=same; usage; e64} {rank=same; text; e65} {rank=same; can; e69}
+}
