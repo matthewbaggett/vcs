@@ -112,7 +112,8 @@ func Push(args []string) []string {
 			switch {
 			case renamed && src == "":
 				out = append(out, "never delete a ref on the server")
-			case renamed && protected[strings.TrimPrefix(dst, "refs/heads/")]:
+			// Git reads main, heads/main, and refs/heads/main as the same branch.
+			case renamed && protected[strings.TrimPrefix(strings.TrimPrefix(dst, "refs/"), "heads/")]:
 				out = append(out, "never push another name to "+dst)
 			}
 		}

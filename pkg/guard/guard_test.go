@@ -49,6 +49,7 @@ func TestPush(t *testing.T) {
 		{"--delete", "origin", "x"}, {"--del", "origin", "x"}, {"-d", "origin", "x"}, {"-qd", "origin", "x"},
 		{"--prune"}, {"--mirror"}, {"--mir"}, {"--all"}, {"--branches"}, {"--receive-pack=sh"}, {"--exec", "sh"},
 		{"origin", ":x"}, {"origin", "HEAD:main"}, {"-u", "origin", "x:refs/heads/master"}, {"-o", "ci.skip", "origin", "HEAD:main"},
+		{"origin", "feature/x:heads/main"}, {"origin", "x:heads/master"},
 	} {
 		if Push(bad) == nil {
 			t.Errorf("allowed %v", bad)
