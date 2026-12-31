@@ -57,6 +57,12 @@ func SuggestBranch(name string) string {
 // can add a type of its own, and its check decides that.
 func Shaped(name string) bool { return shapeRe.MatchString(name) }
 
+// Protected reports whether a name reads as main or master. Git reads main, heads/main, and
+// refs/heads/main as the same branch. A file system can ignore the case of the letters.
+func Protected(name string) bool {
+	return protected[strings.TrimPrefix(strings.TrimPrefix(strings.ToLower(name), "refs/"), "heads/")]
+}
+
 // Commit checks a commit on a branch, with its message.
 func Commit(branch, message string) []string {
 	var out []string
