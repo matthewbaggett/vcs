@@ -25,7 +25,7 @@ func TestGitBotBranch(t *testing.T) {
 	}
 	s = scriptSim(t, map[string][]int{"lint-branch-name.sh": {1}})
 	s.branch = bot
-	if code, _, errb := gitRun(t, s, "commit", "-m", "A"); code != ExitFail || len(s.calls) != 0 || !strings.Contains(errb, "vcs git branch rename") {
+	if code, _, errb := gitRun(t, s, "commit", "-m", "A"); code != ExitFail || len(s.calls) != 0 || !strings.Contains(errb, "Rename the branch") {
 		t.Errorf("script refuses: %d %v %q", code, s.calls, errb)
 	}
 	s = &gitSim{branch: bot, top: t.TempDir()}
@@ -36,7 +36,7 @@ func TestGitBotBranch(t *testing.T) {
 
 // A script that accepts each name does not open main, or the default branch.
 func TestGitProtectedWithScript(t *testing.T) {
-	for _, name := range []string{"main", "master", "Main", "heads/main", "refs/heads/main", "heads/master"} {
+	for _, name := range []string{"main", "master", "Main", "MASTER", "heads/main", "refs/heads/main", "Refs/Heads/Main", "heads/master"} {
 		s := scriptSim(t, map[string][]int{"lint-branch-name.sh": {0}})
 		if code, _, _ := gitRun(t, s, "branch", "create", name); code != ExitFail || len(s.calls) != 0 {
 			t.Errorf("create %s: %d %v", name, code, s.calls)
@@ -49,7 +49,22 @@ func TestGitProtectedWithScript(t *testing.T) {
 	}
 }
 
-// A project's lint-branch-name.sh can add a branch type, or accept another name.
+// A script that accepts each name does not open a name outside the shape.
+func TestGitShapeWithScript(t *testing.T) {
+	for _, name := range []string{"ComfyUI/A_fix", "wip", "renovate/major/x", "renovate/.x", "renovate/x.", "renovate/x..y", "renovate/x.lock"} {
+		s := scriptSim(t, map[string][]int{"lint-branch-name.sh": {0}})
+		if code, _, _ := gitRun(t, s, "branch", "create", name); code != ExitFail || len(s.calls) != 0 {
+			t.Errorf("create %s: %d %v", name, code, s.calls)
+		}
+		s = scriptSim(t, map[string][]int{"lint-branch-name.sh": {0}})
+		s.branch = name
+		if code, _, _ := gitRun(t, s, "commit", "-m", "A"); code != ExitFail || len(s.calls) != 0 {
+			t.Errorf("commit on %s: %d %v", name, code, s.calls)
+		}
+	}
+}
+
+// A project's lint-branch-name.sh can add a branch type.
 func TestGitProjectBranchType(t *testing.T) {
 	s := scriptSim(t, map[string][]int{"lint-branch-name.sh": {0, 0}})
 	if code, _, errb := gitRun(t, s, "branch", "create", "comfyui/a-fix"); code != ExitOK {
@@ -58,10 +73,6 @@ func TestGitProjectBranchType(t *testing.T) {
 	s = scriptSim(t, map[string][]int{"lint-branch-name.sh": {1, 1}})
 	if code, _, _ := gitRun(t, s, "branch", "create", "junk/a-fix"); code != ExitFail || len(s.calls) != 0 {
 		t.Errorf("refused type: %d %v", code, s.calls)
-	}
-	s = scriptSim(t, map[string][]int{"lint-branch-name.sh": {1}})
-	if code, _, _ := gitRun(t, s, "branch", "create", "ComfyUI/A_fix"); code != ExitFail || len(s.calls) != 0 {
-		t.Errorf("bad shape, refused: %d %v", code, s.calls)
 	}
 	s = &gitSim{branch: "feature/x", top: t.TempDir()}
 	if code, _, _ := gitRun(t, s, "branch", "create", "comfyui/a-fix"); code != ExitFail {

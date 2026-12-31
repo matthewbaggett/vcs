@@ -7,16 +7,20 @@ import (
 	"strings"
 )
 
+// description is the part after the slash. One hyphen or one dot joins two words, so it has no
+// leading, trailing, or double dot.
+const description = `[a-z0-9]+([-.][a-z0-9]+)*`
+
 var (
-	typeRe    = regexp.MustCompile(`^(feature|fix|docs|chore|refactor|test|ci|perf|build|revert)/[a-z0-9]+(-[a-z0-9]+)*$`)
-	shapeRe   = regexp.MustCompile(`^[a-z0-9]+/[a-z0-9]+(-[a-z0-9]+)*$`)
+	typeRe    = regexp.MustCompile(`^(feature|fix|docs|chore|refactor|test|ci|perf|build|revert)/` + description + `$`)
+	shapeRe   = regexp.MustCompile(`^[a-z0-9]+/` + description + `$`)
 	creditRe  = regexp.MustCompile(`(?im)^\s*(co-authored-by:.*(claude|anthropic|copilot|gpt|openai|gemini|\bai\b|noreply@anthropic\.com)|.*generated with \[?claude|.*🤖)`)
 	protected = map[string]bool{"main": true, "master": true}
 )
 
 // Branch checks a branch name against the type/short-description rule.
 func Branch(name string) []string {
-	if !typeRe.MatchString(name) {
+	if !typeRe.MatchString(name) || lockName(name) {
 		return []string{"branch " + quote(name) + " does not match type/short-description. The types are feature, fix, docs, chore, refactor, test, ci, perf, build, revert"}
 	}
 	return nil
@@ -55,7 +59,10 @@ func SuggestBranch(name string) string {
 
 // Shaped reports whether a name has the type/short-description shape, with any type. A project
 // can add a type of its own, and its check decides that.
-func Shaped(name string) bool { return shapeRe.MatchString(name) }
+func Shaped(name string) bool { return shapeRe.MatchString(name) && !lockName(name) }
+
+// lockName reports whether git refuses a name for its .lock ending.
+func lockName(name string) bool { return strings.HasSuffix(name, ".lock") }
 
 // Protected reports whether a name reads as main or master. Git reads main, heads/main, and
 // refs/heads/main as the same branch. A file system can ignore the case of the letters.

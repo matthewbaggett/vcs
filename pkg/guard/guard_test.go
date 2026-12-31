@@ -3,13 +3,26 @@ package guard
 import "testing"
 
 func TestBranch(t *testing.T) {
-	for _, ok := range []string{"feature/pr-watch", "fix/x", "ci/quality-gate-workflow", "chore/wire-vale"} {
+	for _, ok := range []string{"feature/pr-watch", "fix/x", "ci/quality-gate-workflow", "chore/wire-vale", "fix/go-1.27", "build/github.com-x-3.x", "fix/a.locked"} {
 		if r := Branch(ok); r != nil {
 			t.Errorf("%s refused: %v", ok, r)
 		}
 	}
-	for _, bad := range []string{"main", "feat/pr-watch", "fix/Upper", "fix/", "fix/a_b", "wip"} {
+	for _, bad := range []string{"main", "feat/pr-watch", "fix/Upper", "fix/", "fix/a_b", "wip", "fix/.a", "fix/a.", "fix/a..b", "fix/a-.b", "fix/a.lock", "fix.x/a"} {
 		if Branch(bad) == nil {
+			t.Errorf("%s allowed", bad)
+		}
+	}
+}
+
+func TestShaped(t *testing.T) {
+	for _, ok := range []string{"renovate/github.com-wailsapp-wails-v3-3.x", "comfyui/a-fix"} {
+		if !Shaped(ok) {
+			t.Errorf("%s refused", ok)
+		}
+	}
+	for _, bad := range []string{"renovate/.x", "renovate/x.", "renovate/x..y", "renovate/x.lock", "renovate/major/x", "renovate.x/y"} {
+		if Shaped(bad) {
 			t.Errorf("%s allowed", bad)
 		}
 	}
