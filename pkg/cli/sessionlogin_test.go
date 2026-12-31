@@ -68,6 +68,28 @@ func TestSessionLoginAsksNothingWithAGoodSession(t *testing.T) {
 	}
 }
 
+// A login with a good session still moves the session file of an earlier vcs into the vault.
+func TestSessionLoginMovesAnOldSessionFile(t *testing.T) {
+	g, users := sessionRig(t, "", false)
+	v := g.env.Vault
+	path := filepath.Join(v.Dir, "session.git.example.json")
+	if err := os.MkdirAll(v.Dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(`{"host":"git.example","name":"session","i_like_gitea":"good"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if code := g.run(t, "session", "login"); code != ExitOK || !strings.Contains(g.err.String(), "Moved "+path) {
+		t.Fatalf("login: %d %q", code, g.err.String())
+	}
+	if _, err := os.Stat(path); !os.IsNotExist(err) {
+		t.Error("the old file is still there")
+	}
+	if _, val, err := session.Load(v, "git.example"); err != nil || val != "good" || len(*users) != 0 {
+		t.Errorf("%q %v, logins %v", val, err, *users)
+	}
+}
+
 func TestSessionLoginOffersTheUserOfTheStoredToken(t *testing.T) {
 	g, users := sessionRig(t, "\n", false)
 	// Keep the token of the host and record its source, as auth setup does.

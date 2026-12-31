@@ -1732,7 +1732,14 @@ func sessionVerb(ctx context.Context, v Verb, o opts, env Env) int {
 		}
 		// With no new account and no new password, a good session is enough.
 		if o.flags["user"] == "" && pass == "" {
-			if _, _, err := session.Renew(ctx, env.vault(), base, host); err == nil {
+			if name, val, err := session.Renew(ctx, env.vault(), base, host); err == nil {
+				// A login also moves the session file of an earlier vcs into the vault.
+				if env.vault().OldFile(vault.SessionEntry(host)) != "" {
+					if err := saveSession(env, host, name, val); err != nil {
+						fprintf(env.Stderr, "vcs: %v\n", err)
+						return ExitFail
+					}
+				}
 				fprintf(env.Stderr, "Already signed in to %s. For another account, pass --user.\n", host)
 				if _, ok := session.Remembered(env.vault(), host); !ok {
 					fprintln(env.Stderr, "vcs cannot renew this session. To let it, sign in again with --user.")
@@ -1794,6 +1801,13 @@ func sessionVerb(ctx context.Context, v Verb, o opts, env Env) int {
 			return ExitNoSession
 		}
 	case "logout":
+		// End it on the server too. The local copy goes even when that does not work.
+		if name, val, err := session.Load(env.vault(), host); err == nil {
+			remember, _ := session.Remembered(env.vault(), host)
+			if err := session.SignOut(ctx, base, name, val, remember); err != nil {
+				fprintf(env.Stderr, "vcs: %s may still hold the session. %v\n", host, err)
+			}
+		}
 		if err := session.Remove(env.vault(), host); err != nil {
 			fprintf(env.Stderr, "vcs: %v\n", err)
 			return ExitFail

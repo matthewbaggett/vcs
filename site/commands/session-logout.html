@@ -11,7 +11,7 @@
 <div class="layout">
 <main>
 <h1 id="the-vcs-session-logout-command">The <code>vcs session logout</code> command</h1>
-<p>Delete the session of this host from the encrypted vault of vcs. When the vault holds nothing more, vcs deletes it and its key.</p>
+<p>End the session of this host on the server, then delete it from the encrypted vault of vcs. When the vault holds nothing more, vcs deletes it and its key. Forgejo keeps the remember cookie valid until its end date, so a copy of that cookie can still sign in.</p>
 <p>The command tree generates this page, so change the tree and not the page.</p>
 <h2 id="usage">Usage</h2>
 <pre><code class="language-text">vcs session logout

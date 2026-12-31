@@ -1623,7 +1623,7 @@ var Tree = []Verb{
 	{
 		Noun: "session", Name: "logout",
 		Usage:   "vcs session logout",
-		Summary: "Delete the session of this host from the encrypted vault of vcs. When the vault holds nothing more, vcs deletes it and its key.",
+		Summary: "End the session of this host on the server, then delete it from the encrypted vault of vcs. When the vault holds nothing more, vcs deletes it and its key. Forgejo keeps the remember cookie valid until its end date, so a copy of that cookie can still sign in.",
 		Output:  "`ok`.",
 		Exits:   []string{"0 deleted, or there was none", "1 the delete failed", "64 usage error"},
 		Hints: map[string]string{
