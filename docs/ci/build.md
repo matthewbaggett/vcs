@@ -51,6 +51,7 @@ flowchart TD
   end
   build -- built is true --> publish
   build -- built is true, tag v* --> publish_github["Publish the GitHub release"]:::job
+  build -- built is true, main --> dev_github["Publish dev to GitHub"]:::external
   build -- built is true --> image["Publish the image"]:::job
   publish -- tag v* --> changelog["Open the changelog pull request"]:::job
   classDef job fill:#eeeeee,stroke:#222222,color:#222222
@@ -65,6 +66,7 @@ flowchart TD
 | `build` | Build the binaries | `ubuntu-latest` | Names the version, builds six binaries and a checksums file, uploads them as artifacts | None |
 | `publish` | Publish the release | `ubuntu-latest` | Creates the Forgejo release and attaches each file | `build` |
 | `publish-github` | Publish the GitHub release | `ubuntu-latest` | On a tag `v*` only. Creates the release on `matthewbaggett/vcs` at GitHub and attaches each file. Skips with a notice when the secret is absent | `build` |
+| `dev-github` | Publish dev to GitHub | `ubuntu-latest` | On a push to `main` only. Replaces the GitHub release `dev`. Skips with a notice when the secret is absent | `build` |
 | `changelog` | Open the changelog pull request | `ubuntu-latest` | On a tag `v*` only. Adds the entry to `CHANGELOG.md` on a branch and opens a pull request | `build`, `publish` |
 | `image` | Publish the image | `ubuntu-latest`, the host runner | Builds the Docker image and pushes it to `ghcr.io/matthewbaggett/vcs`. Skips the push with a notice when the secret is absent | `build` |
 
@@ -75,8 +77,7 @@ flowchart TD
 1. Check out the repo with full history.
 2. Name the version. A tag gives the tag name. A push to `main` gives `dev-` and the
    8-character short sha.
-3. Build. `go.mod` is missing today, so the step prints a note, sets `built=false`, and
-   stops. This keeps the pipeline green until the Go code lands.
+3. Stop with `built=false` when the repo has no `go.mod`.
 4. Build runs `go build` for each of `linux`, `darwin`, and `windows`, on `amd64` and `arm64`.
    `CGO_ENABLED=0` lets one runner cross-build all six.
 5. Write `vcs_<version>_checksums.txt` with `sha256sum`.
@@ -108,7 +109,13 @@ fails.
 2. Download the artifact.
 3. Create the release through the GitHub API, then attach each file.
 
-A dev build never goes to GitHub. The job does not push code or tags. The mirror does that.
+The job does not push code. The mirror does that.
+
+`dev-github` (runs only for a push to `main`, when `built` is true):
+
+1. Stop with a notice and a pass when `GH_RELEASE_TOKEN` is absent.
+2. Download the artifact.
+3. Replace the GitHub release `dev`.
 
 `image` (runs only when `built` is true):
 
@@ -136,7 +143,7 @@ File names are `vcs_<version>_<os>_<arch>`, with `.exe` on windows.
 | Secret | Used by | What it lets the job do |
 |---|---|---|
 | `RELEASE_TOKEN` | `publish`, `changelog` | A Forgejo token of a user, with the scopes `write:repository` and `write:issue`. `changelog` needs it, because a pull request of the job token starts no checks. `publish` uses it when present |
-| `GH_RELEASE_TOKEN` | `publish-github` | Optional. A GitHub token with release write access to `matthewbaggett/vcs`. The owner adds it. Forgejo refuses a secret name that starts with `GITHUB_`, so the name starts with `GH_`. Without it, the job skips |
+| `GH_RELEASE_TOKEN` | `publish-github`, `dev-github` | Optional. A GitHub token with release write access to `matthewbaggett/vcs`. The owner adds it. Forgejo refuses a secret name that starts with `GITHUB_`, so the name starts with `GH_`. Without it, the job skips |
 | `GHCR_TOKEN` | `image` | A token with the `write:packages` scope, to push the image to `ghcr.io`. Without it, the job builds the image and skips the push |
 | `github.token` | `publish` | The job token. The default for the release calls |
 
@@ -165,8 +172,7 @@ File names are `vcs_<version>_<os>_<arch>`, with `.exe` on windows.
 | `image` fails on `docker push` | The token lacks the `write:packages` scope | Replace `GHCR_TOKEN` |
 | `publish` gets HTTP 401 or 403 | The job token cannot write releases | Add the secret `RELEASE_TOKEN`, a token with release write access |
 | `publish-github` prints "Skipping" | The secret `GH_RELEASE_TOKEN` is absent | Add the secret in the repository settings |
-| `publish-github` gets HTTP 422 | The release exists at GitHub already | Delete it there, then re-run |
-| `publish` gets HTTP 409 or 422 | The tag or release exists already, for example after a re-run | Delete the release and its tag, then re-run |
+| A publish job stops half way | A network fault | Run the job again. The script uses the same release and replaces each file |
 | `build` fails on `go build` | A compile error, or no `./cmd/vcs` | Fix the code. Run the build locally |
 | `changelog` says "`RELEASE_TOKEN` is absent" | No such secret | Add it, then run the job again |
 | `build` says "has no change to list" | No pull request merged since the tag before | Do not tag twice on one commit |
