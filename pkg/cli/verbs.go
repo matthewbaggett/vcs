@@ -419,7 +419,7 @@ var Tree = []Verb{
 	{
 		Noun: "watcher", Name: "run",
 		Usage:   "vcs watcher run",
-		Summary: "Run the watcher in this terminal: the one background process of a user. It opens a socket that only you can open. The socket is in XDG_RUNTIME_DIR, else in the cache folder. It stops after 10 minutes with no client. No other verb uses it yet.",
+		Summary: "Run the watcher in this terminal: the one background process of a user. It opens a socket that only you can open. The socket is in XDG_RUNTIME_DIR, else in the cache folder. It stops after 10 minutes with no client. It also stops when another file takes the place of its binary, as an update does. A command that waits on it then starts the new one. You do not need to run it: pr watch and pr events start it, and share its reads of the forge. Set VCS_WATCHER=off to stop that, so each command reads the forge itself.",
 		Output:  "Nothing.",
 		Exits:   []string{"0 stopped", "1 a watcher already runs, or the socket did not open", "64 usage error"},
 		Hints:   map[string]string{OutOK: "", OutFail: "read what vcs printed. See the watcher with vcs watcher status", OutUsage: "run vcs watcher run with no argument", OutUnavailable: ""},
@@ -1365,7 +1365,7 @@ var Tree = []Verb{
 	{
 		Noun: "git", Name: "commit", Sends: true,
 		Usage:   "vcs git [-C <dir>] commit <git commit arguments>...",
-		Summary: "Commit with the guard checks. It refuses a hook bypass, a commit on main, a bad branch name, and an AI credit line. It runs the prose lint on the message. Then, when the repo has a .vale.ini and the index holds Markdown, it runs Vale on the staged .md files. It reads the index, not the working tree. Last, it runs the project's scripts/lint-branch-name.sh and the project checks. When hk.pkl declares a pre-commit or commit-msg stage, vcs runs it next, and a bad step stops the commit. vcs then tells git to skip its own commit hooks, so that each check runs once. Git keeps them when the message is not final, when git stages more files itself, or when a hook that does not call hk is in place. With no hk.pkl and no pre-commit hook, vcs runs its common set: ShellCheck, hadolint, actionlint, yamllint, gofmt, and go vet, each only for the files that need it. A check can be error, warn, or off under [checks] in .vcs.toml. Then it runs git commit. When the message is not final and no commit-msg hook is in place, vcs runs that stage on the message of the new commit. A leading -C <dir> works as it does for git.",
+		Summary: "Commit with the guard checks. It refuses a hook bypass, a commit on main, a bad branch name, and an AI credit line. The first commit of an empty repository may go on main. It runs the prose lint on the message. Then, when the repo has a .vale.ini and the index holds Markdown, it runs Vale on the staged .md files. It reads the index, not the working tree. Last, it runs the project's scripts/lint-branch-name.sh and the project checks. When hk.pkl declares a pre-commit or commit-msg stage, vcs runs it next, and a bad step stops the commit. vcs then tells git to skip its own commit hooks, so that each check runs once. Git keeps them when the message is not final, when git stages more files itself, or when a hook that does not call hk is in place. With no hk.pkl and no pre-commit hook, vcs runs its common set: ShellCheck, hadolint, actionlint, yamllint, gofmt, and go vet, each only for the files that need it. A check can be error, warn, or off under [checks] in .vcs.toml. Then it runs git commit. When the message is not final and no commit-msg hook is in place, vcs runs that stage on the message of the new commit. A leading -C <dir> works as it does for git.",
 		Output:  "The whole output of git commit, after one line for each check.",
 		Exits:   []string{"0 committed", "1 a check or git failed", "64 usage error, or a refused flag", "65 a bad message, a Vale finding in a staged .md file, no working Vale, or a declared step that did not pass", "69 this build cannot run git, or a declared step cannot run"},
 		Hints: map[string]string{
@@ -1608,7 +1608,7 @@ var Tree = []Verb{
 	{
 		Noun: "session", Name: "status",
 		Usage:   "vcs session status",
-		Summary: "Tell whether the session that vcs keeps in its encrypted vault is still good. It renews a dead one first, when the vault holds the remember cookie. An old session file moves into the vault at the next sign-in or sign-out.",
+		Summary: "Tell whether the session that vcs keeps in its encrypted vault is still good, and when a sign-in stored it. It renews a dead one first, when the vault holds the remember cookie. When it is not good, it names the cause: vcs has no session, vcs cannot read it, or the server refuses it. An old session file moves into the vault only at session login, import, or logout of its host. vcs 0.0.16 and earlier read that file and not the vault.",
 		Output:  "`ok`.",
 		Exits:   []string{"0 the session is good", "64 usage error", "77 no session, or the server no longer accepts it"},
 		Hints: map[string]string{

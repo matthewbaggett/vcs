@@ -39,12 +39,24 @@ type file struct {
 	Remember *Cookie `json:"remember,omitempty"`
 	// Kept is when vcs last made sure of the session.
 	Kept time.Time `json:"kept,omitzero"`
+	// Saved is when a sign-in wrote the session. Older files and vaults have none.
+	Saved time.Time `json:"saved,omitzero"`
+}
+
+// SavedAt says when a sign-in stored the session of a host. It is the zero time when vcs does
+// not know.
+func SavedAt(v *vault.Vault, host string) time.Time {
+	data, _, _ := v.Get(vault.SessionEntry(host))
+	var f file
+	_ = json.Unmarshal([]byte(data), &f)
+	return f.Saved
 }
 
 // Save keeps the cookie name and value of a host in the vault, with the remember cookie when
 // there is one.
 func Save(v *vault.Vault, host, name, value string, remember ...Cookie) error {
-	f := file{Host: host, Name: name, Value: value, Kept: time.Now()}
+	now := time.Now().UTC().Truncate(time.Second)
+	f := file{Host: host, Name: name, Value: value, Kept: now, Saved: now}
 	if len(remember) > 0 && remember[0].Value != "" {
 		f.Remember = &remember[0]
 	}
@@ -73,11 +85,15 @@ func Load(v *vault.Vault, host string) (name, value string, err error) {
 		if n, v, ok := loadJar(host); ok {
 			return n, v, nil
 		}
-		return "", "", ErrNoSession
+		return "", "", fmt.Errorf("%w: none is saved in %s", ErrNoSession, v.Path())
 	}
 	var f file
 	if json.Unmarshal([]byte(data), &f) != nil || f.Value == "" {
-		return "", "", ErrNoSession
+		from := v.OldFile(vault.SessionEntry(host))
+		if from == "" {
+			from = v.Path()
+		}
+		return "", "", fmt.Errorf("%w: the saved session in %s is damaged", ErrNoSession, from)
 	}
 	if f.Name == "" {
 		f.Name = CookieName

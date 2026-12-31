@@ -17,17 +17,18 @@ jobs:
     name: Build the site
     runs-on: ubuntu-latest
     container: ghcr.io/matthewbaggett/act-runner:php8.5-tools
+    timeout-minutes: 15
     env:
       # Fewer compiles at once, and an earlier memory cleanup. See issue 212.
       GOFLAGS: -p=4
       GOGC: "50"
     steps:
-      - uses: actions/checkout@v7
+      - uses: https://git.grey.ooo/actions/checkout@v7
       - name: Build the site
         run: go run ./cmd/vcs site gen docs/Site site-out
       - name: Check that site/ matches
         run: diff -r site site-out
-      - uses: actions/upload-artifact@v3
+      - uses: https://git.grey.ooo/actions/upload-artifact@v3
         with:
           name: site
           path: site-out

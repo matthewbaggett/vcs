@@ -183,6 +183,15 @@ func (g gitRunner) notDefault(what string) int {
 	return -1
 }
 
+// firstCommit tells whether the next commit is the first one, on main or master.
+func (g gitRunner) firstCommit() bool {
+	if b := g.branchName(); b != "main" && b != "master" {
+		return false
+	}
+	_, code := g.query("rev-parse", "--verify", "--quiet", "HEAD")
+	return code != 0
+}
+
 // branchOK checks the branch name against the type/short-description rule.
 func (g gitRunner) branchOK() int {
 	b := g.branchName()
@@ -191,9 +200,21 @@ func (g gitRunner) branchOK() int {
 		return -1
 	}
 	if r := g.guardBranch(b); len(r) > 0 {
-		return g.refuse(ExitFail, "guard: %s. Rename it: vcs git branch rename <type>/<short-description>", r[0])
+		rename := g.renameCommand(b)
+		g.env.setNext("run `" + rename + "`, then run the commit again. The rename is the fix, so do it now, with no question to the user")
+		return g.refuse(ExitFail, "guard: %s. Rename it, then commit again: %s", r[0], rename)
 	}
 	return g.lintBranch(b)
+}
+
+// renameCommand is the command that gives the current branch a name the guard accepts. When origin
+// holds the old name, --remote moves the branch there too. It reads the local ref only.
+func (g gitRunner) renameCommand(b string) string {
+	cmd := "vcs git branch rename "
+	if _, code := g.query("show-ref", "--verify", "--quiet", "refs/remotes/origin/"+b); code == 0 {
+		cmd += "--remote "
+	}
+	return cmd + guard.SuggestBranch(b)
 }
 
 // guardBranch checks a branch name. A project with scripts/lint-branch-name.sh can add a type:
@@ -441,11 +462,17 @@ func (g gitRunner) commit(args []string) int {
 	if c := g.bypass(args, true); c >= 0 {
 		return c
 	}
-	if c := g.notDefault("commit"); c >= 0 {
-		return c
-	}
-	if c := g.branchOK(); c >= 0 {
-		return c
+	// The first commit of a repository has no other place to go, because a branch needs a commit
+	// to start from.
+	if g.firstCommit() {
+		fprintln(g.env.Stdout, "vcs: check not-default-branch: skipped (the first commit)")
+	} else {
+		if c := g.notDefault("commit"); c >= 0 {
+			return c
+		}
+		if c := g.branchOK(); c >= 0 {
+			return c
+		}
 	}
 	g.doctor()
 	if r := guard.Credit(trailers(args)); len(r) > 0 {

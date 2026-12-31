@@ -91,7 +91,7 @@ func offerKeys(ctx context.Context, env Env, base, host, user string) bool {
 
 // keep saves a session, and reports a fault.
 func keep(env Env, host, name, value string, remember session.Cookie) bool {
-	if err := session.Save(env.vault(), host, name, value, remember); err != nil {
+	if err := saveSession(env, host, name, value, remember); err != nil {
 		fprintf(env.Stderr, "vcs: %v\n", err)
 		return false
 	}

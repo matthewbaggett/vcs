@@ -10,10 +10,11 @@ jobs:
     name: Write the release texts
     runs-on: ubuntu-latest
     container: ghcr.io/matthewbaggett/act-runner:php8.5-tools
+    timeout-minutes: 30
     env:
       VCS_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: https://git.grey.ooo/actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Build vcs

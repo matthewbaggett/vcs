@@ -23,6 +23,7 @@ import (
 	"git.grey.ooo/packages/vcs/pkg/session"
 	"git.grey.ooo/packages/vcs/pkg/update"
 	"git.grey.ooo/packages/vcs/pkg/vault"
+	"git.grey.ooo/packages/vcs/pkg/watcher"
 )
 
 // Env is everything the verbs take from outside the process.
@@ -56,6 +57,9 @@ type Env struct {
 	// TokenClient builds a driver from what a client of the watcher sends: the kind of forge, its
 	// address, the repo, and the token. It reads no file and no vault.
 	TokenClient func(kind, base, repo, token string) (forge.Client, error)
+	// FollowPR asks the watcher for one pull request. It starts a watcher when none runs, and
+	// calls each with every answer until ctx ends. A nil value means no watcher.
+	FollowPR func(ctx context.Context, host, repo string, pr, interval int, each func(watcher.Message) bool) error
 	// NotifyClient builds a Forgejo driver for a server address and a token of a CI runner.
 	NotifyClient func(server, repo, token string) forge.Client
 	// QuietClient is NewClient for a call that must print nothing. Nil means NewClient.
@@ -88,6 +92,15 @@ type Env struct {
 	PidAlive func(pid int) bool
 	// Update is this binary as the update verb sees it. A nil value turns the verb off.
 	Update *update.Updater
+	// next holds the next line that a verb chose for this run. See setNext.
+	next *string
+}
+
+// setNext replaces the next line of a failed run with one that names the exact fix.
+func (e Env) setNext(line string) {
+	if e.next != nil {
+		*e.next = line
+	}
 }
 
 // IsAgent tells whether an agent called vcs.
@@ -123,6 +136,8 @@ type opts struct {
 	host   string
 	caller string
 	inputs []string // each --input value, in order
+	// atHost and atRepo are the repo that the command works on. A flag or the remote names it.
+	atHost, atRepo string
 }
 
 var ansiRe = regexp.MustCompile(`\x1b\[[0-9;]*m`)
@@ -151,6 +166,7 @@ func Run(ctx context.Context, args []string, env Env) int {
 			fprintf(env.Stderr, "vcs: no verb %q %q\n", "git", rest[0])
 			return ExitUsage
 		}
+		env.next = new(string)
 		code := gitVerb(ctx, verb, append(dir, rest[1:]...), env)
 		hint(verb, code, opts{}, env)
 		return code
@@ -225,7 +241,11 @@ func hint(v Verb, code int, o opts, env Env) {
 	if (v.Name == "watch" || v.Name == "events" || v.Key() == "subscribe wait") && watchOutcomes[code] != "" {
 		out = watchOutcomes[code]
 	}
-	if h := v.Hints[out]; h != "" {
+	h := v.Hints[out]
+	if code == ExitFail && env.next != nil && *env.next != "" {
+		h = *env.next
+	}
+	if h != "" {
 		fprintf(env.Stderr, "vcs: next: %s\n", h)
 	}
 }
@@ -879,6 +899,7 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 	case "stopwatch start", "stopwatch stop", "stopwatch cancel":
 		return stopwatchChange(ctx, v, c, env, o, host, repo)
 	}
+	o.atHost, o.atRepo = host, repo
 	code := call(ctx, v, c, env, o, n, limit, tail, runIndex)
 	noToken(ctx, env, host, repo, code)
 	return code
@@ -1744,7 +1765,7 @@ func sessionVerb(ctx context.Context, v Verb, o opts, env Env) int {
 			fprintf(env.Stderr, "vcs: %v\n", err)
 			return ExitFail
 		}
-		if err := session.Save(env.vault(), host, name, val, remember); err != nil {
+		if err := saveSession(env, host, name, val, remember); err != nil {
 			fprintf(env.Stderr, "vcs: %v\n", err)
 			return ExitFail
 		}
@@ -1762,8 +1783,14 @@ func sessionVerb(ctx context.Context, v Verb, o opts, env Env) int {
 		}
 		return keepCookie(ctx, env, v, base, host, string(data))
 	case "status":
-		if _, _, err := session.Renew(ctx, env.vault(), base, host); err != nil {
+		_, _, err := session.Renew(ctx, env.vault(), base, host)
+		if err != nil {
 			fprintf(env.Stderr, "vcs: no good session for %s. %v\n", host, err)
+		}
+		if at := session.SavedAt(env.vault(), host); !at.IsZero() {
+			fprintf(env.Stderr, "The session was saved %s.\n", at.Local().Format("2006-01-02 15:04 MST"))
+		}
+		if err != nil {
 			return ExitNoSession
 		}
 	case "logout":
@@ -1774,6 +1801,20 @@ func sessionVerb(ctx context.Context, v Verb, o opts, env Env) int {
 	}
 	fprintln(env.Stdout, "ok")
 	return ExitOK
+}
+
+// saveSession keeps a session in the vault. A session file of the host means that an earlier
+// vcs signs in on this machine too. The save deletes that file, so say what that does.
+func saveSession(env Env, host, name, value string, remember ...session.Cookie) error {
+	v := env.vault()
+	old := v.OldFile(vault.SessionEntry(host))
+	if err := session.Save(v, host, name, value, remember...); err != nil {
+		return err
+	}
+	if old != "" {
+		fprintf(env.Stderr, "Moved %s into the vault. vcs 0.0.16 and earlier cannot read the vault. Update each project that pins one of them.\n", old)
+	}
+	return nil
 }
 
 // pasteCookie reads a cookie value at a hidden prompt.
@@ -1826,7 +1867,7 @@ func keepCookie(ctx context.Context, env Env, v Verb, base, host, input string) 
 		fprintf(env.Stderr, "vcs: %v\n", err)
 		return ExitFail
 	}
-	if err := session.Save(env.vault(), host, name, val, remember); err != nil {
+	if err := saveSession(env, host, name, val, remember); err != nil {
 		fprintf(env.Stderr, "vcs: %v\n", err)
 		return ExitFail
 	}

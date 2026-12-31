@@ -90,17 +90,16 @@ func KeepAlive(ctx context.Context, v *vault.Vault, baseURL, host string) {
 	if !ok || json.Unmarshal([]byte(data), &f) != nil || time.Since(f.Kept) < KeepEvery {
 		return
 	}
-	name, value, err := Load(v, host)
-	if err != nil {
+	// A write moves an old session file into the vault, and an earlier vcs reads only that file.
+	// Only a sign-in or a sign-out may move it.
+	if f.Value == "" || v.OldFile(vault.SessionEntry(host)) != "" {
 		return
 	}
-	var kept []Cookie
-	if f.Remember != nil {
-		kept = append(kept, *f.Remember)
-	}
 	// The time goes in first, so that a second vcs does not do the same work, and a server with
-	// no answer does not slow each call.
-	if Save(v, host, name, value, kept...) != nil {
+	// no answer does not slow each call. The time of the sign-in stays.
+	f.Kept = time.Now().UTC().Truncate(time.Second)
+	touched, _ := json.Marshal(f)
+	if v.Put(vault.SessionEntry(host), string(touched), true) != nil {
 		return
 	}
 	if f.Remember != nil && f.Remember.Name == rotating {

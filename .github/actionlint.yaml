@@ -5,3 +5,5 @@ paths:
   .forgejo/workflows/**/*.yml:
     ignore:
       - 'the runner of "actions/(upload|download)-artifact@v3" action is too old'
+      # Forgejo takes an action from a full address. actionlint knows the short form only.
+      - 'specifying action "https://(git\.grey\.ooo|code\.forgejo\.org)/actions/[^"]+" in invalid format'

@@ -123,7 +123,7 @@ func TestStatusListsSecrets(t *testing.T) {
 	if code := g.run(t, "auth", "status"); code != ExitOK || !strings.Contains(g.out.String(), "\tstore\t") {
 		t.Fatalf("%d %q %q", code, g.out.String(), g.err.String())
 	}
-	for _, want := range []string{"the token is in the vault " + v.Path(), "its key is in the file " + v.KeyPlace(), "  token of git.example\n", "  session of other.example\n"} {
+	for _, want := range []string{"the token is in the vault " + v.Path(), "its key is in the file " + v.KeyPlace(), "  token of git.example\n"} {
 		if !strings.Contains(g.err.String(), want) {
 			t.Errorf("no %q in %q", want, g.err.String())
 		}
@@ -131,10 +131,12 @@ func TestStatusListsSecrets(t *testing.T) {
 	if all := g.out.String() + g.err.String(); strings.Contains(all, "cookie-value") || strings.Contains(all, "env-token") {
 		t.Error("status printed a secret")
 	}
-	for _, old := range []string{token, cookie} {
-		if _, err := os.Stat(old); !errors.Is(err, os.ErrNotExist) {
-			t.Errorf("%s: %v", old, err)
-		}
+	if _, err := os.Stat(token); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("%s: %v", token, err)
+	}
+	// A token write leaves the session of an earlier vcs, which reads no vault.
+	if _, err := os.Stat(cookie); err != nil {
+		t.Errorf("setup moved the session file: %v", err)
 	}
 
 	ring.down = false

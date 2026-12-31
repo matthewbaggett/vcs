@@ -125,7 +125,7 @@ func listSecrets(env Env) {
 		}
 	}
 	if old := v.LegacyFiles(); len(old) > 0 {
-		fprintln(env.Stderr, "An earlier vcs wrote these files as readable text. The next sign-in or sign-out moves them into the vault:")
+		fprintln(env.Stderr, "An earlier vcs wrote these files as readable text. The next sign-in or sign-out moves a token file into the vault. A session file moves at vcs session login, import or logout:")
 		for _, f := range old {
 			fprintf(env.Stderr, "  %s\n", f)
 		}
