@@ -1581,7 +1581,7 @@ var Tree = []Verb{
 	{
 		Noun: "session", Name: "login",
 		Usage:   "vcs session login [--user <name>]",
-		Summary: "Sign in to the Forgejo web interface and keep the session. Some verbs, such as ci rerun, need it because the token API cannot do them. With a good session, it says so and asks nothing. In a terminal it asks for the user name and the password, and hides the password. It offers the user name of a tea or fj login, or of the token that vcs stored. With a second factor, it asks for the session cookie of your browser at a hidden prompt. A script sets VCS_PASSWORD and passes --user. The password never goes in an argument. The session cookie goes into the encrypted file of vcs, so you have no key to keep.",
+		Summary: "Sign in to the Forgejo web interface and keep the session. Some verbs, such as ci rerun, need it because the token API cannot do them. With a good session, it says so and asks nothing. In a terminal it asks for the user name and the password, and hides the password. It offers the user name of a tea or fj login, or of the token that vcs stored. With a second factor, it asks for the session cookie of your browser at a hidden prompt. A script sets VCS_PASSWORD and passes --user. That password goes to a chosen server only, such as one that VCS_HOST names. The password never goes in an argument. The session cookie goes into the encrypted file of vcs, so you have no key to keep.",
 		Output:  "`ok`.",
 		Flags:   []Flag{{"--user", "The user name. VCS_USER, then FORGEJO_USER, is the fallback. The password comes from VCS_PASSWORD, then FORGEJO_PASSWORD. Only login takes --user."}},
 		Exits:   []string{"0 signed in", "1 the server refused the login, or the account needs a second factor", "64 usage error"},

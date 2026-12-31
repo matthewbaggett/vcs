@@ -120,6 +120,7 @@ func TestEnvStaysOnItsForge(t *testing.T) {
 	m := newMachine(t)
 	ctx := context.Background()
 	m.env["VCS_TOKEN"], m.env["GH_TOKEN"] = "forgejo-token", "github-token"
+	m.env["VCS_HOST"] = host
 	if f, ok := m.Lookup(ctx, forge.KindGitHub, "github.com", SourceEnv); !ok || f.Token.Reveal() != "github-token" || f.Detail != "GH_TOKEN" {
 		t.Errorf("github: %v %v", ok, f.Detail)
 	}

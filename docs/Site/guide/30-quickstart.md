@@ -30,8 +30,8 @@ protects](concepts.md#what-the-encryption-protects).
 logout` deletes a token, and `vcs session logout` deletes a web session. The file `.vcs-auth.json`
 in a checkout holds no token, and `vcs` keeps git away from it.
 
-You can also export a token. For Forgejo and Gitea, use `VCS_TOKEN`. For GitHub, use
-`GITHUB_TOKEN`.
+You can also export a token. For Forgejo and Gitea, use `VCS_TOKEN`, and name your server in
+`VCS_HOST`. For GitHub, use `GITHUB_TOKEN`.
 
 See [Configuration](configuration.md) for each variable.
 

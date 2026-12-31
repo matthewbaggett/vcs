@@ -1723,6 +1723,11 @@ func sessionVerb(ctx context.Context, v Verb, o opts, env Env) int {
 			user = firstEnv(env, "VCS_USER", "FORGEJO_USER")
 		}
 		pass := firstEnv(env, "VCS_PASSWORD", "FORGEJO_PASSWORD")
+		// The password of the environment names no server, as a token there does not.
+		if pass != "" && env.Auth != nil && !env.Auth.System.Chosen(ctx, host, "") {
+			fprintf(env.Stderr, "vcs: VCS_PASSWORD is set, but vcs does not send it to %s, a server that you did not choose. To allow it, set VCS_HOST=%s\n", host, host)
+			pass = ""
+		}
 		// A vault that does not open cannot keep the session. Say so before the password.
 		if _, err := env.vault().Names(); errors.Is(err, vault.ErrLocked) {
 			fprintf(env.Stderr, "vcs: %v\n", err)
