@@ -52,7 +52,7 @@ func (c *Client) web(ctx context.Context, method, path, ctype string, body []byt
 		return 0, nil, err
 	}
 	defer func() { _ = resp.Body.Close() }()
-	out, err := io.ReadAll(resp.Body)
+	out, err := forge.ReadBody(resp.Body)
 	return resp.StatusCode, out, err
 }
 

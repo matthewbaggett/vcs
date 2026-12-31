@@ -38,7 +38,7 @@ func (c *Client) send(ctx context.Context, method, url string, payload any) ([]b
 		return nil, err
 	}
 	defer func() { _ = resp.Body.Close() }()
-	body, err := io.ReadAll(resp.Body)
+	body, err := forge.ReadBody(resp.Body)
 	if err != nil {
 		return nil, err
 	}
