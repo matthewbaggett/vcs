@@ -253,6 +253,19 @@ func TestAuthSetupHostWideAndNoGit(t *testing.T) {
 	}
 }
 
+// A logout removes tokens only, so it names a session file that is still readable.
+func TestAuthLogoutNamesAnOldSessionFile(t *testing.T) {
+	g := newAuthRig(t, "", false)
+	g.env.ConfigDir = t.TempDir()
+	path := filepath.Join(g.env.ConfigDir, "session.git.example.json")
+	if err := os.WriteFile(path, []byte(`{"host":"git.example","i_like_gitea":"c"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if code := g.run(t, "auth", "logout"); code != ExitOK || !strings.Contains(g.err.String(), path) {
+		t.Errorf("%d %q", code, g.err.String())
+	}
+}
+
 func TestAuthSetupOffersTheOwner(t *testing.T) {
 	// The answers: open, done, the owner choice, and no web session.
 	g := newAuthRig(t, "\n\n3\nn\n", true, "pasted-wide")

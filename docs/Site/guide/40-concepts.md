@@ -94,6 +94,9 @@ release can add a password as another place.
 | Someone reads a copy of your whole home directory | As safe as your keyring | Not protected. The copy holds the key |
 | A program that runs as your user | Not protected. It can ask an open keyring | Not protected. It can read both files |
 
+The table covers the vault only. The old secret files below are readable text until `vcs` moves
+them.
+
 A key in a file does not make the secrets safe from a program that you run. An agent session is
 such a program. The environment variables of a token are never in the vault.
 
