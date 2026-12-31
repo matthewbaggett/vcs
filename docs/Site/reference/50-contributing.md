@@ -9,10 +9,13 @@ Open issues and pull requests on the canonical repository. Never push to the Git
 Name a branch `type/short-description`. The types are feature, fix, docs, chore, refactor, test, ci,
 perf, build, and revert. Never commit to `main`.
 
+The short description holds lowercase letters and digits. One hyphen or one dot joins two words, so
+`fix/go-1.27` passes. A name cannot end in `.lock`.
+
 A project can add a type. Give it an executable `scripts/lint-branch-name.sh` that takes the branch
-name and exits 0 for each name it accepts. For a name outside the rule, `vcs` asks that script. So
-a project can accept the branch of a bot, such as `renovate/go-1.x`. A name that reads as `main` or
-`master` stays refused.
+name and exits 0 for each name it accepts. For a type outside the list, `vcs` asks that script. So
+a project can accept the branch of a bot, such as `renovate/go-1.x`. The shape
+`type/short-description` stays. A name that reads as `main` or `master` stays refused.
 
 ## The gate
 

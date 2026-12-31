@@ -16,10 +16,12 @@
 <h2 id="branches">Branches</h2>
 <p>Name a branch <code>type/short-description</code>. The types are feature, fix, docs, chore, refactor, test, ci,
 perf, build, and revert. Never commit to <code>main</code>.</p>
+<p>The short description holds lowercase letters and digits. One hyphen or one dot joins two words, so
+<code>fix/go-1.27</code> passes. A name cannot end in <code>.lock</code>.</p>
 <p>A project can add a type. Give it an executable <code>scripts/lint-branch-name.sh</code> that takes the branch
-name and exits 0 for each name it accepts. For a name outside the rule, <code>vcs</code> asks that script. So
-a project can accept the branch of a bot, such as <code>renovate/go-1.x</code>. A name that reads as <code>main</code> or
-<code>master</code> stays refused.</p>
+name and exits 0 for each name it accepts. For a type outside the list, <code>vcs</code> asks that script. So
+a project can accept the branch of a bot, such as <code>renovate/go-1.x</code>. The shape
+<code>type/short-description</code> stays. A name that reads as <code>main</code> or <code>master</code> stays refused.</p>
 <h2 id="the-gate">The gate</h2>
 <p>Run each check before a commit.</p>
 <table>

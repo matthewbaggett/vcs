@@ -219,28 +219,16 @@ func (g gitRunner) renameCommand(b string) string {
 	return cmd + guard.SuggestBranch(b)
 }
 
-// guardBranch checks a branch name. In a project with scripts/lint-branch-name.sh, the script can
-// accept a name that the guard does not: a new type, or the branch of a bot. A name that reads as
-// main or master stays refused. A name with the shape type/short-description passes here. Then
-// lintBranch runs the script and shows what it says.
+// guardBranch checks a branch name. A project with scripts/lint-branch-name.sh can add a type:
+// for a type that the guard does not know, the script decides. lintBranch then runs it and shows
+// what it says. The shape type/short-description holds in each case. A name that reads as main or
+// master, such as heads/main, stays refused.
 func (g gitRunner) guardBranch(b string) []string {
 	r := guard.Branch(b)
-	if len(r) == 0 || guard.Protected(b) {
-		return r
-	}
-	s := g.branchScript()
-	if s == "" {
-		return r
-	}
-	if guard.Shaped(b) {
+	if len(r) > 0 && guard.Shaped(b) && !guard.Protected(b) && g.branchScript() != "" {
 		return nil
 	}
-	// Another name passes only when the script accepts it, and it is not the default branch.
-	var out bytes.Buffer
-	if strings.EqualFold(b, g.defaultBranch()) || g.env.Exec(g.ctx, s, []string{b}, &out, &out) != 0 {
-		return r
-	}
-	return nil
+	return r
 }
 
 // branchScript is the path of the project's scripts/lint-branch-name.sh, or empty.
