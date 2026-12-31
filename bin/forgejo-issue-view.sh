@@ -1,1 +1,0 @@
-../.claude/agent-standards/tools/forgejo/forgejo-issue-view.sh

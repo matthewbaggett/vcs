@@ -1,1 +1,0 @@
-../.claude/agent-standards/tools/forgejo/vcs-package.sh

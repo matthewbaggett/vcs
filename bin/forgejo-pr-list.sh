@@ -1,1 +1,0 @@
-../.claude/agent-standards/tools/forgejo/forgejo-pr-list.sh
