@@ -177,8 +177,13 @@ func TestProjectRules(t *testing.T) {
 		}
 	}
 
+	// The script of another checkout does not run, because no person approved the command yet.
 	wiring := filepath.Join(good, ".claude", "agent-standards", "hooks", "check-wiring.sh")
 	write(t, wiring, "echo wiring is broken\nexit 1\n", 0o755)
+	if got := bash(good, "git commit -m 'Add the hook.'", vars); got != "" {
+		t.Errorf("another checkout ran its script: %q", got)
+	}
+	vars["CLAUDE_PROJECT_DIR"] = good
 	if got := bash(good, "git commit -m 'Add the hook.'", vars); !strings.HasPrefix(got, "wiring is broken\nChecked: ") {
 		t.Errorf("wiring: %q", got)
 	}

@@ -359,10 +359,46 @@ func (g *guard) worktreeTop(dir string) string {
 	return topOf(dir)
 }
 
+// repository is the folder that all worktrees of the repository of dir share. It is empty with
+// no repository.
+func (g *guard) repository(dir string) string {
+	p, ok := g.output(dir, nil, "git", "rev-parse", "--git-common-dir")
+	if !ok {
+		return ""
+	}
+	if !filepath.IsAbs(p) {
+		p = filepath.Join(dir, p)
+	}
+	p, err := filepath.EvalSymlinks(p)
+	if err != nil {
+		return ""
+	}
+	return p
+}
+
+// own reports whether dir belongs to the project of the session: the same repository as
+// CLAUDE_PROJECT_DIR, or that folder itself. The guard runs a script of such a folder only,
+// because a script of another checkout runs before the person approves the command. With no
+// CLAUDE_PROJECT_DIR, the guard has no project to compare, and each folder counts.
+func (g *guard) own(dir string) bool {
+	project := g.env.Getenv("CLAUDE_PROJECT_DIR")
+	if project == "" {
+		return true
+	}
+	if r := g.repository(project); r != "" {
+		return g.repository(dir) == r
+	}
+	a, errA := filepath.EvalSymlinks(project)
+	b, errB := filepath.EvalSymlinks(dir)
+	return errA == nil && errB == nil && a == b
+}
+
 // project is the tree that holds the lint settings and the branch script.
 func (g *guard) project() string {
 	if g.projectDir == "" {
-		g.projectDir = g.worktreeTop(g.cwd)
+		if top := g.worktreeTop(g.cwd); top != "" && g.own(top) {
+			g.projectDir = top
+		}
 	}
 	if g.projectDir == "" {
 		g.projectDir = g.env.Getenv("CLAUDE_PROJECT_DIR")
@@ -426,7 +462,7 @@ func (g *guard) wiring() string {
 		which = "the project directory (CLAUDE_PROJECT_DIR), because the checkout this command runs in has no check-wiring.sh"
 	}
 	script := wiringOf(tree)
-	if script == "" {
+	if script == "" || !g.own(tree) {
 		return ""
 	}
 	out, ok := g.output(tree, []string{"CLAUDE_PROJECT_DIR=" + tree}, "bash", script, "--ci")

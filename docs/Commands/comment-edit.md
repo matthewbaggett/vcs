@@ -36,7 +36,7 @@ ok
 | `--body` | The new comment text. |
 | `--body-file` | A file that holds the new comment text. Use - for standard input. |
 | `--inline` | Go straight to the inline comments. Without it, a thread comment with this id wins. |
-| `--trace` | Name the skill and step that sent the text, as skill or skill:step. $VCS_TRACE is the fallback. The command adds a hidden trace line to the end of the body. |
+| `--trace` | Name the skill and step that sent the text, as skill or skill:step. $VCS_TRACE is the fallback. The command adds a hidden trace line to the end of the body. On github.com the line names no machine and no session. |
 
 ## Exit codes
 
