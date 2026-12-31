@@ -103,7 +103,8 @@ func Load(v *vault.Vault, host string) (name, value string, err error) {
 
 // Remove deletes the session of a host. A missing session is not an error.
 func Remove(v *vault.Vault, host string) error {
-	return v.Delete(vault.SessionEntry(host))
+	// Load reads the old jar when the vault has no entry, so the jar must lose it too.
+	return errors.Join(v.Delete(vault.SessionEntry(host)), dropJar(host))
 }
 
 func client() *http.Client {
