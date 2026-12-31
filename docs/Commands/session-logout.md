@@ -1,6 +1,6 @@
 # The `vcs session logout` command
 
-End the session of this host on the server, then delete it from the encrypted vault of vcs. When the vault holds nothing more, vcs deletes it and its key. Forgejo keeps the remember cookie valid until its end date, so a copy of that cookie can still sign in.
+End the session of this host on the server, then delete it from the encrypted vault of vcs. When the vault holds nothing more, vcs deletes it and its key. Forgejo and Gitea keep the remember cookie valid until its end date, so a copy of that cookie can still sign in.
 
 The command tree generates this page, so change the tree and not the page.
 
