@@ -35,7 +35,7 @@ errors with no token. The unit tests cover the rest.
 The suite runs only with the `live` build tag and a token. Without `VCS_TOKEN` it skips.
 
 ```bash
-VCS_TOKEN=<token> go test -tags live ./live/ -count=1 -timeout 15m -v
+VCS_TOKEN=<token> VCS_HOST=git.grey.ooo go test -tags live ./live/ -count=1 -timeout 15m -v
 ```
 
 | Variable | Default | Meaning |

@@ -48,7 +48,8 @@ func newAuthRig(t *testing.T, stdin string, terminal bool, good ...string) *auth
 		w.WriteHeader(http.StatusUnauthorized)
 	}))
 	t.Cleanup(s.Close)
-	g := &authRig{vars: map[string]string{}}
+	// VCS_HOST makes the home server a chosen one, so that VCS_TOKEN reaches it.
+	g := &authRig{vars: map[string]string{"VCS_HOST": "git.example"}}
 	sys := &auth.System{
 		Getenv: func(k string) string { return g.vars[k] }, Home: home, ConfigDir: filepath.Join(home, "vcs"),
 	}

@@ -102,7 +102,7 @@ func (s *System) Find(ctx context.Context, kind forge.Kind, host, repo string) [
 		}
 	}
 	for _, src := range sources {
-		add(s.Lookup(ctx, kind, host, src))
+		add(s.lookup(ctx, kind, host, repo, src))
 		if src == SourceEnv {
 			add(s.repoKey(ctx, host, repo))
 			add(s.ownerKey(ctx, host, repo))
@@ -113,13 +113,18 @@ func (s *System) Find(ctx context.Context, kind forge.Kind, host, repo string) [
 
 // Lookup reads one source. It reports false when the source holds nothing for the host.
 func (s *System) Lookup(ctx context.Context, kind forge.Kind, host, source string) (Found, bool) {
+	return s.lookup(ctx, kind, host, "", source)
+}
+
+// lookup is Lookup for a repository, whose stored key can make the server a chosen one.
+func (s *System) lookup(ctx context.Context, kind forge.Kind, host, repo, source string) (Found, bool) {
 	if !hostRe.MatchString(host) {
 		return Found{}, false
 	}
 	var tok, detail string
 	switch source {
 	case SourceEnv:
-		tok, detail = s.fromEnv(kind)
+		tok, detail = s.fromEnv(ctx, kind, host, repo)
 	case SourceStore:
 		tok, detail = s.fromStore(ctx, host)
 	case SourceTea:
@@ -157,22 +162,32 @@ func found(source, detail, tok string) (Found, bool) {
 }
 
 // fromEnv reads the variables of one kind of forge. A GitHub variable never goes to a Forgejo
-// host, and the other way.
-func (s *System) fromEnv(kind forge.Kind) (tok, detail string) {
-	names := []string{"VCS_TOKEN"}
+// host, and the other way. VCS_TOKEN and FORGEJO_TOKEN_FILE name no host, so they go to a chosen
+// one only.
+func (s *System) fromEnv(ctx context.Context, kind forge.Kind, host, repo string) (tok, detail string) {
 	if isGitHub(kind) {
-		names = []string{"GITHUB_TOKEN", "GH_TOKEN"}
-	}
-	for _, n := range names {
-		if v := s.Getenv(n); v != "" {
-			return v, n
-		}
-	}
-	if !isGitHub(kind) {
-		if p := s.Getenv("FORGEJO_TOKEN_FILE"); p != "" {
-			if data, err := os.ReadFile(p); err == nil {
-				return string(data), "FORGEJO_TOKEN_FILE"
+		for _, n := range []string{"GITHUB_TOKEN", "GH_TOKEN"} {
+			if v := s.Getenv(n); v != "" {
+				return v, n
 			}
+		}
+		return "", ""
+	}
+	tok, detail = s.envToken()
+	if tok != "" && !s.Chosen(ctx, host, repo) {
+		return "", ""
+	}
+	return tok, detail
+}
+
+// envToken is the Forgejo and Gitea token of the environment, for any server.
+func (s *System) envToken() (tok, detail string) {
+	if v := s.Getenv("VCS_TOKEN"); v != "" {
+		return v, "VCS_TOKEN"
+	}
+	if p := s.Getenv("FORGEJO_TOKEN_FILE"); p != "" {
+		if data, err := os.ReadFile(p); err == nil {
+			return string(data), "FORGEJO_TOKEN_FILE"
 		}
 	}
 	return "", ""
@@ -314,7 +329,7 @@ func (s *System) ownerKey(ctx context.Context, host, repo string) (Found, bool) 
 // the key of the repository, then the key of its owner, then the stored key of the host, then
 // the tea config, or on GitHub the token of gh. It reports false when there is none.
 func (s *System) Current(ctx context.Context, kind forge.Kind, host, repo string) (Found, bool) {
-	if f, ok := s.Lookup(ctx, kind, host, SourceEnv); ok {
+	if f, ok := s.lookup(ctx, kind, host, repo, SourceEnv); ok {
 		return f, true
 	}
 	if f, ok := s.repoKey(ctx, host, repo); ok {

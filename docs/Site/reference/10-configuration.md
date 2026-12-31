@@ -17,7 +17,8 @@
 
 | Variable | Used for | Default |
 |---|---|---|
-| `VCS_TOKEN` | The token for Forgejo and Gitea. It wins over the tea login | none |
+| `VCS_TOKEN` | The token for Forgejo and Gitea. It wins over the tea login. It goes to a chosen server only | none |
+| `VCS_HOST` | The servers that you choose, with commas between them. See [chosen servers](concepts.md) | none |
 | `FORGEJO_TOKEN_FILE` | A file that holds the token for Forgejo and Gitea. `VCS_TOKEN` wins | none |
 | `TEA_CONFIG` | The path of the tea config file. Without `VCS_TOKEN`, `vcs` reads the token of the tea login for the host from it. `vcs` only reads this file, and it never prints the token | `~/.config/tea/config.yml` |
 | `GITHUB_TOKEN` | The token for GitHub. It wins over `GH_TOKEN` | none |
