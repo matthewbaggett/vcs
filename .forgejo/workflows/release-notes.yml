@@ -9,12 +9,12 @@ jobs:
   notes:
     name: Write the release texts
     runs-on: ubuntu-latest
-    container: ghcr.io/matthewbaggett/act-runner:php8.5-tools
+    container: ghcr.io/matthewbaggett/act-runner:php8.5-tools@sha256:264bb3d4ae9c47188a9ba6ca8ae3fcf89676b9bf31ba51706f2776901f2aaecf
     timeout-minutes: 30
-    env:
-      VCS_TOKEN: ${{ github.token }}
+    # The image has a digest pin and each action has a commit pin. A token is only in the
+    # environment of a step that writes a release.
     steps:
-      - uses: https://git.grey.ooo/actions/checkout@v7
+      - uses: https://git.grey.ooo/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - name: Build vcs
@@ -31,6 +31,8 @@ jobs:
           HOST: github.com
           REPO: matthewbaggett/vcs
           TOKEN: ${{ secrets.GH_RELEASE_TOKEN }}
+          # The release text reads the issues on this host.
+          VCS_TOKEN: ${{ github.token }}
         run: |
           if [ -z "$TOKEN" ]; then
             echo "::error::The secret GH_RELEASE_TOKEN is absent."
