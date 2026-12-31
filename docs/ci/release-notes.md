@@ -85,7 +85,10 @@ None.
 
 | Label | Image | Pin |
 |---|---|---|
-| `ubuntu-latest` | `ghcr.io/matthewbaggett/act-runner:php8.5-tools` | The tag in `container:` |
+| `ubuntu-latest` | `ghcr.io/matthewbaggett/act-runner:php8.5-tools` | The tag and the digest in `container:` |
+
+The checkout action has a commit pin. See [the build pins](build.md#pins). A release token is
+only in the environment of the step that writes a release.
 
 ### Failure modes
 
