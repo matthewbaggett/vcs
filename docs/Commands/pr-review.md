@@ -39,7 +39,7 @@ $ vcs pr review 14 --body "Two notes." --path a.go --line 4 --inline-body "Renam
 | `--path` | The file of the inline comment. Give it with --line and --inline-body. |
 | `--line` | The line of the new version of the file. |
 | `--inline-body` | The text of the inline comment. |
-| `--trace` | Name the skill and step that sent the text, as skill or skill:step. $VCS_TRACE is the fallback. The command adds a hidden trace line to the end of the body. |
+| `--trace` | Name the skill and step that sent the text, as skill or skill:step. $VCS_TRACE is the fallback. The command adds a hidden trace line to the end of the body. On github.com the line names no machine and no session. |
 
 ## Exit codes
 

@@ -1,6 +1,6 @@
 # The `vcs guard` command
 
-Check one tool call of Claude Code before it runs, as a PreToolUse hook does. It reads the call as JSON on standard input. It holds the rules of vcs-guard.sh and mcp-write-guard.sh of agent-standards, and needs no jq and no perl. It does not change any settings file. A call that it can not read passes, as with the scripts.
+Check one tool call of Claude Code before it runs, as a PreToolUse hook does. It reads the call as JSON on standard input. It holds the rules of vcs-guard.sh and mcp-write-guard.sh of agent-standards, and needs no jq and no perl. It runs a script of the session's own project only, which is the repository of CLAUDE_PROJECT_DIR and its worktrees. A commit in another checkout runs no script of that checkout. It does not change any settings file. A call that it can not read passes, as with the scripts.
 
 The command tree generates this page, so change the tree and not the page.
 

@@ -6,9 +6,11 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	"git.grey.ooo/packages/vcs/pkg/forge"
 )
 
-const traceHelp = "Name the skill and step that sent the text, as skill or skill:step. $VCS_TRACE is the fallback. The command adds a hidden trace line to the end of the body."
+const traceHelp = "Name the skill and step that sent the text, as skill or skill:step. $VCS_TRACE is the fallback. The command adds a hidden trace line to the end of the body. On github.com the line names no machine and no session."
 
 var (
 	claimLine   = regexp.MustCompile(`^⏳ claim host=[A-Za-z0-9._:?-]+ session=[A-Za-z0-9._:?-]+ pid=[A-Za-z0-9._:?-]+ since=[A-Za-z0-9._:?-]+$`)
@@ -26,6 +28,19 @@ func traceValue(s string) string {
 		return "?"
 	}
 	return s
+}
+
+// onGitHub reports whether the call goes to github.com: the server of --host, else of the
+// remote.
+func onGitHub(env Env, flags map[string]string) bool {
+	host := flags["host"]
+	if host == "" && env.RemoteURL != nil {
+		if url, err := env.RemoteURL(); err == nil {
+			host, _, _ = forge.ParseRemote(url)
+		}
+	}
+	host = strings.ToLower(host)
+	return host == "github.com" || strings.HasSuffix(host, ".github.com")
 }
 
 // stampTrace puts one hidden line at the end of a body that a verb is about to send.
@@ -53,6 +68,10 @@ func stampTrace(env Env, flags map[string]string, body string) string {
 		host = env.Hostname()
 	} else if h, err := os.Hostname(); err == nil {
 		host, _, _ = strings.Cut(h, ".")
+	}
+	// Anyone can read a body on github.com, so it names no machine and no session.
+	if onGitHub(env, flags) {
+		host, session = "", ""
 	}
 	now := time.Now
 	if env.Now != nil {

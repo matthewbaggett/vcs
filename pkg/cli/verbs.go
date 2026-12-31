@@ -1509,7 +1509,7 @@ var Tree = []Verb{
 	{
 		Noun: "guard", Name: "",
 		Usage:   "vcs guard < call.json",
-		Summary: "Check one tool call of Claude Code before it runs, as a PreToolUse hook does. It reads the call as JSON on standard input. It holds the rules of vcs-guard.sh and mcp-write-guard.sh of agent-standards, and needs no jq and no perl. It does not change any settings file. A call that it can not read passes, as with the scripts.",
+		Summary: "Check one tool call of Claude Code before it runs, as a PreToolUse hook does. It reads the call as JSON on standard input. It holds the rules of vcs-guard.sh and mcp-write-guard.sh of agent-standards, and needs no jq and no perl. It runs a script of the session's own project only, which is the repository of CLAUDE_PROJECT_DIR and its worktrees. A commit in another checkout runs no script of that checkout. It does not change any settings file. A call that it can not read passes, as with the scripts.",
 		Output:  "Nothing for a call that passes. For a refused call, one line of JSON with a deny decision and the reason. The exit code is 0 in both cases.",
 		Exits:   []string{"0 the call passed, or the refusal is on standard output", "64 usage error"},
 		Hints: map[string]string{
