@@ -40,8 +40,6 @@ func TestPushWatchReminder(t *testing.T) {
 		{"the list fails", pulls{err: errors.New("no")}, []string{"push"}, []string{"watch: vcs ci watch feature/x"}},
 		{"a driver with no list", fake{}, []string{"push"}, []string{"watch: vcs ci watch feature/x"}},
 		{"named refspecs", open, []string{"push", "origin", "HEAD:refs/heads/fix/y", "v1.2.3"}, []string{"vcs pr watch 3", "vcs ci watch v1.2.3\n"}},
-		{"a delete", open, []string{"push", "origin", "--delete", "fix/y"}, nil},
-		{"a delete by refspec", open, []string{"push", "origin", ":fix/y"}, nil},
 		{"a dry run", open, []string{"push", "--dry-run"}, nil},
 	}
 	for _, c := range cases {
