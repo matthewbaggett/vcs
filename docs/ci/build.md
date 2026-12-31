@@ -153,6 +153,16 @@ release, open the changelog pull request, or push the image. The checkout of `ch
 takes `RELEASE_TOKEN` as an input, and keeps it in the git config of the job, so that the push
 works.
 
+### Rotate a token
+
+Do this when a token may have leaked, and when it expires.
+
+1. Make the new token, with the scopes that the table gives. `RELEASE_TOKEN` comes from the Forgejo
+   account. `GH_RELEASE_TOKEN` and `GHCR_TOKEN` come from the GitHub account.
+2. Replace the secret of the same name in the settings of the repository.
+3. Run the job that uses it again, to prove that it works.
+4. Delete the old token at the place that made it.
+
 ### Outputs
 
 | Output | Made by | Where it goes |
