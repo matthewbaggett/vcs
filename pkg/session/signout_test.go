@@ -26,6 +26,25 @@ func logoutServer(t *testing.T, obeys bool) (*httptest.Server, *bool) {
 	return s, &out
 }
 
+// Gitea 1.27 refuses a POST to the sign-out route with 405, and takes a GET.
+func TestSignOutUsesGetWhereAPostIsNotAllowed(t *testing.T) {
+	out := false
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.URL.Path == "/user/logout" && r.Method == http.MethodPost:
+			w.WriteHeader(http.StatusMethodNotAllowed)
+		case r.URL.Path == "/user/logout":
+			out = true
+		case out:
+			w.WriteHeader(http.StatusSeeOther)
+		}
+	}))
+	t.Cleanup(s.Close)
+	if err := SignOut(context.Background(), s.URL, "i_like_gitea", "v", Cookie{}); err != nil || !out {
+		t.Errorf("%v %v", err, out)
+	}
+}
+
 func TestSignOut(t *testing.T) {
 	s, out := logoutServer(t, true)
 	if err := SignOut(context.Background(), s.URL+"/", "session", "v", Cookie{"persistent", "p"}); err != nil || !*out {
