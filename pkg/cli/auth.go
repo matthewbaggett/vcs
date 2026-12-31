@@ -10,6 +10,7 @@ import (
 	"git.grey.ooo/packages/vcs/pkg/auth"
 	"git.grey.ooo/packages/vcs/pkg/forge"
 	"git.grey.ooo/packages/vcs/pkg/session"
+	"git.grey.ooo/packages/vcs/pkg/vault"
 )
 
 // AuthEnv is what the auth verbs take from outside the process.
@@ -173,6 +174,10 @@ func authVerb(ctx context.Context, v Verb, o opts, env Env) int {
 			if err := sys.Delete(ctx, auth.RepoKey(host, repo)); err != nil {
 				return fail(env, err)
 			}
+		}
+		// This verb removes tokens only. A session file of an earlier vcs is readable text.
+		if old := env.vault().OldFile(vault.SessionEntry(host)); old != "" {
+			fprintf(env.Stderr, "vcs: %s still holds a web session as readable text. Run vcs session logout --host %s\n", old, host)
 		}
 		fprintln(env.Stdout, "ok")
 		return ExitOK
