@@ -93,6 +93,7 @@ var Examples = map[string]string{
 	"guard":             "$ echo '{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"git status\"}}' | vcs guard",
 	"mcp":               "$ echo '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}' | vcs mcp\n{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{}}",
 	"pr deps":           "$ vcs pr deps\n12\t\t\tAdd the store\n14\t12\tstacked\tRead from the store",
+	"pr waiting":        "$ vcs pr waiting\n12\treview\tmaria\tAdd the store\n14\tpull-request\t#12\tRead from the store",
 	"doctor":            "$ vcs doctor\nVCS DOCTOR: 12 ok, 2 to fix.\n  [ok]  deny-gh: gh is blocked\n  [FIX] deny-fj: add to permissions.deny in .claude/settings.json: Bash(fj), Bash(fj *). Use vcs for every fj read and write\n  [FIX] hk-pre-push: hk.pkl has no pre-push hook with a test step. Uncomment the pre-push hook in hk.pkl, and set a test command. Comments do not count",
 	"hooks run":         "$ vcs hooks run pre-commit\nvcs: check pre-commit/shellcheck: ok\nvcs: pre-commit: 1 ok, 0 failed, 0 skipped, 0 not run. Scope: staged files",
 	"check screenshots": "$ PR_BODY='Text only.' vcs check screenshots origin/main HEAD\nscreenshots: no template or front-end change - exempt",

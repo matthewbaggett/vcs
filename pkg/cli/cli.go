@@ -508,7 +508,7 @@ func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 		if len(o.pos) != 0 {
 			return usage(env, v)
 		}
-	case "pr deps":
+	case "pr deps", "pr waiting":
 		if len(o.pos) > 1 || len(o.pos) == 1 && !isNum(o.pos[0]) {
 			return usage(env, v)
 		}
@@ -1231,6 +1231,8 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 		}
 	case "pr deps":
 		return depsVerb(ctx, c, env, o, n)
+	case "pr waiting":
+		return waitingVerb(ctx, c, env, o, n)
 	case "pr list":
 		rd, ok := c.(forge.Reader)
 		if !ok {
