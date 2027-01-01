@@ -148,7 +148,7 @@ func waitsOf(p forge.PRInfo, s forge.PRStatus, t talk, need int, after []int) []
 }
 
 func waitingVerb(ctx context.Context, c forge.Client, env Env, o opts, n int) int {
-	prs, rows, code := openOrder(ctx, c, env)
+	prs, rows, code := openOrder(ctx, c, env, false)
 	if code != ExitOK {
 		return code
 	}

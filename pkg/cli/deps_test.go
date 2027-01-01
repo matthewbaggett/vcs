@@ -2,6 +2,8 @@ package cli
 
 import (
 	"context"
+	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -68,11 +70,46 @@ func TestPRDeps(t *testing.T) {
 
 // A ring of declarations must end, and each pull request prints one time.
 func TestPRDepsRing(t *testing.T) {
-	rows := depRows([]forge.PRInfo{{Number: 1}, {Number: 2}}, map[int]string{1: "Depends on #2", 2: "Depends on #1"})
+	rows := depRows([]forge.PRInfo{{Number: 1}, {Number: 2}}, map[int]depFacts{1: {body: "Depends on #2"}, 2: {body: "Depends on #1"}})
 	if len(rows) != 2 {
 		t.Fatalf("%+v", rows)
 	}
 	if got := depChain(rows, 1); len(got) != 2 {
 		t.Errorf("%+v", got)
+	}
+}
+
+// The guesses never turn a certain order round, and only a free pair gets one.
+func TestPRDepsGuesses(t *testing.T) {
+	prs := []forge.PRInfo{
+		{Number: 1, Head: "a", Base: "main", HeadSHA: "s1"},
+		{Number: 2, Head: "b", Base: "main", HeadSHA: "s2"},
+		{Number: 3, Head: "c", Base: "main", HeadSHA: "s3"},
+		{Number: 4, Head: "d", Base: "main", HeadSHA: "s4"},
+	}
+	rows := depRows(prs, map[int]depFacts{
+		// 1 says that it waits for 3, and both change x.
+		1: {files: []string{"x"}, recorded: []int{3}, commits: []string{"s1"}},
+		2: {files: []string{"y"}, commits: []string{"s4", "s2"}},
+		3: {files: []string{"x"}, commits: []string{"s3"}},
+		4: {files: []string{"y", "x"}, commits: []string{"s4"}},
+	})
+	got := map[int][]depLink{}
+	var order []int
+	for _, r := range rows {
+		got[r.Number] = r.Links
+		order = append(order, r.Number)
+	}
+	want := map[int][]depLink{
+		1: {{On: 3, Kind: "recorded"}},
+		2: {{On: 4, Kind: "commits", Guess: true}},
+		3: {},
+		4: {{On: 1, Kind: "files", Guess: true}},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("links %+v", got)
+	}
+	if !slices.Equal(order, []int{3, 1, 4, 2}) {
+		t.Errorf("order %v", order)
 	}
 }

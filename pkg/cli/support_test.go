@@ -15,6 +15,7 @@ func TestForgeSupportNamesEveryInterface(t *testing.T) {
 		// The verb has another way with these, so a driver without one still does the job.
 		"CommitTimer": true, "PRWatcher": true, "Stopwatcher": true, "TimeAdder": true,
 		"ReleaseDownloader": true, "InlineCommentManager": true, "BranchRenamer": true,
+		"PRContents": true, "DependencyLister": true,
 	}
 	for _, list := range verbNeeds {
 		for _, n := range list {

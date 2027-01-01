@@ -34,6 +34,7 @@ type itemJSON struct {
 	} `json:"milestone"`
 	Head struct {
 		Ref string `json:"ref"`
+		SHA string `json:"sha"`
 	} `json:"head"`
 	Base struct {
 		Ref string `json:"ref"`
@@ -118,7 +119,7 @@ func (c *Client) PRList(ctx context.Context, f forge.ListFilter) ([]forge.PRInfo
 	out := make([]forge.PRInfo, 0, len(items))
 	for _, it := range items {
 		out = append(out, forge.PRInfo{
-			Number: it.Number, Title: it.Title, Head: it.Head.Ref, Base: it.Base.Ref,
+			Number: it.Number, Title: it.Title, Head: it.Head.Ref, HeadSHA: it.Head.SHA, Base: it.Base.Ref,
 			Mergeable: it.Mergeable, Labels: it.labels(), Milestone: it.milestone(), Author: it.User.Login, Assignees: forge.Logins(it.Assignees), Reviewers: forge.Logins(it.Reviewers),
 		})
 	}
