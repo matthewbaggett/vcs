@@ -7,7 +7,7 @@ The command tree generates this page, so change the tree and not the page.
 ## Usage
 
 ```text
-vcs issue list [--state open|closed|all] [--label <name,name>] [--milestone <title>] [--query <text>] [--limit <n>]
+vcs issue list [--state open|closed|all] [--label <name,name>] [--milestone <title>] [--query <text>] [--limit <n>] [--json]
 ```
 
 ## Output
@@ -34,6 +34,7 @@ $ vcs issue list --state open --limit 2
 
 | Flag | Meaning |
 |---|---|
+| `--json` | Print one object on each line, with the names of the columns as fields. |
 | `--state` | Keep open, closed, or all issues. The default is open. |
 | `--label` | Keep the issues that carry every label. Separate names with commas. |
 | `--milestone` | Keep the issues of one milestone. |

@@ -7,7 +7,7 @@ The command tree generates this page, so change the tree and not the page.
 ## Usage
 
 ```text
-vcs ci jobs <run-id|run-address> [--graph|--no-graph]
+vcs ci jobs <run-id|run-address> [--graph|--no-graph] [--json]
 ```
 
 ## Output
@@ -37,6 +37,7 @@ artifact	77	coverage	20480
 
 | Flag | Meaning |
 |---|---|
+| `--json` | Print one object on each line, with the names of the columns as fields. |
 | `--graph` | Draw the job graph, even when the output is not a terminal. |
 | `--no-graph` | Keep the plain rows, with no graph. |
 

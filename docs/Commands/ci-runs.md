@@ -7,7 +7,7 @@ The command tree generates this page, so change the tree and not the page.
 ## Usage
 
 ```text
-vcs ci runs [--branch <name|#n>] [--sha <sha>] [--status <status>] [--limit <n>]
+vcs ci runs [--branch <name|#n>] [--sha <sha>] [--status <status>] [--limit <n>] [--json]
 ```
 
 ## Output
@@ -34,6 +34,7 @@ $ vcs ci runs --branch '#12' --limit 2
 
 | Flag | Meaning |
 |---|---|
+| `--json` | Print one object on each line, with the names of the columns as fields. |
 | `--branch` | Keep the runs of one branch, or of one pull request as `#<n>`. |
 | `--sha` | Keep the runs of one commit. A full 40-character sha also filters on the server. |
 | `--status` | Keep one status: failure or success. |

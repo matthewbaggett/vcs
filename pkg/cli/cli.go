@@ -1095,6 +1095,11 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 			return fail(env, err)
 		}
 		for _, r := range runs {
+			if o.flags["json"] == "true" {
+				jsonRow(env, column{"id", r.ID}, column{"index", r.Index}, column{"status", r.Status}, column{"branch", r.Ref},
+					column{"sha", r.SHA}, column{"title", r.Title}, column{"url", r.URL})
+				continue
+			}
 			row(env, strconv.FormatInt(r.ID, 10), strconv.FormatInt(r.Index, 10), r.Status, r.Ref, r.SHA, r.Title, r.URL)
 		}
 	case "ci graph":
@@ -1108,13 +1113,19 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 		if err != nil {
 			return fail(env, err)
 		}
-		if wantGraph(env, o) {
+		asJSON := o.flags["json"] == "true"
+		if !asJSON && wantGraph(env, o) {
 			printGraph(ctx, c, env, id, jobs)
 		} else {
 			for _, j := range jobs {
 				note := ""
 				if j.NoLog {
 					note = "no-log"
+				}
+				if asJSON {
+					jsonRow(env, column{"kind", "job"}, column{"id", j.ID}, column{"name", j.Name}, column{"status", j.Status},
+						column{"attempt", j.Attempt}, column{"note", note})
+					continue
 				}
 				row(env, strconv.FormatInt(j.ID, 10), j.Name, j.Status, strconv.Itoa(j.Attempt), note)
 			}
@@ -1125,7 +1136,12 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 			fprintf(env.Stderr, "vcs: the artifact list failed: %v\n", err)
 		}
 		for _, a := range arts {
-			row(env, append([]string{"artifact"}, artifactCols(a)...)...)
+			cols := artifactCols(a)
+			if asJSON {
+				jsonRow(env, column{"kind", "artifact"}, column{"id", a.ID}, column{"name", a.Name}, column{"size", a.Size}, column{"note", cols[3]})
+				continue
+			}
+			row(env, append([]string{"artifact"}, cols...)...)
 		}
 	case "ci artifacts":
 		id, err := resolveRun(ctx, c, runIndex)
@@ -1252,6 +1268,11 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 				}
 				ci = s.CI
 			}
+			if o.flags["json"] == "true" {
+				jsonRow(env, column{"number", p.Number}, column{"title", p.Title}, column{"head", p.Head}, column{"base", p.Base},
+					column{"mergeable", p.Mergeable}, column{"ci", ci}, column{"labels", append([]string{}, p.Labels...)}, column{"milestone", p.Milestone})
+				continue
+			}
 			row(env, strconv.Itoa(p.Number), p.Title, p.Head, p.Base, strconv.FormatBool(p.Mergeable), ci,
 				strings.Join(p.Labels, ","), p.Milestone)
 		}
@@ -1266,6 +1287,11 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 			return fail(env, err)
 		}
 		for _, i := range is {
+			if o.flags["json"] == "true" {
+				jsonRow(env, column{"number", i.Number}, column{"title", i.Title}, column{"state", i.State},
+					column{"labels", append([]string{}, i.Labels...)}, column{"milestone", i.Milestone})
+				continue
+			}
 			row(env, strconv.Itoa(i.Number), i.Title, i.State, strings.Join(i.Labels, ","), i.Milestone)
 		}
 	case "issue view":

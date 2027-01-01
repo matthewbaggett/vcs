@@ -657,10 +657,11 @@ var Tree = []Verb{
 	},
 	{
 		Noun: "pr", Name: "list",
-		Usage:   "vcs pr list [--state open|closed|all] [--label <name,name>] [--milestone <title>] [--ci] [--limit <n>]",
+		Usage:   "vcs pr list [--state open|closed|all] [--label <name,name>] [--milestone <title>] [--ci] [--limit <n>] [--json]",
 		Summary: "List pull requests, newest first.",
 		Output:  "One row for each pull request, tab-separated: number, title, head branch, base branch, mergeable, ci, labels, milestone. The ci column is empty unless you pass --ci. Labels are comma-separated.",
 		Flags: []Flag{
+			{"--json", "Print one object on each line, with the names of the columns as fields."},
 			{"--state", "Keep open, closed, or all pull requests. The default is open."},
 			{"--label", "Keep the pull requests that carry every label. Separate names with commas."},
 			{"--milestone", "Keep the pull requests of one milestone."},
@@ -677,10 +678,11 @@ var Tree = []Verb{
 	},
 	{
 		Noun: "issue", Name: "list",
-		Usage:   "vcs issue list [--state open|closed|all] [--label <name,name>] [--milestone <title>] [--query <text>] [--limit <n>]",
+		Usage:   "vcs issue list [--state open|closed|all] [--label <name,name>] [--milestone <title>] [--query <text>] [--limit <n>] [--json]",
 		Summary: "List issues, newest first. The list holds no pull request.",
 		Output:  "One row for each issue, tab-separated: number, title, state, labels, milestone. Labels are comma-separated.",
 		Flags: []Flag{
+			{"--json", "Print one object on each line, with the names of the columns as fields."},
 			{"--state", "Keep open, closed, or all issues. The default is open."},
 			{"--label", "Keep the issues that carry every label. Separate names with commas."},
 			{"--milestone", "Keep the issues of one milestone."},
@@ -753,10 +755,11 @@ var Tree = []Verb{
 	},
 	{
 		Noun: "ci", Name: "runs",
-		Usage:   "vcs ci runs [--branch <name|#n>] [--sha <sha>] [--status <status>] [--limit <n>]",
+		Usage:   "vcs ci runs [--branch <name|#n>] [--sha <sha>] [--status <status>] [--limit <n>] [--json]",
 		Summary: "List CI runs, newest first.",
 		Output:  "One row for each run, tab-separated: run-id, index, status, branch, head sha, title, url. A pull request run has `#<n>` in the branch column.",
 		Flags: []Flag{
+			{"--json", "Print one object on each line, with the names of the columns as fields."},
 			{"--branch", "Keep the runs of one branch, or of one pull request as `#<n>`."},
 			{"--sha", "Keep the runs of one commit. A full 40-character sha also filters on the server."},
 			{"--status", "Keep one status: failure or success."},
@@ -829,10 +832,11 @@ var Tree = []Verb{
 	},
 	{
 		Noun: "ci", Name: "jobs",
-		Usage:   "vcs ci jobs <run-id|run-address> [--graph|--no-graph]",
+		Usage:   "vcs ci jobs <run-id|run-address> [--graph|--no-graph] [--json]",
 		Summary: "List the jobs of one CI run.",
 		Output:  "At a terminal a person gets the job graph in place of the job rows. It shows the state and time of each job. A line runs to each job that waits on it. Pipes and agents get rows. One row for each job, tab-separated: job-id, name, status, attempt, note. The note is `no-log` on a wrapper job. When the run made artifacts, one row follows for each artifact: `artifact`, artifact-id, name, uncompressed size in bytes, note. The note is `expired` for an artifact that the server removed. The server ties an artifact to the run, not to a job, so these rows come after all the job rows.",
 		Flags: []Flag{
+			{"--json", "Print one object on each line, with the names of the columns as fields."},
 			{"--graph", "Draw the job graph, even when the output is not a terminal."},
 			{"--no-graph", "Keep the plain rows, with no graph."},
 		},
