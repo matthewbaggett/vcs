@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"cmp"
 	"fmt"
 	"os"
 	"regexp"
@@ -61,7 +62,7 @@ func stampTrace(env Env, flags map[string]string, body string) string {
 	text = strings.TrimRight(text, "\n")
 	session := ""
 	if env.Getenv != nil {
-		session = env.Getenv("CLAUDE_CODE_SESSION_ID")
+		session = cmp.Or(env.Getenv("CLAUDE_CODE_SESSION_ID"), env.Getenv("OPENCODE_SESSION_ID"))
 	}
 	host := ""
 	if env.Hostname != nil {

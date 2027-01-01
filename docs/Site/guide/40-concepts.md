@@ -26,7 +26,7 @@ makes the verb exit 69. The hint then tells the agent to stop and ask.
 ## Agents and people
 
 `vcs` treats a caller as an agent when you pass `--caller agent`, when you export `VCS_CALLER=agent`, or when it sees
-`CLAUDECODE=1` or `CLAUDE_CODE_ENTRYPOINT`. An agent gets one line on stderr after each run:
+`CLAUDECODE=1`, `CLAUDE_CODE_ENTRYPOINT`, `OPENCODE=1`, `AGENT=1`, or `AI_AGENT`. An agent gets one line on stderr after each run:
 
 ```text
 vcs: next: <hint>
