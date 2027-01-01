@@ -96,7 +96,8 @@ On Linux that is `~/.config/vcs`.
 | The hosts that setup stored | `auth.json`. It holds no token |
 
 `XDG_DATA_HOME` moves the key directory. On Windows it is under `LOCALAPPDATA`. Each file that
-`vcs` writes here has mode 0600.
+`vcs` writes here has mode 0600. Windows does not apply that mode, so the permissions of your user
+folder guard the files there.
 
 No password and no prompt opens the vault. The file names the place of its key, so a later
 release can add a password as another place.

@@ -102,6 +102,38 @@ func TestANewerFileAsksForAnUpdate(t *testing.T) {
 	}
 }
 
+// A read takes no lock, so it runs while a write replaces the file. Neither can fail for that.
+// Windows refuses both without a second try.
+func TestReadsDuringWrites(t *testing.T) {
+	v := newVault(t, nil)
+	put(t, v, "token/a", "x")
+	stop := make(chan struct{})
+	var wg sync.WaitGroup
+	for range 4 {
+		wg.Go(func() {
+			for {
+				select {
+				case <-stop:
+					return
+				default:
+				}
+				if value, ok, err := v.Get("token/a"); err != nil || !ok || value != "x" {
+					t.Errorf("read: %q %v %v", value, ok, err)
+					return
+				}
+			}
+		})
+	}
+	for range 200 {
+		if err := v.Put("token/b", "y", true); err != nil {
+			t.Errorf("write: %v", err)
+			break
+		}
+	}
+	close(stop)
+	wg.Wait()
+}
+
 func TestRoundTripInOneEncryptedFile(t *testing.T) {
 	for _, r := range []*ring{{}, {down: true}, nil} {
 		var v *Vault

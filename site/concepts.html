@@ -138,7 +138,8 @@ On Linux that is <code>~/.config/vcs</code>.</p>
 </tbody>
 </table>
 <p><code>XDG_DATA_HOME</code> moves the key directory. On Windows it is under <code>LOCALAPPDATA</code>. Each file that
-<code>vcs</code> writes here has mode 0600.</p>
+<code>vcs</code> writes here has mode 0600. Windows does not apply that mode, so the permissions of your user
+folder guard the files there.</p>
 <p>No password and no prompt opens the vault. The file names the place of its key, so a later
 release can add a password as another place.</p>
 <h3 id="what-the-encryption-protects">What the encryption protects</h3>

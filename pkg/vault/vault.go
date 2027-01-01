@@ -138,7 +138,7 @@ func (v *Vault) open() (s *state, err error) {
 }
 
 func (v *Vault) openOnce() (*state, error) {
-	raw, err := os.ReadFile(v.Path())
+	raw, err := readFile(v.Path())
 	if errors.Is(err, os.ErrNotExist) {
 		return nil, nil
 	}
@@ -227,7 +227,7 @@ func (v *Vault) write(s *state) error {
 	if err := errors.Join(err, f.Sync(), f.Close()); err != nil {
 		return err
 	}
-	if err := os.Rename(f.Name(), v.Path()); err != nil {
+	if err := replace(f.Name(), v.Path()); err != nil {
 		return err
 	}
 	// A move of old files deletes them next, so the new name must be on the disk first.
@@ -360,7 +360,7 @@ func (v *Vault) Names() ([]string, error) {
 // KeyPlace says where the key of the vault is: "the system keyring", or the path of the key
 // file. It is empty when there is no vault.
 func (v *Vault) KeyPlace() string {
-	raw, err := os.ReadFile(v.Path())
+	raw, err := readFile(v.Path())
 	var e envelope
 	if err != nil || json.Unmarshal(raw, &e) != nil || !idRe.MatchString(e.ID) {
 		return ""

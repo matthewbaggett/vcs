@@ -18,3 +18,8 @@ func syncDir(dir string) {
 		_ = d.Close()
 	}
 }
+
+// A rename replaces a file that another process reads, so neither call needs a second try.
+func replace(from, to string) error { return os.Rename(from, to) }
+
+func readFile(path string) ([]byte, error) { return os.ReadFile(path) }
