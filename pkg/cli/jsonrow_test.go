@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"git.grey.ooo/packages/vcs/pkg/forge"
@@ -70,5 +71,31 @@ func TestMoreListsAsJSON(t *testing.T) {
 		if code != ExitOK || !firstLine(out, want) {
 			t.Errorf("%s: code=%d out=%q err=%q", noun, code, out, errs)
 		}
+	}
+}
+
+// --agent asks for JSON. A signal of the environment keeps the text, and so does --human.
+func TestAgentFlagTurnsOnJSON(t *testing.T) {
+	c := listForge{fake{pr: forge.PRStatus{State: "open"}}}
+	for _, args := range [][]string{{"board", "list", "--agent"}, {"board", "list", "--json"}} {
+		code, out, errs := run(t, c, nil, true, args...)
+		if code != ExitOK || !firstLine(out, `{"id":"1","title":"Plan","url":"https://git.example/o/r/projects/1"}`) {
+			t.Errorf("%v: code=%d out=%q err=%q", args, code, out, errs)
+		}
+	}
+	for _, args := range [][]string{{"board", "list"}, {"board", "list", "--human"}} {
+		if _, out, _ := run(t, c, map[string]string{"CLAUDECODE": "1"}, false, args...); out != "1\tPlan\thttps://git.example/o/r/projects/1\n" {
+			t.Errorf("%v: %q", args, out)
+		}
+	}
+	if _, out, errs := run(t, c, nil, true, "label", "list", "--agent"); !firstLine(out, `{"id":1,"name":"bug","color":"ff0000","description":""}`) || !strings.Contains(errs, "vcs: next:") {
+		t.Errorf("a verb with its own --json: %q %q", out, errs)
+	}
+}
+
+func TestRowFields(t *testing.T) {
+	got := rowFields([]string{"#n", "#size", "name", "extra"}, []string{"7", "-", "x"})
+	if len(got) != 3 || got[0].value != int64(7) || got[1].value != "-" || got[2].name != "name" {
+		t.Errorf("%+v", got)
 	}
 }

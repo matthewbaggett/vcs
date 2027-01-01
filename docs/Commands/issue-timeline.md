@@ -7,7 +7,7 @@ The command tree generates this page, so change the tree and not the page.
 ## Usage
 
 ```text
-vcs issue timeline <n>
+vcs issue timeline <n> [--json]
 ```
 
 ## Output
@@ -29,6 +29,12 @@ $ vcs issue timeline 14
 101	2026-11-23T09:12:00Z	label	matt	+in-progress
 102	2026-11-23T09:20:00Z	comment	matt	Started on this.
 ```
+
+## Flags
+
+| Flag | Meaning |
+|---|---|
+| `--json` | Print one object on each line, with the names of the columns as fields. |
 
 ## Exit codes
 

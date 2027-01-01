@@ -14,7 +14,7 @@
 <p>List the running stopwatches of the caller, and the timers that vcs keeps on this machine.</p>
 <p>The command tree generates this page, so change the tree and not the page.</p>
 <h2 id="usage">Usage</h2>
-<pre><code class="language-text">vcs stopwatch list [--check]
+<pre><code class="language-text">vcs stopwatch list [--check] [--json]
 </code></pre>
 <h2 id="output">Output</h2>
 <p>One row for each stopwatch: repository, issue, seconds, created. A timer of this machine has a fifth column, <code>local:</code> and its host. Only this machine shows it.</p>
@@ -53,6 +53,10 @@ acme/app	14	1260	2026-11-23T09:12:00Z
 <tr>
 <td><code>--check</code></td>
 <td>Exit 2 when a stopwatch runs. It means found, not failed.</td>
+</tr>
+<tr>
+<td><code>--json</code></td>
+<td>Print one object on each line, with the names of the columns as fields.</td>
 </tr>
 </tbody>
 </table>

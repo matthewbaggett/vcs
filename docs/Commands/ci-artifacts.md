@@ -7,7 +7,7 @@ The command tree generates this page, so change the tree and not the page.
 ## Usage
 
 ```text
-vcs ci artifacts <run-id|run-address>
+vcs ci artifacts <run-id|run-address> [--json]
 ```
 
 ## Output
@@ -31,6 +31,12 @@ $ vcs ci artifacts 331
 77	coverage	20480	
 78	binaries	5242880	expired
 ```
+
+## Flags
+
+| Flag | Meaning |
+|---|---|
+| `--json` | Print one object on each line, with the names of the columns as fields. |
 
 ## Exit codes
 

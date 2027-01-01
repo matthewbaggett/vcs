@@ -7,7 +7,7 @@ The command tree generates this page, so change the tree and not the page.
 ## Usage
 
 ```text
-vcs time total [<n>] [--mine]
+vcs time total [<n>] [--mine] [--json]
 ```
 
 ## Output
@@ -36,6 +36,7 @@ $ vcs time total 14
 | Flag | Meaning |
 |---|---|
 | `--mine` | Only the entries of the caller. |
+| `--json` | Print one object on each line, with the names of the columns as fields. |
 
 ## Exit codes
 

@@ -7,7 +7,7 @@ The command tree generates this page, so change the tree and not the page.
 ## Usage
 
 ```text
-vcs lint rules
+vcs lint rules [--json]
 ```
 
 ## Output
@@ -23,6 +23,12 @@ $ vcs lint rules
 lexi	retext-equality	error	(built in)
 vale	ASD-STE100.Passive	advisory	/work/repo/.vale.ini
 ```
+
+## Flags
+
+| Flag | Meaning |
+|---|---|
+| `--json` | Print one object on each line, with the names of the columns as fields. |
 
 ## Exit codes
 

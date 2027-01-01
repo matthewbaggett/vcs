@@ -7,7 +7,7 @@ The command tree generates this page, so change the tree and not the page.
 ## Usage
 
 ```text
-vcs package list [<name>] [--stale-days <n>]
+vcs package list [<name>] [--stale-days <n>] [--json]
 ```
 
 ## Output
@@ -37,6 +37,7 @@ vendor-tool	1.0	2026-09-01T10:00:00Z	84	old
 | Flag | Meaning |
 |---|---|
 | `--stale-days <n>` | The age in days from which an older version counts as old. The default is 30. |
+| `--json` | Print one object on each line, with the names of the columns as fields. |
 
 ## Exit codes
 

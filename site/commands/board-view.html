@@ -14,7 +14,7 @@
 <p>Show the cards of one board.</p>
 <p>The command tree generates this page, so change the tree and not the page.</p>
 <h2 id="usage">Usage</h2>
-<pre><code class="language-text">vcs board view &lt;board-id&gt;
+<pre><code class="language-text">vcs board view &lt;board-id&gt; [--json]
 </code></pre>
 <h2 id="output">Output</h2>
 <p>One row for each card: column id, column title, item id, number, title. A column with no cards gives no row.</p>
@@ -41,6 +41,21 @@
 11	To do	201	16	Add the board
 12	Doing	202	14	Fix the retry
 </code></pre>
+<h2 id="flags">Flags</h2>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--json</code></td>
+<td>Print one object on each line, with the names of the columns as fields.</td>
+</tr>
+</tbody>
+</table>
 <h2 id="exit-codes">Exit codes</h2>
 <ul>
 <li>0 shown</li>

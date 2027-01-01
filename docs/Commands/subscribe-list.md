@@ -7,7 +7,7 @@ The command tree generates this page, so change the tree and not the page.
 ## Usage
 
 ```text
-vcs subscribe list
+vcs subscribe list [--json]
 ```
 
 ## Output
@@ -23,6 +23,12 @@ $ vcs subscribe list
 pr	12
 issue	30
 ```
+
+## Flags
+
+| Flag | Meaning |
+|---|---|
+| `--json` | Print one object on each line, with the names of the columns as fields. |
 
 ## Exit codes
 

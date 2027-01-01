@@ -14,7 +14,7 @@
 <p>List the issues with an index higher than a mark, newest first.</p>
 <p>The command tree generates this page, so change the tree and not the page.</p>
 <h2 id="usage">Usage</h2>
-<pre><code class="language-text">vcs issue newer &lt;index&gt; [--state open|all] [--kind issue|any]
+<pre><code class="language-text">vcs issue newer &lt;index&gt; [--state open|all] [--kind issue|any] [--json]
 </code></pre>
 <h2 id="output">Output</h2>
 <p>One row for each item, tab-separated, no header: index, kind, user, title. The kind is issue or pr. The user is the login that opened the item. Issues and pull requests share one index space, so a mark moves on a pull request. An empty list is not an error.</p>
@@ -57,6 +57,10 @@
 <tr>
 <td><code>--kind</code></td>
 <td>Keep issues only, or any item with a pull request too. The default is issue.</td>
+</tr>
+<tr>
+<td><code>--json</code></td>
+<td>Print one object on each line, with the names of the columns as fields.</td>
 </tr>
 </tbody>
 </table>
