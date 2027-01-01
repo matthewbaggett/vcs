@@ -124,7 +124,9 @@ func (e Env) IsAgent(flag string) bool {
 // AgentSession tells whether the process runs in the session of an agent. It reads no flag and no
 // VCS_CALLER, so a caller cannot say that it is a person.
 func (e Env) AgentSession() bool {
-	if e.Getenv("CLAUDECODE") == "1" || e.Getenv("CLAUDE_CODE_ENTRYPOINT") != "" {
+	// Claude Code sets the first two, and OpenCode the rest. Other agent tools set AI_AGENT.
+	if e.Getenv("CLAUDECODE") == "1" || e.Getenv("CLAUDE_CODE_ENTRYPOINT") != "" ||
+		e.Getenv("OPENCODE") == "1" || e.Getenv("AGENT") == "1" || e.Getenv("AI_AGENT") != "" {
 		return true
 	}
 	return !e.IsTerminal

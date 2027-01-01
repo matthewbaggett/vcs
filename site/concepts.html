@@ -45,7 +45,7 @@ issue, manage labels, manage milestones, track time, and rename a branch. A driv
 makes the verb exit 69. The hint then tells the agent to stop and ask.</p>
 <h2 id="agents-and-people">Agents and people</h2>
 <p><code>vcs</code> treats a caller as an agent when you pass <code>--caller agent</code>, when you export <code>VCS_CALLER=agent</code>, or when it sees
-<code>CLAUDECODE=1</code> or <code>CLAUDE_CODE_ENTRYPOINT</code>. An agent gets one line on stderr after each run:</p>
+<code>CLAUDECODE=1</code>, <code>CLAUDE_CODE_ENTRYPOINT</code>, <code>OPENCODE=1</code>, <code>AGENT=1</code>, or <code>AI_AGENT</code>. An agent gets one line on stderr after each run:</p>
 <pre><code class="language-text">vcs: next: &lt;hint&gt;
 </code></pre>
 <p>A person at a terminal never sees that line. Use <code>--caller human</code> to force it off.</p>

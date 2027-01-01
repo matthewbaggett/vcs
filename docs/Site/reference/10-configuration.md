@@ -33,6 +33,8 @@
 | `VCS_CALLER` | Set to `agent` or `human` | detected |
 | `CLAUDECODE` | When `1`, the caller is an agent | none |
 | `CLAUDE_CODE_ENTRYPOINT` | When set, the caller is an agent | none |
+| `OPENCODE`, `AGENT` | When `1`, the caller is an agent | none |
+| `AI_AGENT` | When set, the caller is an agent | none |
 | `VCS_SESSION` | The name of the session that owns a list of `vcs subscribe` | the session id of Claude Code or OpenCode |
 | `VCS_WATCHER` | Set to `off` so that each command reads the forge itself | the watcher runs |
 | `VCS_TRACE` | The value of `--trace`, when you give no flag | none |
