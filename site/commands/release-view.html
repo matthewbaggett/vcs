@@ -14,7 +14,7 @@
 <p>Print one release with its files and its text. A draft counts too.</p>
 <p>The command tree generates this page, so change the tree and not the page.</p>
 <h2 id="usage">Usage</h2>
-<pre><code class="language-text">vcs release view &lt;tag&gt;
+<pre><code class="language-text">vcs release view &lt;tag&gt; [--json]
 </code></pre>
 <h2 id="output">Output</h2>
 <p>The row of the release, as release list prints it. Then one row for each file: asset, name, size in bytes, address. Then an empty line and the text.</p>
@@ -43,6 +43,21 @@ asset	tool.tgz	5120	https://git.example/o/r/releases/download/v1.2.0/tool.tgz
 
 The retry release.
 </code></pre>
+<h2 id="flags">Flags</h2>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--json</code></td>
+<td>Print one object on each line, with the names of the columns as fields.</td>
+</tr>
+</tbody>
+</table>
 <h2 id="exit-codes">Exit codes</h2>
 <ul>
 <li>0 printed</li>

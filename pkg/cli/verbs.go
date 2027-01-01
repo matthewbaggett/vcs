@@ -537,9 +537,10 @@ var Tree = []Verb{
 	},
 	{
 		Noun: "release", Name: "view",
-		Usage:   "vcs release view <tag>",
+		Usage:   "vcs release view <tag> [--json]",
 		Summary: "Print one release with its files and its text. A draft counts too.",
 		Output:  "The row of the release, as release list prints it. Then one row for each file: asset, name, size in bytes, address. Then an empty line and the text.",
+		Flags:   []Flag{{"--json", jsonUsage}},
 		Exits:   []string{"0 printed", "1 the call failed, no release has the tag, or two have it", "64 usage error", "69 no usable driver, or the driver has no release verbs"},
 		Hints: map[string]string{
 			OutOK:          "",
@@ -729,9 +730,10 @@ var Tree = []Verb{
 	},
 	{
 		Noun: "issue", Name: "view",
-		Usage:   "vcs issue view <n>",
+		Usage:   "vcs issue view <n> [--json]",
 		Summary: "Print one issue with its body and its comments.",
 		Output:  "A first row, tab-separated: number, title, state, labels, milestone, global id, web address. The id and the address stay empty when the driver has none. Then a blank line and the body. Then each comment: a blank line, a row of `comment`, the writer, and the date, and the text.",
+		Flags:   []Flag{{"--json", jsonUsage}},
 		Exits:   []string{"0 printed the issue", "1 the call failed or the issue is not found", "64 usage error", "69 no usable driver, or the driver has no issue view"},
 		Hints: map[string]string{
 			OutOK:          "to work on it, run vcs git branch create <type/short-name>",
@@ -1053,9 +1055,10 @@ var Tree = []Verb{
 	},
 	{
 		Noun: "milestone", Name: "view",
-		Usage:   "vcs milestone view <id|title>",
+		Usage:   "vcs milestone view <id|title> [--json]",
 		Summary: "Show one milestone. Give the id or the title. A closed milestone counts too.",
 		Output:  "One row: id, title, state, open issues, closed issues, due date, description. The description fits on one line, and each newline shows as the two characters \\n.",
+		Flags:   []Flag{{"--json", jsonUsage}},
 		Exits:   []string{"0 shown", "1 the call failed or the milestone is not found", "64 usage error", "69 no usable driver, or the driver has no milestone support"},
 		Hints: map[string]string{
 			OutOK:          "",

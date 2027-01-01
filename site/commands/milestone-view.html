@@ -14,7 +14,7 @@
 <p>Show one milestone. Give the id or the title. A closed milestone counts too.</p>
 <p>The command tree generates this page, so change the tree and not the page.</p>
 <h2 id="usage">Usage</h2>
-<pre><code class="language-text">vcs milestone view &lt;id|title&gt;
+<pre><code class="language-text">vcs milestone view &lt;id|title&gt; [--json]
 </code></pre>
 <h2 id="output">Output</h2>
 <p>One row: id, title, state, open issues, closed issues, due date, description. The description fits on one line, and each newline shows as the two characters \n.</p>
@@ -40,6 +40,21 @@
 <pre><code class="language-text">$ vcs milestone view v1.2
 3	v1.2	open	4	11	2026-12-01	The retry release.
 </code></pre>
+<h2 id="flags">Flags</h2>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--json</code></td>
+<td>Print one object on each line, with the names of the columns as fields.</td>
+</tr>
+</tbody>
+</table>
 <h2 id="exit-codes">Exit codes</h2>
 <ul>
 <li>0 shown</li>

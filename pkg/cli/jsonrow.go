@@ -8,6 +8,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"git.grey.ooo/packages/vcs/pkg/forge"
 )
 
 // column is one column of a row.
@@ -103,4 +105,39 @@ func rowFields(names, cols []string) []column {
 		out = append(out, column{name, value})
 	}
 	return out
+}
+
+// commentJSON and fileJSON are one comment and one file inside an object. jsonRow cleans the texts of a row only, so
+// the caller cleans each text here first.
+type commentJSON struct {
+	Author  string `json:"author"`
+	Created string `json:"created"`
+	Body    string `json:"body"`
+}
+
+type fileJSON struct {
+	Name string `json:"name"`
+	Size int64  `json:"size"`
+	URL  string `json:"url"`
+}
+
+// issueJSON is vcs issue view as one object.
+func issueJSON(env Env, i forge.IssueInfo) {
+	comments := make([]commentJSON, 0, len(i.Comments))
+	for _, c := range i.Comments {
+		comments = append(comments, commentJSON{cleanText(c.Author), cleanText(c.Created), cleanText(c.Body)})
+	}
+	jsonRow(env, column{"number", i.Number}, column{"title", i.Title}, column{"state", i.State},
+		column{"labels", append([]string{}, i.Labels...)}, column{"milestone", i.Milestone}, column{"id", i.ID},
+		column{"url", i.URL}, column{"body", i.Body}, column{"comments", comments})
+}
+
+// releaseViewJSON is vcs release view as one object.
+func releaseViewJSON(env Env, r forge.Release) {
+	files := make([]fileJSON, 0, len(r.Assets))
+	for _, a := range r.Assets {
+		files = append(files, fileJSON{cleanText(a.Name), a.Size, cleanText(a.URL)})
+	}
+	jsonRow(env, column{"tag", r.Tag}, column{"state", releaseState(r)}, column{"title", r.Title},
+		column{"date", releaseDate(r)}, column{"url", r.URL}, column{"body", r.Body}, column{"files", files})
 }

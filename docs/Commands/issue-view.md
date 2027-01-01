@@ -7,7 +7,7 @@ The command tree generates this page, so change the tree and not the page.
 ## Usage
 
 ```text
-vcs issue view <n>
+vcs issue view <n> [--json]
 ```
 
 ## Output
@@ -33,6 +33,12 @@ The client gives up after one failed call.
 comment	maria	2026-11-20
 I can reproduce this.
 ```
+
+## Flags
+
+| Flag | Meaning |
+|---|---|
+| `--json` | Print one object on each line, with the names of the columns as fields. |
 
 ## Exit codes
 

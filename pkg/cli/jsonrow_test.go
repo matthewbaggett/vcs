@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"bytes"
 	"context"
 	"strings"
 	"testing"
@@ -97,5 +98,18 @@ func TestRowFields(t *testing.T) {
 	got := rowFields([]string{"#n", "#size", "name", "extra"}, []string{"7", "-", "x"})
 	if len(got) != 3 || got[0].value != int64(7) || got[1].value != "-" || got[2].name != "name" {
 		t.Errorf("%+v", got)
+	}
+}
+
+// A view is one object, and a text inside it loses its control characters too.
+func TestViewsAsJSON(t *testing.T) {
+	var out bytes.Buffer
+	env := Env{Stdout: &out}
+	issueJSON(env, forge.IssueInfo{Number: 3, Title: "t", State: "open", ID: 8, Body: "a\nb", Comments: []forge.Comment{{Author: "bo", Body: "x\x1b[31my"}}})
+	releaseViewJSON(env, forge.Release{Tag: "v1", Published: "p", Created: "c", Assets: []forge.ReleaseAsset{{Name: "f", Size: 2, URL: "u"}}})
+	want := `{"number":3,"title":"t","state":"open","labels":[],"milestone":"","id":8,"url":"","body":"a\nb","comments":[{"author":"bo","created":"","body":"xy"}]}` + "\n" +
+		`{"tag":"v1","state":"published","title":"","date":"p","url":"","body":"","files":[{"name":"f","size":2,"url":"u"}]}` + "\n"
+	if out.String() != want {
+		t.Errorf("%q", out.String())
 	}
 }
