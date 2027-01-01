@@ -87,6 +87,53 @@ func want(t *testing.T, v *Vault, name, value string) {
 	}
 }
 
+// A file of a newer vcs is good, so the message must not offer to delete it.
+func TestANewerFileAsksForAnUpdate(t *testing.T) {
+	v := newVault(t, nil)
+	put(t, v, "token/a", "x")
+	raw, err := os.ReadFile(v.Path())
+	if err != nil {
+		t.Fatal(err)
+	}
+	write(t, v.Path(), strings.Replace(string(raw), `"version":1`, `"version":2`, 1))
+	err = v.Put("token/b", "y", true)
+	if !errors.Is(err, ErrLocked) || !strings.Contains(err.Error(), "vcs update") || strings.Contains(err.Error(), "delete") {
+		t.Errorf("%v", err)
+	}
+}
+
+// A read takes no lock, so it runs while a write replaces the file. Neither can fail for that.
+// Windows refuses both without a second try.
+func TestReadsDuringWrites(t *testing.T) {
+	v := newVault(t, nil)
+	put(t, v, "token/a", "x")
+	stop := make(chan struct{})
+	var wg sync.WaitGroup
+	for range 4 {
+		wg.Go(func() {
+			for {
+				select {
+				case <-stop:
+					return
+				default:
+				}
+				if value, ok, err := v.Get("token/a"); err != nil || !ok || value != "x" {
+					t.Errorf("read: %q %v %v", value, ok, err)
+					return
+				}
+			}
+		})
+	}
+	for range 200 {
+		if err := v.Put("token/b", "y", true); err != nil {
+			t.Errorf("write: %v", err)
+			break
+		}
+	}
+	close(stop)
+	wg.Wait()
+}
+
 func TestRoundTripInOneEncryptedFile(t *testing.T) {
 	for _, r := range []*ring{{}, {down: true}, nil} {
 		var v *Vault

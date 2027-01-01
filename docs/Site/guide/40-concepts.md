@@ -96,7 +96,8 @@ On Linux that is `~/.config/vcs`.
 | The hosts that setup stored | `auth.json`. It holds no token |
 
 `XDG_DATA_HOME` moves the key directory. On Windows it is under `LOCALAPPDATA`. Each file that
-`vcs` writes here has mode 0600.
+`vcs` writes here has mode 0600. Windows does not apply that mode, so the permissions of your user
+folder guard the files there.
 
 No password and no prompt opens the vault. The file names the place of its key, so a later
 release can add a password as another place.
@@ -122,6 +123,30 @@ what is wrong. Restore the key, or delete `secrets.vault` and sign in again.
 
 A key in the keyring needs that keyring. A shell with no keyring service, such as some SSH
 logins, cannot open such a vault. Export the token there instead.
+
+| `vcs` says | Cause | What to do |
+|---|---|---|
+| The keyring gave no key | The keyring stays closed, or this shell has none | Open the keyring, or run from your desktop session |
+| It cannot read the key file | Someone moved or deleted the key file | Put the file back under the key directory |
+| The key does not open it | The vault and the key do not match, as after a partial restore | Restore both from one backup |
+| Damage to the file | Something cut or changed the file | Restore it, or delete it and sign in again |
+| A newer `vcs` wrote it | An older copy reads a newer file | Run `vcs update`. Do not delete the file |
+
+With no backup, a lost key means that you sign in again. Make a new token on the forge, and
+delete the old one there.
+
+### How the vault works
+
+- The file holds its format number, the place of its key, and the ID of the key. Those three are
+  readable. The names and the values of the secrets are not.
+- The cipher uses a key of 256 bits. It also checks the three
+  readable fields, so a change to one of them stops the read.
+- A write takes a lock on `secrets.vault.lock`, and replaces the file in one step. A read takes
+  no lock.
+- A crash can leave a `secrets.vault.<number>` file. It holds no readable secret, and you can delete it.
+- The last sign-out removes the file and its key.
+- A move of the key to the keyring makes a new key. The debug log of the old key moves to a
+  `.old` file, and no key opens it after that. The last sign-out has the same effect.
 
 ### Old secret files
 
