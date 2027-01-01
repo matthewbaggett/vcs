@@ -7,7 +7,7 @@ The command tree generates this page, so change the tree and not the page.
 ## Usage
 
 ```text
-vcs ci failed <pr-number|sha>
+vcs ci failed <pr-number|sha> [--json]
 ```
 
 ## Output
@@ -28,6 +28,12 @@ The output below is an example with made-up data, not a real run.
 $ vcs ci failed 12
 331	902	gate	go vet found a problem in pkg/cli/cli.go
 ```
+
+## Flags
+
+| Flag | Meaning |
+|---|---|
+| `--json` | Print one object on each line, with the names of the columns as fields. |
 
 ## Exit codes
 

@@ -7,7 +7,7 @@ The command tree generates this page, so change the tree and not the page.
 ## Usage
 
 ```text
-vcs stopwatch list [--check]
+vcs stopwatch list [--check] [--json]
 ```
 
 ## Output
@@ -36,6 +36,7 @@ acme/app	14	1260	2026-11-23T09:12:00Z
 | Flag | Meaning |
 |---|---|
 | `--check` | Exit 2 when a stopwatch runs. It means found, not failed. |
+| `--json` | Print one object on each line, with the names of the columns as fields. |
 
 ## Exit codes
 

@@ -14,7 +14,7 @@
 <p>List the generic packages of the owner of the repository, and report the old versions. The verb never deletes. No other registry type is reachable.</p>
 <p>The command tree generates this page, so change the tree and not the page.</p>
 <h2 id="usage">Usage</h2>
-<pre><code class="language-text">vcs package list [&lt;name&gt;] [--stale-days &lt;n&gt;]
+<pre><code class="language-text">vcs package list [&lt;name&gt;] [--stale-days &lt;n&gt;] [--json]
 </code></pre>
 <h2 id="output">Output</h2>
 <p>One row for each version, newest first within a name: name, version, created, age in days, status. The status is newest, old (at least --stale-days old, default 30), or recent. A name gets a note on stderr when old versions exist.</p>
@@ -54,6 +54,10 @@ vendor-tool	1.0	2026-09-01T10:00:00Z	84	old
 <tr>
 <td><code>--stale-days &lt;n&gt;</code></td>
 <td>The age in days from which an older version counts as old. The default is 30.</td>
+</tr>
+<tr>
+<td><code>--json</code></td>
+<td>Print one object on each line, with the names of the columns as fields.</td>
 </tr>
 </tbody>
 </table>

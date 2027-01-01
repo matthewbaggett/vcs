@@ -7,7 +7,7 @@ The command tree generates this page, so change the tree and not the page.
 ## Usage
 
 ```text
-vcs board list [--state open|closed]
+vcs board list [--state open|closed] [--json]
 ```
 
 ## Output
@@ -34,6 +34,7 @@ $ vcs board list --state open
 | Flag | Meaning |
 |---|---|
 | `--state` | open or closed. The default is open. |
+| `--json` | Print one object on each line, with the names of the columns as fields. |
 
 ## Exit codes
 

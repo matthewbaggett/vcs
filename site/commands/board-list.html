@@ -14,7 +14,7 @@
 <p>List the project boards of the repository.</p>
 <p>The command tree generates this page, so change the tree and not the page.</p>
 <h2 id="usage">Usage</h2>
-<pre><code class="language-text">vcs board list [--state open|closed]
+<pre><code class="language-text">vcs board list [--state open|closed] [--json]
 </code></pre>
 <h2 id="output">Output</h2>
 <p>One row for each board: id, title, address.</p>
@@ -52,6 +52,10 @@
 <tr>
 <td><code>--state</code></td>
 <td>open or closed. The default is open.</td>
+</tr>
+<tr>
+<td><code>--json</code></td>
+<td>Print one object on each line, with the names of the columns as fields.</td>
 </tr>
 </tbody>
 </table>

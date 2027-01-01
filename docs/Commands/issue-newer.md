@@ -7,7 +7,7 @@ The command tree generates this page, so change the tree and not the page.
 ## Usage
 
 ```text
-vcs issue newer <index> [--state open|all] [--kind issue|any]
+vcs issue newer <index> [--state open|all] [--kind issue|any] [--json]
 ```
 
 ## Output
@@ -36,6 +36,7 @@ $ vcs issue newer 180 --kind any
 |---|---|
 | `--state` | Keep open items, or all. The default is open. |
 | `--kind` | Keep issues only, or any item with a pull request too. The default is issue. |
+| `--json` | Print one object on each line, with the names of the columns as fields. |
 
 ## Exit codes
 

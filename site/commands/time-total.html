@@ -14,7 +14,7 @@
 <p>Add up the time entries of one issue, or of the whole repository with no number.</p>
 <p>The command tree generates this page, so change the tree and not the page.</p>
 <h2 id="usage">Usage</h2>
-<pre><code class="language-text">vcs time total [&lt;n&gt;] [--mine]
+<pre><code class="language-text">vcs time total [&lt;n&gt;] [--mine] [--json]
 </code></pre>
 <h2 id="output">Output</h2>
 <p>One row: seconds, then the total as 1h25m0s.</p>
@@ -53,6 +53,10 @@
 <tr>
 <td><code>--mine</code></td>
 <td>Only the entries of the caller.</td>
+</tr>
+<tr>
+<td><code>--json</code></td>
+<td>Print one object on each line, with the names of the columns as fields.</td>
 </tr>
 </tbody>
 </table>

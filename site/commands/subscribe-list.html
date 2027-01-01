@@ -14,7 +14,7 @@
 <p>Show the items that this session waits on.</p>
 <p>The command tree generates this page, so change the tree and not the page.</p>
 <h2 id="usage">Usage</h2>
-<pre><code class="language-text">vcs subscribe list
+<pre><code class="language-text">vcs subscribe list [--json]
 </code></pre>
 <h2 id="output">Output</h2>
 <p>One row for each item: kind, then the number or the branch name. A repo item shows a dash.</p>
@@ -24,6 +24,21 @@
 pr	12
 issue	30
 </code></pre>
+<h2 id="flags">Flags</h2>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--json</code></td>
+<td>Print one object on each line, with the names of the columns as fields.</td>
+</tr>
+</tbody>
+</table>
 <h2 id="exit-codes">Exit codes</h2>
 <ul>
 <li>0 listed, or there is no item</li>

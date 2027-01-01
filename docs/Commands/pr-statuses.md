@@ -7,7 +7,7 @@ The command tree generates this page, so change the tree and not the page.
 ## Usage
 
 ```text
-vcs pr statuses <sha> [--latest] [--description]
+vcs pr statuses <sha> [--latest] [--description] [--json]
 ```
 
 ## Output
@@ -36,6 +36,7 @@ ci / test	pending	https://forge.example/acme/app/actions/runs/9/jobs/0
 |---|---|
 | `--latest` | Keep the newest row of each context, sorted by context. |
 | `--description` | Add the description as the last column. |
+| `--json` | Print one object on each line, with the names of the columns as fields. |
 
 ## Exit codes
 

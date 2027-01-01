@@ -95,6 +95,8 @@ type Env struct {
 	Debug *debuglog.Log
 	// next holds the next line that a verb chose for this run. See setNext.
 	next *string
+	// columns names the fields of each row, when the caller asked for JSON.
+	columns []string
 }
 
 // setNext replaces the next line of a failed run with one that names the exact fix.
@@ -257,7 +259,7 @@ func hint(v Verb, code int, o opts, env Env) {
 var valued = map[string]bool{"vale-config": true, "event": true, "path": true, "line": true, "inline-body": true, "user": true, "title": true, "repo": true, "host": true, "caller": true, "branch": true, "sha": true, "status": true, "limit": true, "tail": true, "o": true, "interval": true, "timeout": true, "body": true, "body-file": true, "head": true, "base": true, "file": true, "state": true, "label": true, "milestone": true, "method": true, "due": true, "desc": true, "add-label": true, "rm-label": true, "live": true, "query": true, "trace": true, "remote": true, "kind": true, "value-file": true, "from-env": true, "ref": true, "input": true, "stale-days": true, "max-mib": true, "sha256": true, "pr": true, "author": true, "auto": true, "daily": true, "result": true, "summary-file": true, "key": true, "target": true, "dir": true, "on": true, "since": true, "until": true, "session": true, "before": true}
 
 // boolean flags take no value.
-var boolean = map[string]bool{"failed": true, "comment": true, "all": true, "draft": true, "ci": true, "delete-branch": true, "mine": true, "check": true, "dry-run": true, "merge": true, "write": true, "pushed": true, "latest": true, "description": true, "allow-newest": true, "all-authors": true, "new": true, "include-self": true, "json": true, "inline": true, "header": true, "yes": true, "draw": true, "host-wide": true, "follow": true, "graph": true, "no-graph": true, "prerelease": true, "by-agent": true, "publish": true, "stable": true, "replace": true, "with-tag": true, "unzip": true, "no-trace": true}
+var boolean = map[string]bool{"agent": true, "human": true, "failed": true, "comment": true, "all": true, "draft": true, "ci": true, "delete-branch": true, "mine": true, "check": true, "dry-run": true, "merge": true, "write": true, "pushed": true, "latest": true, "description": true, "allow-newest": true, "all-authors": true, "new": true, "include-self": true, "json": true, "inline": true, "header": true, "yes": true, "draw": true, "host-wide": true, "follow": true, "graph": true, "no-graph": true, "prerelease": true, "by-agent": true, "publish": true, "stable": true, "replace": true, "with-tag": true, "unzip": true, "no-trace": true}
 
 func parse(args []string) (opts, error) {
 	o := opts{flags: map[string]string{}}
@@ -300,6 +302,12 @@ func parse(args []string) (opts, error) {
 		}
 	}
 	o.repo, o.host, o.caller = o.flags["repo"], o.flags["host"], o.flags["caller"]
+	// --agent and --human are short for --caller.
+	for _, name := range []string{"human", "agent"} {
+		if o.flags[name] == "true" {
+			o.caller = name
+		}
+	}
 	return o, nil
 }
 
@@ -344,6 +352,11 @@ func homeOf(env Env, o opts) (host, repo string, ok bool) {
 }
 
 func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
+	asJSON(v, o)
+	env.columns = nil
+	if o.flags["json"] == "true" {
+		env.columns = jsonColumns[v.Noun+" "+v.Name]
+	}
 	if v.Noun == "debug" {
 		return debugVerb(v, o, env)
 	}
@@ -1012,6 +1025,10 @@ func commentLine(s string) string {
 }
 
 func row(env Env, cols ...string) {
+	if env.columns != nil {
+		jsonRow(env, rowFields(env.columns, cols)...)
+		return
+	}
 	for i := range cols {
 		cols[i] = field(cols[i])
 	}

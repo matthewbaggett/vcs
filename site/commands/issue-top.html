@@ -14,7 +14,7 @@
 <p>Print the highest index of any issue or pull request.</p>
 <p>The command tree generates this page, so change the tree and not the page.</p>
 <h2 id="usage">Usage</h2>
-<pre><code class="language-text">vcs issue top
+<pre><code class="language-text">vcs issue top [--json]
 </code></pre>
 <h2 id="output">Output</h2>
 <p>One number: the highest index in any state, or 0 when the repository has none.</p>
@@ -40,6 +40,21 @@
 <pre><code class="language-text">$ vcs issue top
 183
 </code></pre>
+<h2 id="flags">Flags</h2>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--json</code></td>
+<td>Print one object on each line, with the names of the columns as fields.</td>
+</tr>
+</tbody>
+</table>
 <h2 id="exit-codes">Exit codes</h2>
 <ul>
 <li>0 printed the number</li>

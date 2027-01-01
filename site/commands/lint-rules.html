@@ -14,7 +14,7 @@
 <p>List the rules that a send from this directory checks, and the file that sets each one. lexi has no list of each rule, so it shows as its two rule lists.</p>
 <p>The command tree generates this page, so change the tree and not the page.</p>
 <h2 id="usage">Usage</h2>
-<pre><code class="language-text">vcs lint rules
+<pre><code class="language-text">vcs lint rules [--json]
 </code></pre>
 <h2 id="output">Output</h2>
 <p>One row for each rule, tab-separated: checker, rule, level, file. The level is error, advisory, or allowed.</p>
@@ -24,6 +24,21 @@
 lexi	retext-equality	error	(built in)
 vale	ASD-STE100.Passive	advisory	/work/repo/.vale.ini
 </code></pre>
+<h2 id="flags">Flags</h2>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--json</code></td>
+<td>Print one object on each line, with the names of the columns as fields.</td>
+</tr>
+</tbody>
+</table>
 <h2 id="exit-codes">Exit codes</h2>
 <ul>
 <li>0 printed the rows</li>

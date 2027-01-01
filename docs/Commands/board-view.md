@@ -7,7 +7,7 @@ The command tree generates this page, so change the tree and not the page.
 ## Usage
 
 ```text
-vcs board view <board-id>
+vcs board view <board-id> [--json]
 ```
 
 ## Output
@@ -29,6 +29,12 @@ $ vcs board view 5
 11	To do	201	16	Add the board
 12	Doing	202	14	Fix the retry
 ```
+
+## Flags
+
+| Flag | Meaning |
+|---|---|
+| `--json` | Print one object on each line, with the names of the columns as fields. |
 
 ## Exit codes
 

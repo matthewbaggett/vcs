@@ -14,7 +14,7 @@
 <p>List the artifacts of one CI run.</p>
 <p>The command tree generates this page, so change the tree and not the page.</p>
 <h2 id="usage">Usage</h2>
-<pre><code class="language-text">vcs ci artifacts &lt;run-id|run-address&gt;
+<pre><code class="language-text">vcs ci artifacts &lt;run-id|run-address&gt; [--json]
 </code></pre>
 <h2 id="output">Output</h2>
 <p>One row for each artifact, tab-separated: artifact-id, name, uncompressed size in bytes, note. The note is <code>expired</code> for an artifact that the server removed. An empty list is not an error.</p>
@@ -42,6 +42,21 @@
 77	coverage	20480	
 78	binaries	5242880	expired
 </code></pre>
+<h2 id="flags">Flags</h2>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--json</code></td>
+<td>Print one object on each line, with the names of the columns as fields.</td>
+</tr>
+</tbody>
+</table>
 <h2 id="exit-codes">Exit codes</h2>
 <ul>
 <li>0 printed the rows</li>

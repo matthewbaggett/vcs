@@ -14,7 +14,7 @@
 <p>Print the status rows of one commit, one line for each row.</p>
 <p>The command tree generates this page, so change the tree and not the page.</p>
 <h2 id="usage">Usage</h2>
-<pre><code class="language-text">vcs pr statuses &lt;sha&gt; [--latest] [--description]
+<pre><code class="language-text">vcs pr statuses &lt;sha&gt; [--latest] [--description] [--json]
 </code></pre>
 <h2 id="output">Output</h2>
 <p>Rows, tab-separated, no header: context, state, address. The server lists every row it ever got, newest first. A state is success, pending, failure, error, or warning. On GitHub the rows hold the check runs too, and a cancelled or skipped check run shows as success. With --description, a fourth column holds the description of the check. An empty list is not an error.</p>
@@ -57,6 +57,10 @@ ci / test	pending	https://forge.example/acme/app/actions/runs/9/jobs/0
 <tr>
 <td><code>--description</code></td>
 <td>Add the description as the last column.</td>
+</tr>
+<tr>
+<td><code>--json</code></td>
+<td>Print one object on each line, with the names of the columns as fields.</td>
 </tr>
 </tbody>
 </table>
