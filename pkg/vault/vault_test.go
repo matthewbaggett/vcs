@@ -87,6 +87,21 @@ func want(t *testing.T, v *Vault, name, value string) {
 	}
 }
 
+// A file of a newer vcs is good, so the message must not offer to delete it.
+func TestANewerFileAsksForAnUpdate(t *testing.T) {
+	v := newVault(t, nil)
+	put(t, v, "token/a", "x")
+	raw, err := os.ReadFile(v.Path())
+	if err != nil {
+		t.Fatal(err)
+	}
+	write(t, v.Path(), strings.Replace(string(raw), `"version":1`, `"version":2`, 1))
+	err = v.Put("token/b", "y", true)
+	if !errors.Is(err, ErrLocked) || !strings.Contains(err.Error(), "vcs update") || strings.Contains(err.Error(), "delete") {
+		t.Errorf("%v", err)
+	}
+}
+
 func TestRoundTripInOneEncryptedFile(t *testing.T) {
 	for _, r := range []*ring{{}, {down: true}, nil} {
 		var v *Vault

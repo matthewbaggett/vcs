@@ -122,7 +122,7 @@ type state struct {
 func (v *Vault) keyFile(id string) string { return filepath.Join(v.KeyDir, id+".key") }
 
 func (v *Vault) locked(format string, a ...any) error {
-	return fmt.Errorf("%w %s: %w. vcs left it as it is. Restore the key, or delete that file and sign in again",
+	return fmt.Errorf("%w %s: %w. vcs left it as it is. Unlock or restore the key, or delete that file and sign in again",
 		ErrLocked, v.Path(), fmt.Errorf(format, a...))
 }
 
@@ -150,7 +150,8 @@ func (v *Vault) openOnce() (*state, error) {
 		return nil, v.locked("the file is damaged")
 	}
 	if e.Version != version || (e.Key != inKeyring && e.Key != inFile) {
-		return nil, v.locked("a newer vcs wrote it. Run vcs update")
+		// The file is good for the newer vcs, so the text does not offer to delete it.
+		return nil, fmt.Errorf("%w %s: a newer vcs wrote it. Run vcs update. vcs left it as it is", ErrLocked, v.Path())
 	}
 	var encoded string
 	if e.Key == inKeyring {
@@ -226,7 +227,12 @@ func (v *Vault) write(s *state) error {
 	if err := errors.Join(err, f.Sync(), f.Close()); err != nil {
 		return err
 	}
-	return os.Rename(f.Name(), v.Path())
+	if err := os.Rename(f.Name(), v.Path()); err != nil {
+		return err
+	}
+	// A move of old files deletes them next, so the new name must be on the disk first.
+	syncDir(v.Dir)
+	return nil
 }
 
 // newState makes a key for a new vault and stores it in the keyring. With no keyring, and

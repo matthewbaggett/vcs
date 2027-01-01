@@ -177,6 +177,57 @@ such a program. The environment variables of a token are never in the vault.</p>
 what is wrong. Restore the key, or delete <code>secrets.vault</code> and sign in again.</p>
 <p>A key in the keyring needs that keyring. A shell with no keyring service, such as some SSH
 logins, cannot open such a vault. Export the token there instead.</p>
+<table>
+<thead>
+<tr>
+<th><code>vcs</code> says</th>
+<th>Cause</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The keyring gave no key</td>
+<td>The keyring stays closed, or this shell has none</td>
+<td>Open the keyring, or run from your desktop session</td>
+</tr>
+<tr>
+<td>It cannot read the key file</td>
+<td>Someone moved or deleted the key file</td>
+<td>Put the file back under the key directory</td>
+</tr>
+<tr>
+<td>The key does not open it</td>
+<td>The vault and the key do not match, as after a partial restore</td>
+<td>Restore both from one backup</td>
+</tr>
+<tr>
+<td>Damage to the file</td>
+<td>Something cut or changed the file</td>
+<td>Restore it, or delete it and sign in again</td>
+</tr>
+<tr>
+<td>A newer <code>vcs</code> wrote it</td>
+<td>An older copy reads a newer file</td>
+<td>Run <code>vcs update</code>. Do not delete the file</td>
+</tr>
+</tbody>
+</table>
+<p>With no backup, a lost key means that you sign in again. Make a new token on the forge, and
+delete the old one there.</p>
+<h3 id="how-the-vault-works">How the vault works</h3>
+<ul>
+<li>The file holds its format number, the place of its key, and the ID of the key. Those three are
+readable. The names and the values of the secrets are not.</li>
+<li>The cipher uses a key of 256 bits. It also checks the three
+readable fields, so a change to one of them stops the read.</li>
+<li>A write takes a lock on <code>secrets.vault.lock</code>, and replaces the file in one step. A read takes
+no lock.</li>
+<li>A crash can leave a <code>secrets.vault.&lt;number&gt;</code> file. It holds no readable secret, and you can delete it.</li>
+<li>The last sign-out removes the file and its key.</li>
+<li>A move of the key to the keyring makes a new key. The debug log of the old key moves to a
+<code>.old</code> file, and no key opens it after that. The last sign-out has the same effect.</li>
+</ul>
 <h3 id="old-secret-files">Old secret files</h3>
 <p>An earlier <code>vcs</code> kept each token in <code>tokens/&lt;name&gt;</code> and each session in <code>session.&lt;host&gt;.json</code>,
 as readable text. A read uses such a file and leaves it in place. The next sign-in or sign-out
