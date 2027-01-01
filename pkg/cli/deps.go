@@ -18,8 +18,8 @@ func init() {
 	Tree = append(Tree, Verb{
 		Noun: "pr", Name: "deps",
 		Usage:   "vcs pr deps [<n>] [--json]",
-		Summary: "Show the merge order of the open pull requests. A pull request comes after another when its base branch is the head branch of that one, or when its body holds a line such as Depends on #12. With a number, show that pull request, each one that must merge before it, and each one that waits for it.",
-		Output:  "One row for each pull request, with each one after those it waits for: the number, the numbers that must merge first, why (stacked, declared, or both), and the title. With --json, one object on each line, with number, after, links, and title.",
+		Summary: "Show the merge order of the open pull requests. A pull request comes after another when its base is the branch of that one. The same holds for a line such as Depends on #12 in its body, and for a dependency on the forge. Two more links are guesses, with a ? after the name. One guess is that it holds the head commit of the other. The other is that both change one file. Then the higher number comes second. With a number, show that pull request, each one that must merge before it, and each one that waits for it.",
+		Output:  "One row for each pull request, with each one after those it waits for: the number, the numbers that must merge first, why, and the title. The reasons have the names stacked, declared, recorded, commits?, and files?. With --json, one object on each line, with number, after, links, and title.",
 		Flags:   []Flag{{"--json", "Print one object on each line."}},
 		Exits:   []string{"0 done", "1 a call failed, or no open pull request has that number", "64 usage error", "69 this host has no pr list"},
 		Hints:   map[string]string{OutOK: "merge from the top of the list down", OutFail: "run vcs pr list to see the open pull requests", OutUsage: "give one pull request number, or none", OutUnavailable: "stop and ask the user. This host has no driver yet"},
@@ -34,17 +34,26 @@ type depRow struct {
 	Title  string    `json:"title"`
 }
 
-// depLink is one reason for the order. Both kinds are certain.
+// depLink is one reason for the order.
 type depLink struct {
-	On   int    `json:"on"`
-	Kind string `json:"kind"` // stacked or declared
+	On    int    `json:"on"`
+	Kind  string `json:"kind"` // stacked, declared, recorded, commits, or files
+	Guess bool   `json:"guess,omitempty"`
+}
+
+// depFacts is what the forge says about one pull request, besides its row of the list.
+type depFacts struct {
+	body     string
+	recorded []int
+	commits  []string
+	files    []string
 }
 
 var dependsRe = regexp.MustCompile(`(?im)^[ \t>*-]*depends on:?[ \t]+#(\d+)`)
 
-// depRows links the open pull requests, and puts each one after those it waits for. body gives
-// the body of each one by number.
-func depRows(prs []forge.PRInfo, body map[int]string) []depRow {
+// depRows links the open pull requests, and puts each one after those it waits for. facts holds
+// what the forge says about each one by number.
+func depRows(prs []forge.PRInfo, facts map[int]depFacts) []depRow {
 	slices.SortFunc(prs, func(a, b forge.PRInfo) int { return a.Number - b.Number })
 	open, heads := map[int]bool{}, map[string]int{}
 	for _, p := range prs {
@@ -58,10 +67,10 @@ func depRows(prs []forge.PRInfo, body map[int]string) []depRow {
 	for _, p := range prs {
 		r := depRow{Number: p.Number, After: []int{}, Links: []depLink{}, Title: p.Title}
 		add := func(on int, kind string) {
-			if on == p.Number || !open[on] || slices.Contains(r.Links, depLink{on, kind}) {
+			if on == p.Number || !open[on] || slices.Contains(r.Links, depLink{On: on, Kind: kind}) {
 				return
 			}
-			r.Links = append(r.Links, depLink{on, kind})
+			r.Links = append(r.Links, depLink{On: on, Kind: kind})
 			if !slices.Contains(r.After, on) {
 				r.After = append(r.After, on)
 			}
@@ -69,14 +78,18 @@ func depRows(prs []forge.PRInfo, body map[int]string) []depRow {
 		if on, ok := heads[p.Base]; ok {
 			add(on, "stacked")
 		}
-		for _, m := range dependsRe.FindAllStringSubmatch(body[p.Number], -1) {
+		for _, m := range dependsRe.FindAllStringSubmatch(facts[p.Number].body, -1) {
 			if on, err := strconv.Atoi(m[1]); err == nil {
 				add(on, "declared")
 			}
 		}
+		for _, on := range facts[p.Number].recorded {
+			add(on, "recorded")
+		}
 		slices.Sort(r.After)
 		rows[p.Number] = r
 	}
+	guessLinks(prs, facts, rows)
 	var out []depRow
 	// seen stops a ring of links, which then prints in the order of the numbers.
 	seen := map[int]bool{}
@@ -95,6 +108,48 @@ func depRows(prs []forge.PRInfo, body map[int]string) []depRow {
 		place(p.Number)
 	}
 	return out
+}
+
+// waitsFor tells whether a comes after b, through any number of links.
+func waitsFor(rows map[int]depRow, a, b int, seen map[int]bool) bool {
+	if seen[a] {
+		return false
+	}
+	seen[a] = true
+	return slices.ContainsFunc(rows[a].After, func(on int) bool { return on == b || waitsFor(rows, on, b, seen) })
+}
+
+// guessLinks adds the guesses, first those of shared commits. A guess never turns round an
+// order that is there already. prs is in the order of the numbers.
+func guessLinks(prs []forge.PRInfo, facts map[int]depFacts, rows map[int]depRow) {
+	guess := func(later, first int, kind string) {
+		if waitsFor(rows, later, first, map[int]bool{}) || waitsFor(rows, first, later, map[int]bool{}) {
+			return
+		}
+		r := rows[later]
+		r.Links = append(r.Links, depLink{On: first, Kind: kind, Guess: true})
+		r.After = append(r.After, first)
+		slices.Sort(r.After)
+		rows[later] = r
+	}
+	for _, a := range prs {
+		for _, b := range prs {
+			if a.Number != b.Number && a.HeadSHA != "" && a.HeadSHA != b.HeadSHA && slices.Contains(facts[b.Number].commits, a.HeadSHA) {
+				guess(b.Number, a.Number, "commits")
+			}
+		}
+	}
+	for i, a := range prs {
+		changed := map[string]bool{}
+		for _, f := range facts[a.Number].files {
+			changed[f] = true
+		}
+		for _, b := range prs[i+1:] {
+			if slices.ContainsFunc(facts[b.Number].files, func(f string) bool { return changed[f] }) {
+				guess(b.Number, a.Number, "files")
+			}
+		}
+	}
 }
 
 // depChain keeps n, each row that n waits for, and each row that waits for n.
@@ -117,9 +172,9 @@ func depChain(rows []depRow, n int) []depRow {
 	return slices.DeleteFunc(slices.Clone(rows), func(r depRow) bool { return !keep[r.Number] })
 }
 
-// openOrder reads the open pull requests and puts them in merge order. The code is ExitOK
-// when both lists are good.
-func openOrder(ctx context.Context, c forge.Client, env Env) ([]forge.PRInfo, []depRow, int) {
+// openOrder reads the open pull requests and puts them in merge order. With guess, it reads
+// their files and commits too. The code is ExitOK when each read is good.
+func openOrder(ctx context.Context, c forge.Client, env Env, guess bool) ([]forge.PRInfo, []depRow, int) {
 	rd, ok := c.(forge.Reader)
 	if !ok {
 		fprintln(env.Stderr, "vcs: this host has no pr list yet")
@@ -129,19 +184,33 @@ func openOrder(ctx context.Context, c forge.Client, env Env) ([]forge.PRInfo, []
 	if err != nil {
 		return nil, nil, fail(env, err)
 	}
-	body := map[int]string{}
+	facts := map[int]depFacts{}
 	for _, p := range prs {
 		view, err := rd.IssueView(ctx, p.Number)
 		if err != nil {
 			return nil, nil, fail(env, err)
 		}
-		body[p.Number] = view.Body
+		f := depFacts{body: view.Body}
+		if dl, ok := c.(forge.DependencyLister); ok {
+			if f.recorded, err = dl.Dependencies(ctx, p.Number); err != nil {
+				return nil, nil, fail(env, err)
+			}
+		}
+		if pc, ok := c.(forge.PRContents); ok && guess {
+			if f.commits, err = pc.PRCommits(ctx, p.Number); err != nil {
+				return nil, nil, fail(env, err)
+			}
+			if f.files, err = pc.PRFiles(ctx, p.Number); err != nil {
+				return nil, nil, fail(env, err)
+			}
+		}
+		facts[p.Number] = f
 	}
-	return prs, depRows(prs, body), ExitOK
+	return prs, depRows(prs, facts), ExitOK
 }
 
 func depsVerb(ctx context.Context, c forge.Client, env Env, o opts, n int) int {
-	_, rows, code := openOrder(ctx, c, env)
+	_, rows, code := openOrder(ctx, c, env, true)
 	if code != ExitOK {
 		return code
 	}
@@ -166,8 +235,12 @@ func depsVerb(ctx context.Context, c forge.Client, env Env, o opts, n int) int {
 			after[i] = strconv.Itoa(on)
 		}
 		for _, l := range r.Links {
-			if !slices.Contains(kinds, l.Kind) {
-				kinds = append(kinds, l.Kind)
+			kind := l.Kind
+			if l.Guess {
+				kind += "?"
+			}
+			if !slices.Contains(kinds, kind) {
+				kinds = append(kinds, kind)
 			}
 		}
 		fprintf(env.Stdout, "%d\t%s\t%s\t%s\n", r.Number, strings.Join(after, ","), strings.Join(kinds, ","), cleanText(r.Title))

@@ -1,6 +1,6 @@
 # The `vcs pr deps` command
 
-Show the merge order of the open pull requests. A pull request comes after another when its base branch is the head branch of that one, or when its body holds a line such as Depends on #12. With a number, show that pull request, each one that must merge before it, and each one that waits for it.
+Show the merge order of the open pull requests. A pull request comes after another when its base is the branch of that one. The same holds for a line such as Depends on #12 in its body, and for a dependency on the forge. Two more links are guesses, with a ? after the name. One guess is that it holds the head commit of the other. The other is that both change one file. Then the higher number comes second. With a number, show that pull request, each one that must merge before it, and each one that waits for it.
 
 The command tree generates this page, so change the tree and not the page.
 
@@ -12,7 +12,7 @@ vcs pr deps [<n>] [--json]
 
 ## Output
 
-One row for each pull request, with each one after those it waits for: the number, the numbers that must merge first, why (stacked, declared, or both), and the title. With --json, one object on each line, with number, after, links, and title.
+One row for each pull request, with each one after those it waits for: the number, the numbers that must merge first, why, and the title. The reasons have the names stacked, declared, recorded, commits?, and files?. With --json, one object on each line, with number, after, links, and title.
 
 ## Forges
 

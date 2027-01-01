@@ -247,6 +247,7 @@ type PRInfo struct {
 	Author    string // the login that opened it. Only list rows of some drivers have it
 	Assignees []string
 	Reviewers []string // the logins that someone asked to review it
+	HeadSHA   string   // the head commit, on a list of pull requests
 }
 
 // IssueInfo is one issue. List rows leave Body and Comments empty.
