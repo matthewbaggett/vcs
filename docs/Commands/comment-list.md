@@ -7,7 +7,7 @@ The command tree generates this page, so change the tree and not the page.
 ## Usage
 
 ```text
-vcs comment list <n>
+vcs comment list <n> [--json]
 ```
 
 ## Output
@@ -28,6 +28,12 @@ The output below is an example with made-up data, not a real run.
 $ vcs comment list 14
 501	maria	2026-11-20T10:00:00Z	I can reproduce this.\nSteps below.	2026-11-20T10:05:00Z
 ```
+
+## Flags
+
+| Flag | Meaning |
+|---|---|
+| `--json` | Print one object on each line, with the names of the columns as fields. |
 
 ## Exit codes
 

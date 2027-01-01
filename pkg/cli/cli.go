@@ -1420,6 +1420,10 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 				return fail(env, err)
 			}
 			for _, m := range ms {
+				if o.flags["json"] == "true" {
+					jsonRow(env, column{"id", m.ID}, column{"title", m.Title}, column{"state", m.State}, column{"open", m.Open}, column{"closed", m.Closed}, column{"due", m.Due})
+					continue
+				}
 				row(env, strconv.FormatInt(m.ID, 10), m.Title, m.State, strconv.Itoa(m.Open), strconv.Itoa(m.Closed), m.Due)
 			}
 		case "view":
@@ -1487,6 +1491,10 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 				if e.Issue > 0 {
 					issue = strconv.Itoa(e.Issue)
 				}
+				if o.flags["json"] == "true" {
+					jsonRow(env, column{"id", e.ID}, column{"user", e.User}, column{"seconds", e.Seconds}, column{"created", e.Created}, column{"issue", e.Issue})
+					continue
+				}
 				row(env, strconv.FormatInt(e.ID, 10), e.User, strconv.FormatInt(e.Seconds, 10), e.Created, issue)
 			}
 		}
@@ -1522,6 +1530,10 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 			if p.Admins {
 				admins = "yes"
 			}
+			if o.flags["json"] == "true" {
+				jsonRow(env, column{"rule", p.Rule}, column{"contexts", append([]string{}, p.Contexts...)}, column{"approvals", p.Approvals}, column{"push", p.Push}, column{"admins", p.Admins})
+				continue
+			}
 			row(env, p.Rule, strings.Join(p.Contexts, ","), strconv.Itoa(p.Approvals), p.Push, admins)
 		}
 	case "secret list", "secret set", "secret delete":
@@ -1537,6 +1549,10 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 				return fail(env, err)
 			}
 			for _, s := range ss {
+				if o.flags["json"] == "true" {
+					jsonRow(env, column{"name", s.Name}, column{"created", s.Created})
+					continue
+				}
 				row(env, s.Name, s.Created)
 			}
 		case "set":
@@ -1561,6 +1577,10 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 			return fail(env, err)
 		}
 		for _, r := range rs {
+			if o.flags["json"] == "true" {
+				jsonRow(env, column{"id", r.ID}, column{"name", r.Name}, column{"status", r.Status}, column{"labels", append([]string{}, r.Labels...)}, column{"uuid", r.UUID}, column{"version", r.Version})
+				continue
+			}
 			row(env, strconv.FormatInt(r.ID, 10), r.Name, r.Status, strings.Join(r.Labels, ","), r.UUID, r.Version)
 		}
 	case "label list", "label create", "label rename":
@@ -1576,6 +1596,10 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 				return fail(env, err)
 			}
 			for _, l := range ls {
+				if o.flags["json"] == "true" {
+					jsonRow(env, column{"id", l.ID}, column{"name", l.Name}, column{"color", l.Color}, column{"description", l.Description})
+					continue
+				}
 				row(env, strconv.FormatInt(l.ID, 10), l.Name, l.Color, l.Description)
 			}
 		case "create":
@@ -1697,6 +1721,10 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 				return fail(env, err)
 			}
 			for _, r := range rows {
+				if o.flags["json"] == "true" {
+					jsonRow(env, column{"id", r.ID}, column{"author", r.Author}, column{"created", r.Created}, column{"body", r.Body}, column{"updated", r.Updated})
+					continue
+				}
 				row(env, strconv.FormatInt(r.ID, 10), r.Author, r.Created, commentLine(r.Body), r.Updated)
 			}
 		case "edit":

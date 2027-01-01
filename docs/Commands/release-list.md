@@ -7,7 +7,7 @@ The command tree generates this page, so change the tree and not the page.
 ## Usage
 
 ```text
-vcs release list [--limit <n>]
+vcs release list [--limit <n>] [--json]
 ```
 
 ## Output

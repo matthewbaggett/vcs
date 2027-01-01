@@ -14,7 +14,7 @@
 <p>List the thread comments of an issue or a pull request. It does not list the comments on a line of the diff. Find those with vcs pr feedback list, where the kind is inline.</p>
 <p>The command tree generates this page, so change the tree and not the page.</p>
 <h2 id="usage">Usage</h2>
-<pre><code class="language-text">vcs comment list &lt;n&gt;
+<pre><code class="language-text">vcs comment list &lt;n&gt; [--json]
 </code></pre>
 <h2 id="output">Output</h2>
 <p>One row for each comment, tab-separated: id, user, created, body, updated. The body is on one line, and each newline is the two characters \n.</p>
@@ -40,6 +40,21 @@
 <pre><code class="language-text">$ vcs comment list 14
 501	maria	2026-11-20T10:00:00Z	I can reproduce this.\nSteps below.	2026-11-20T10:05:00Z
 </code></pre>
+<h2 id="flags">Flags</h2>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--json</code></td>
+<td>Print one object on each line, with the names of the columns as fields.</td>
+</tr>
+</tbody>
+</table>
 <h2 id="exit-codes">Exit codes</h2>
 <ul>
 <li>0 listed</li>
