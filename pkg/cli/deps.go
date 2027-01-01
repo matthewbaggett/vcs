@@ -117,25 +117,34 @@ func depChain(rows []depRow, n int) []depRow {
 	return slices.DeleteFunc(slices.Clone(rows), func(r depRow) bool { return !keep[r.Number] })
 }
 
-func depsVerb(ctx context.Context, c forge.Client, env Env, o opts, n int) int {
+// openOrder reads the open pull requests and puts them in merge order. The code is ExitOK
+// when both lists are good.
+func openOrder(ctx context.Context, c forge.Client, env Env) ([]forge.PRInfo, []depRow, int) {
 	rd, ok := c.(forge.Reader)
 	if !ok {
 		fprintln(env.Stderr, "vcs: this host has no pr list yet")
-		return ExitUnavailable
+		return nil, nil, ExitUnavailable
 	}
 	prs, err := rd.PRList(ctx, forge.ListFilter{State: "open"})
 	if err != nil {
-		return fail(env, err)
+		return nil, nil, fail(env, err)
 	}
 	body := map[int]string{}
 	for _, p := range prs {
 		view, err := rd.IssueView(ctx, p.Number)
 		if err != nil {
-			return fail(env, err)
+			return nil, nil, fail(env, err)
 		}
 		body[p.Number] = view.Body
 	}
-	rows := depRows(prs, body)
+	return prs, depRows(prs, body), ExitOK
+}
+
+func depsVerb(ctx context.Context, c forge.Client, env Env, o opts, n int) int {
+	_, rows, code := openOrder(ctx, c, env)
+	if code != ExitOK {
+		return code
+	}
 	if n != 0 {
 		if !slices.ContainsFunc(rows, func(r depRow) bool { return r.Number == n }) {
 			fprintf(env.Stderr, "vcs: no open pull request has the number %d\n", n)
