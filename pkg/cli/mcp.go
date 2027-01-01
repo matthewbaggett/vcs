@@ -45,7 +45,7 @@ var mcpNoVerb = []string{
 // mcpReads are the last words of the verbs that only read. Each other verb counts as a write, so
 // a new verb is a write until someone adds it here.
 var mcpReads = []string{
-	"pr status", "pr statuses", "pr list", "issue timeline", "issue list", "issue newer", "issue top",
+	"pr status", "pr statuses", "pr list", "pr deps", "issue timeline", "issue list", "issue newer", "issue top",
 	"issue view", "ci failed", "ci runs", "ci jobs", "ci graph", "ci artifacts", "ci log",
 	"comment list", "milestone list", "milestone view", "label list", "board list", "board view",
 	"time list", "time total", "protection list", "runners list", "secret list", "stopwatch list",

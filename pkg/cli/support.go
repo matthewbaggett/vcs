@@ -53,6 +53,7 @@ var verbNeeds = map[string][]reflect.Type{
 	"pr feedback":       {need[forge.FeedbackReader]()},
 	"pr heal":           {need[forge.LabelManager](), need[forge.IssueEditor](), need[forge.Reader]()},
 	"pr list":           {need[forge.Reader]()},
+	"pr deps":           {need[forge.Reader]()},
 	"pr merge":          {need[forge.PRMerger]()},
 	"pr review":         {need[forge.Reviewer]()},
 	"pr statuses":       {need[forge.StatusLister]()},
