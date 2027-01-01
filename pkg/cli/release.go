@@ -166,6 +166,16 @@ func releaseRow(env Env, r forge.Release) {
 	row(env, r.Tag, releaseState(r), r.Title, when, strconv.Itoa(len(r.Assets)), r.URL)
 }
 
+// releaseJSON is releaseRow as one object.
+func releaseJSON(env Env, r forge.Release) {
+	when := r.Published
+	if r.Draft || when == "" {
+		when = r.Created
+	}
+	jsonRow(env, column{"tag", r.Tag}, column{"state", releaseState(r)}, column{"title", r.Title}, column{"date", when},
+		column{"assets", len(r.Assets)}, column{"url", r.URL})
+}
+
 // releaseFind returns the one release of a tag. It reads the list, because the address of a tag
 // does not show a draft. Two releases with one tag stop the verb.
 func releaseFind(ctx context.Context, rm forge.ReleaseManager, tag string) (forge.Release, int, error) {
@@ -255,6 +265,10 @@ func releaseRun(ctx context.Context, c forge.Client, env Env, v Verb, o opts) in
 			return fail(env, err)
 		}
 		for _, r := range all {
+			if o.flags["json"] == "true" {
+				releaseJSON(env, r)
+				continue
+			}
 			releaseRow(env, r)
 		}
 		return ExitOK

@@ -42,3 +42,33 @@ func TestListsAsJSON(t *testing.T) {
 func firstLine(out, want string) bool {
 	return len(out) > len(want) && out[:len(want)+1] == want+"\n"
 }
+
+func (f listForge) LabelList(context.Context) ([]forge.Label, error) {
+	return []forge.Label{{ID: 1, Name: "bug", Color: "ff0000"}}, f.err
+}
+
+func (f listForge) LabelCreate(context.Context, string, string, string) error { return f.err }
+
+func (f listForge) LabelRename(context.Context, int64, string) error { return f.err }
+
+func (f listForge) RunnerList(context.Context) ([]forge.Runner, error) {
+	return []forge.Runner{{ID: 2, Name: "r", Status: "online"}}, f.err
+}
+
+func (f listForge) ProtectionList(context.Context) ([]forge.Protection, error) {
+	return []forge.Protection{{Rule: "main", Approvals: 1, Push: "none", Admins: true}}, f.err
+}
+
+func TestMoreListsAsJSON(t *testing.T) {
+	c := listForge{}
+	for want, noun := range map[string]string{
+		`{"id":1,"name":"bug","color":"ff0000","description":""}`:                  "label",
+		`{"id":2,"name":"r","status":"online","labels":[],"uuid":"","version":""}`: "runners",
+		`{"rule":"main","contexts":[],"approvals":1,"push":"none","admins":true}`:  "protection",
+	} {
+		code, out, errs := run(t, c, nil, true, noun, "list", "--json")
+		if code != ExitOK || !firstLine(out, want) {
+			t.Errorf("%s: code=%d out=%q err=%q", noun, code, out, errs)
+		}
+	}
+}

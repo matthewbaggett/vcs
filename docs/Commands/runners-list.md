@@ -7,7 +7,7 @@ The command tree generates this page, so change the tree and not the page.
 ## Usage
 
 ```text
-vcs runners list
+vcs runners list [--json]
 ```
 
 ## Output
@@ -28,6 +28,12 @@ The output below is an example with made-up data, not a real run.
 $ vcs runners list
 3	build-1	idle	ubuntu-latest,docker	5f0c9a2e-1111-2222-3333-444455556666	v6.0.1
 ```
+
+## Flags
+
+| Flag | Meaning |
+|---|---|
+| `--json` | Print one object on each line, with the names of the columns as fields. |
 
 ## Exit codes
 

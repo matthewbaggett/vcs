@@ -7,7 +7,7 @@ The command tree generates this page, so change the tree and not the page.
 ## Usage
 
 ```text
-vcs protection list [<branch>]
+vcs protection list [<branch>] [--json]
 ```
 
 ## Output
@@ -28,6 +28,12 @@ The output below is an example with made-up data, not a real run.
 $ vcs protection list main
 main	CI / test (pull_request)	1	none	yes
 ```
+
+## Flags
+
+| Flag | Meaning |
+|---|---|
+| `--json` | Print one object on each line, with the names of the columns as fields. |
 
 ## Exit codes
 

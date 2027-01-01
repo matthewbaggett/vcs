@@ -7,7 +7,7 @@ The command tree generates this page, so change the tree and not the page.
 ## Usage
 
 ```text
-vcs secret list
+vcs secret list [--json]
 ```
 
 ## Output
@@ -28,6 +28,12 @@ The output below is an example with made-up data, not a real run.
 $ vcs secret list
 DEPLOY_KEY	2026-11-01T10:00:00Z
 ```
+
+## Flags
+
+| Flag | Meaning |
+|---|---|
+| `--json` | Print one object on each line, with the names of the columns as fields. |
 
 ## Exit codes
 

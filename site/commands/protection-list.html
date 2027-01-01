@@ -14,7 +14,7 @@
 <p>List the branch protection rules of the repository. With a branch, keep the rules that cover it. A merge that the server refuses with a green run points at this list. On GitHub it lists the branch protection rules and leaves rulesets out.</p>
 <p>The command tree generates this page, so change the tree and not the page.</p>
 <h2 id="usage">Usage</h2>
-<pre><code class="language-text">vcs protection list [&lt;branch&gt;]
+<pre><code class="language-text">vcs protection list [&lt;branch&gt;] [--json]
 </code></pre>
 <h2 id="output">Output</h2>
 <p>One row for each rule: rule, required contexts (a comma list), required approvals, push (none, whitelist, or all), admins (yes or no). No row means the branch has no protection.</p>
@@ -40,6 +40,21 @@
 <pre><code class="language-text">$ vcs protection list main
 main	CI / test (pull_request)	1	none	yes
 </code></pre>
+<h2 id="flags">Flags</h2>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--json</code></td>
+<td>Print one object on each line, with the names of the columns as fields.</td>
+</tr>
+</tbody>
+</table>
 <h2 id="exit-codes">Exit codes</h2>
 <ul>
 <li>0 listed, or no rule covers the branch</li>

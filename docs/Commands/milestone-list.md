@@ -7,7 +7,7 @@ The command tree generates this page, so change the tree and not the page.
 ## Usage
 
 ```text
-vcs milestone list [--state open|closed|all]
+vcs milestone list [--state open|closed|all] [--json]
 ```
 
 ## Output

@@ -7,7 +7,7 @@ The command tree generates this page, so change the tree and not the page.
 ## Usage
 
 ```text
-vcs time list [<n>] [--mine]
+vcs time list [<n>] [--mine] [--json]
 ```
 
 ## Output

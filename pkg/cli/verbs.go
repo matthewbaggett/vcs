@@ -523,7 +523,7 @@ var Tree = []Verb{
 	},
 	{
 		Noun: "release", Name: "list",
-		Usage:   "vcs release list [--limit <n>]",
+		Usage:   "vcs release list [--limit <n>] [--json]",
 		Summary: "List the releases of the repository, newest first. A token that can write also sees the drafts.",
 		Output:  "One row for each release, tab-separated: tag, state (draft, prerelease, or published), title, time, number of files, address.",
 		Flags:   []Flag{{"--limit <n>", "The most releases to print. The default is 30. 0 prints every one."}},
@@ -991,9 +991,10 @@ var Tree = []Verb{
 	},
 	{
 		Noun: "comment", Name: "list",
-		Usage:   "vcs comment list <n>",
+		Usage:   "vcs comment list <n> [--json]",
 		Summary: "List the thread comments of an issue or a pull request. It does not list the comments on a line of the diff. Find those with vcs pr feedback list, where the kind is inline.",
 		Output:  "One row for each comment, tab-separated: id, user, created, body, updated. The body is on one line, and each newline is the two characters \\n.",
+		Flags:   []Flag{{"--json", "Print one object on each line, with the names of the columns as fields."}},
 		Exits:   []string{"0 listed", "1 the call failed", "64 usage error", "69 no usable driver, or the driver has no comment support"},
 		Hints: map[string]string{
 			OutOK:          "use the id with vcs comment edit or vcs comment delete",
@@ -1038,7 +1039,7 @@ var Tree = []Verb{
 	},
 	{
 		Noun: "milestone", Name: "list",
-		Usage:   "vcs milestone list [--state open|closed|all]",
+		Usage:   "vcs milestone list [--state open|closed|all] [--json]",
 		Summary: "List the milestones of the repository.",
 		Output:  "One row for each milestone, tab-separated: id, title, state, open issues, closed issues, due date. The due date looks like 2026-12-01, or the field is empty.",
 		Flags:   []Flag{{"--state", "open, closed, or all. The default is open."}},
@@ -1107,9 +1108,10 @@ var Tree = []Verb{
 	},
 	{
 		Noun: "label", Name: "list",
-		Usage:   "vcs label list",
+		Usage:   "vcs label list [--json]",
 		Summary: "List the labels of the repository.",
 		Output:  "One row for each label, tab-separated: id, name, color, description.",
+		Flags:   []Flag{{"--json", "Print one object on each line, with the names of the columns as fields."}},
 		Exits:   []string{"0 listed", "1 the call failed", "64 usage error", "69 no usable driver, or the driver has no label support"},
 		Hints: map[string]string{
 			OutOK:          "use the id with vcs label rename",
@@ -1216,7 +1218,7 @@ var Tree = []Verb{
 	},
 	{
 		Noun: "time", Name: "list",
-		Usage:   "vcs time list [<n>] [--mine]",
+		Usage:   "vcs time list [<n>] [--mine] [--json]",
 		Summary: "List the time entries of one issue, or of the whole repository with no number.",
 		Output:  "One row for each entry: id, user, seconds, created, issue number.",
 		Flags:   []Flag{{"--mine", "Only the entries of the caller."}},
@@ -1259,9 +1261,10 @@ var Tree = []Verb{
 	},
 	{
 		Noun: "protection", Name: "list",
-		Usage:   "vcs protection list [<branch>]",
+		Usage:   "vcs protection list [<branch>] [--json]",
 		Summary: "List the branch protection rules of the repository. With a branch, keep the rules that cover it. A merge that the server refuses with a green run points at this list. On GitHub it lists the branch protection rules and leaves rulesets out.",
 		Output:  "One row for each rule: rule, required contexts (a comma list), required approvals, push (none, whitelist, or all), admins (yes or no). No row means the branch has no protection.",
+		Flags:   []Flag{{"--json", "Print one object on each line, with the names of the columns as fields."}},
 		Exits:   []string{"0 listed, or no rule covers the branch", "1 the call failed", "64 usage error", "69 no usable driver", "77 the server refused the token"},
 		Hints: map[string]string{
 			OutOK:          "",
@@ -1273,9 +1276,10 @@ var Tree = []Verb{
 	},
 	{
 		Noun: "runners", Name: "list",
-		Usage:   "vcs runners list",
+		Usage:   "vcs runners list [--json]",
 		Summary: "List the CI runners of the whole instance. The call needs a token of an admin user. Match the runner uuid of a failed job log to a name here. On GitHub it lists the self-hosted runners of the repository, with no uuid and no version.",
 		Output:  "One row for each runner, sorted by id: id, name, status, labels, uuid, version. The labels are a comma list.",
+		Flags:   []Flag{{"--json", "Print one object on each line, with the names of the columns as fields."}},
 		Exits:   []string{"0 listed, or no runner exists", "1 the call failed", "64 usage error", "69 no usable driver", "77 the server refused the token: it is missing, too weak, or not an admin"},
 		Hints: map[string]string{
 			OutOK:          "",
@@ -1287,9 +1291,10 @@ var Tree = []Verb{
 	},
 	{
 		Noun: "secret", Name: "list",
-		Usage:   "vcs secret list",
+		Usage:   "vcs secret list [--json]",
 		Summary: "List the Actions secrets of the repository. The server never returns a value.",
 		Output:  "One row for each secret, sorted by name: name, created.",
+		Flags:   []Flag{{"--json", "Print one object on each line, with the names of the columns as fields."}},
 		Exits:   []string{"0 listed, or none exists", "1 the call failed", "64 usage error", "69 no usable driver", "77 the server refused the token"},
 		Hints: map[string]string{
 			OutOK:          "",
