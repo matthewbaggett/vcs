@@ -46,6 +46,9 @@ type feed struct {
 	// fresh holds each client with no answer yet. Its first one comes from a read that starts
 	// after it asked, so it never gets a state from before.
 	fresh map[chan Message]bool
+	// due is the time of the next planned read, and reading is true while a read runs.
+	due     time.Time
+	reading bool
 }
 
 // subscribe adds a client to the feed of w, and makes the feed when it is new. The channel gets
@@ -98,7 +101,22 @@ func (s *Server) run(ctx context.Context, key string, f *feed) {
 			}
 		}
 		asked := len(f.fresh) > 0
+		if !read.IsZero() {
+			f.due = read.Add(every)
+		}
+		// A read that is due now still waits for a forge that asked for a slow-down.
+		hold := time.Until(s.after(f.watch.Base, time.Time{}))
 		s.mu.Unlock()
+
+		if hold > 0 {
+			select {
+			case <-ctx.Done():
+				return
+			case <-f.wake:
+			case <-time.After(hold):
+			}
+			continue
+		}
 
 		// A new client is a request for a read now.
 		if wait := every - time.Since(read); !asked && !read.IsZero() && wait > 0 {
@@ -115,9 +133,14 @@ func (s *Server) run(ctx context.Context, key string, f *feed) {
 		}
 		s.mu.Lock()
 		waiting := maps.Clone(f.fresh)
+		f.reading = true
 		s.mu.Unlock()
 		read = time.Now()
-		s.publish(f, s.read(ctx, f.watch), waiting)
+		m := s.read(ctx, f.watch)
+		s.mu.Lock()
+		f.reading, f.due = false, read.Add(every)
+		s.mu.Unlock()
+		s.publish(f, m, waiting)
 		if ctx.Err() != nil {
 			return
 		}

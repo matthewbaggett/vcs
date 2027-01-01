@@ -12,7 +12,7 @@ vcs watcher status
 
 ## Output
 
-One row for each fact, as name and value: version, protocol, pid, since, and clients.
+One row for each fact, as name and value: version, protocol, pid, since, and clients. Then one row for each planned read: read, the time of the read or now, the address of the forge, the pull request, and the clients that wait.
 
 ## Example
 

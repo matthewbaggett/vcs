@@ -43,7 +43,9 @@ type Message struct {
 	PID      int    `json:"pid,omitempty"`
 	Since    string `json:"since,omitempty"`
 	Clients  int    `json:"clients,omitempty"`
-	Error    string `json:"error,omitempty"`
+	// Queue holds the planned reads, in a status answer.
+	Queue []Planned `json:"queue,omitempty"`
+	Error string    `json:"error,omitempty"`
 	// Watch is what a watch message asks for.
 	Watch *Watch `json:"watch,omitempty"`
 	// PR and Snapshot are the state of one pull request.
@@ -96,6 +98,7 @@ type Server struct {
 	replaced    atomic.Bool
 	watching    map[net.Conn]func(Message)
 	minInterval time.Duration
+	holds       map[string]time.Time // by forge host, the end of a slow-down
 	feeds       map[string]*feed
 	reads       sync.WaitGroup
 
@@ -139,7 +142,7 @@ func Listen(dir, version string, idle time.Duration) (*Server, error) {
 	return &Server{
 		version: version, idle: idle, started: time.Now(), lock: lock, ln: ln, path: socketPath(dir),
 		clients: map[net.Conn]bool{}, stop: make(chan struct{}), minInterval: MinInterval, feeds: map[string]*feed{},
-		check: checkBinary, watching: map[net.Conn]func(Message){}, Carry: http.DefaultTransport, getenv: os.Getenv,
+		check: checkBinary, watching: map[net.Conn]func(Message){}, holds: map[string]time.Time{}, Carry: http.DefaultTransport, getenv: os.Getenv,
 	}, nil
 }
 
@@ -358,9 +361,10 @@ func (s *Server) talk(ctx context.Context, conn net.Conn) {
 			s.mu.Lock()
 			// The caller is not one of the clients that it asks about.
 			n := len(s.clients) - 1
+			queue := s.queue()
 			s.mu.Unlock()
 			send(Message{Type: "status", Protocol: Protocol, Version: s.version, PID: os.Getpid(),
-				Since: s.started.UTC().Format(time.RFC3339), Clients: n})
+				Since: s.started.UTC().Format(time.RFC3339), Clients: n, Queue: queue})
 		case m.Type == "stop":
 			send(Message{Type: "stop"})
 			s.Stop()

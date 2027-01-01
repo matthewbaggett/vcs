@@ -459,7 +459,7 @@ var Tree = []Verb{
 		Noun: "watcher", Name: "status",
 		Usage:   "vcs watcher status",
 		Summary: "Show the watcher that runs.",
-		Output:  "One row for each fact, as name and value: version, protocol, pid, since, and clients.",
+		Output:  "One row for each fact, as name and value: version, protocol, pid, since, and clients. Then one row for each planned read: read, the time of the read or now, the address of the forge, the pull request, and the clients that wait.",
 		Exits:   []string{"0 the watcher runs", "1 no watcher runs, or it did not answer", "64 usage error"},
 		Hints:   map[string]string{OutOK: "", OutFail: "", OutUsage: "run vcs watcher status with no argument", OutUnavailable: ""},
 	},
