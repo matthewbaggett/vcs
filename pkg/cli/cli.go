@@ -200,7 +200,7 @@ func runLine(ctx context.Context, args []string, env Env) int {
 		fprintf(env.Stderr, "vcs: %v\n", err)
 		return ExitUsage
 	}
-	noVerb := len(o.pos) > 0 && (o.pos[0] == "attach" || o.pos[0] == "doctor" || o.pos[0] == "guard" || o.pos[0] == "update" || o.pos[0] == "unsubscribe")
+	noVerb := len(o.pos) > 0 && (o.pos[0] == "attach" || o.pos[0] == "doctor" || o.pos[0] == "guard" || o.pos[0] == "update" || o.pos[0] == "unsubscribe" || o.pos[0] == "mcp")
 	if len(o.pos) > 0 && o.pos[0] == "subscribe" {
 		// subscribe takes an item, except for its two verbs.
 		noVerb = len(o.pos) < 2 || (o.pos[1] != "wait" && o.pos[1] != "list")
@@ -346,6 +346,9 @@ func homeOf(env Env, o opts) (host, repo string, ok bool) {
 func dispatch(ctx context.Context, v Verb, o opts, env Env) int {
 	if v.Noun == "debug" {
 		return debugVerb(v, o, env)
+	}
+	if v.Noun == "mcp" {
+		return mcpVerb(ctx, v, o, env)
 	}
 	if v.Noun == "watcher" {
 		return watcherVerb(ctx, v, o, env)
