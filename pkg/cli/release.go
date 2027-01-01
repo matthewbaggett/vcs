@@ -158,21 +158,21 @@ func releaseState(r forge.Release) string {
 	return "published"
 }
 
-func releaseRow(env Env, r forge.Release) {
-	when := r.Published
-	if r.Draft || when == "" {
-		when = r.Created
+// releaseDate is the day of publication, or else of creation.
+func releaseDate(r forge.Release) string {
+	if r.Draft || r.Published == "" {
+		return r.Created
 	}
-	row(env, r.Tag, releaseState(r), r.Title, when, strconv.Itoa(len(r.Assets)), r.URL)
+	return r.Published
+}
+
+func releaseRow(env Env, r forge.Release) {
+	row(env, r.Tag, releaseState(r), r.Title, releaseDate(r), strconv.Itoa(len(r.Assets)), r.URL)
 }
 
 // releaseJSON is releaseRow as one object.
 func releaseJSON(env Env, r forge.Release) {
-	when := r.Published
-	if r.Draft || when == "" {
-		when = r.Created
-	}
-	jsonRow(env, column{"tag", r.Tag}, column{"state", releaseState(r)}, column{"title", r.Title}, column{"date", when},
+	jsonRow(env, column{"tag", r.Tag}, column{"state", releaseState(r)}, column{"title", r.Title}, column{"date", releaseDate(r)},
 		column{"assets", len(r.Assets)}, column{"url", r.URL})
 }
 
@@ -298,6 +298,10 @@ func releaseRun(ctx context.Context, c forge.Client, env Env, v Verb, o opts) in
 	}
 	switch v.Name {
 	case "view":
+		if o.flags["json"] == "true" {
+			releaseViewJSON(env, rel)
+			break
+		}
 		releaseRow(env, rel)
 		for _, a := range rel.Assets {
 			row(env, "asset", a.Name, strconv.FormatInt(a.Size, 10), a.URL)

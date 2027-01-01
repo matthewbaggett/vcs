@@ -14,7 +14,7 @@
 <p>Print one issue with its body and its comments.</p>
 <p>The command tree generates this page, so change the tree and not the page.</p>
 <h2 id="usage">Usage</h2>
-<pre><code class="language-text">vcs issue view &lt;n&gt;
+<pre><code class="language-text">vcs issue view &lt;n&gt; [--json]
 </code></pre>
 <h2 id="output">Output</h2>
 <p>A first row, tab-separated: number, title, state, labels, milestone, global id, web address. The id and the address stay empty when the driver has none. Then a blank line and the body. Then each comment: a blank line, a row of <code>comment</code>, the writer, and the date, and the text.</p>
@@ -45,6 +45,21 @@ The client gives up after one failed call.
 comment	maria	2026-11-20
 I can reproduce this.
 </code></pre>
+<h2 id="flags">Flags</h2>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--json</code></td>
+<td>Print one object on each line, with the names of the columns as fields.</td>
+</tr>
+</tbody>
+</table>
 <h2 id="exit-codes">Exit codes</h2>
 <ul>
 <li>0 printed the issue</li>

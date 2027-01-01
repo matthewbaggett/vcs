@@ -7,7 +7,7 @@ The command tree generates this page, so change the tree and not the page.
 ## Usage
 
 ```text
-vcs release view <tag>
+vcs release view <tag> [--json]
 ```
 
 ## Output
@@ -31,6 +31,12 @@ asset	tool.tgz	5120	https://git.example/o/r/releases/download/v1.2.0/tool.tgz
 
 The retry release.
 ```
+
+## Flags
+
+| Flag | Meaning |
+|---|---|
+| `--json` | Print one object on each line, with the names of the columns as fields. |
 
 ## Exit codes
 

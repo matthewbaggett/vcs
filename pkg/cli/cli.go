@@ -1325,6 +1325,10 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 		if i.ID != 0 {
 			id = strconv.FormatInt(i.ID, 10)
 		}
+		if o.flags["json"] == "true" {
+			issueJSON(env, i)
+			break
+		}
 		row(env, strconv.Itoa(i.Number), i.Title, i.State, strings.Join(i.Labels, ","), i.Milestone, id, i.URL)
 		text := func(s string) string { return strings.TrimRight(cleanText(s), "\n") }
 		fprintf(env.Stdout, "\n%s\n", text(i.Body))
@@ -1447,6 +1451,11 @@ func call(ctx context.Context, v Verb, c forge.Client, env Env, o opts, n, limit
 			m, err := mm.MilestoneView(ctx, o.pos[0])
 			if err != nil {
 				return fail(env, err)
+			}
+			if o.flags["json"] == "true" {
+				jsonRow(env, column{"id", m.ID}, column{"title", m.Title}, column{"state", m.State}, column{"open", m.Open},
+					column{"closed", m.Closed}, column{"due", m.Due}, column{"description", m.Description})
+				break
 			}
 			desc := strings.NewReplacer("\r\n", `\n`, "\n", `\n`, "\r", `\n`).Replace(m.Description)
 			row(env, strconv.FormatInt(m.ID, 10), m.Title, m.State, strconv.Itoa(m.Open), strconv.Itoa(m.Closed), m.Due, desc)
