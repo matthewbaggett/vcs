@@ -14,7 +14,7 @@
 <p>List issues, newest first. The list holds no pull request.</p>
 <p>The command tree generates this page, so change the tree and not the page.</p>
 <h2 id="usage">Usage</h2>
-<pre><code class="language-text">vcs issue list [--state open|closed|all] [--label &lt;name,name&gt;] [--milestone &lt;title&gt;] [--query &lt;text&gt;] [--limit &lt;n&gt;]
+<pre><code class="language-text">vcs issue list [--state open|closed|all] [--label &lt;name,name&gt;] [--milestone &lt;title&gt;] [--query &lt;text&gt;] [--limit &lt;n&gt;] [--json]
 </code></pre>
 <h2 id="output">Output</h2>
 <p>One row for each issue, tab-separated: number, title, state, labels, milestone. Labels are comma-separated.</p>
@@ -50,6 +50,10 @@
 </tr>
 </thead>
 <tbody>
+<tr>
+<td><code>--json</code></td>
+<td>Print one object on each line, with the names of the columns as fields.</td>
+</tr>
 <tr>
 <td><code>--state</code></td>
 <td>Keep open, closed, or all issues. The default is open.</td>

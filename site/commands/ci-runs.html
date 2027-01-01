@@ -14,7 +14,7 @@
 <p>List CI runs, newest first.</p>
 <p>The command tree generates this page, so change the tree and not the page.</p>
 <h2 id="usage">Usage</h2>
-<pre><code class="language-text">vcs ci runs [--branch &lt;name|#n&gt;] [--sha &lt;sha&gt;] [--status &lt;status&gt;] [--limit &lt;n&gt;]
+<pre><code class="language-text">vcs ci runs [--branch &lt;name|#n&gt;] [--sha &lt;sha&gt;] [--status &lt;status&gt;] [--limit &lt;n&gt;] [--json]
 </code></pre>
 <h2 id="output">Output</h2>
 <p>One row for each run, tab-separated: run-id, index, status, branch, head sha, title, url. A pull request run has <code>#&lt;n&gt;</code> in the branch column.</p>
@@ -50,6 +50,10 @@
 </tr>
 </thead>
 <tbody>
+<tr>
+<td><code>--json</code></td>
+<td>Print one object on each line, with the names of the columns as fields.</td>
+</tr>
 <tr>
 <td><code>--branch</code></td>
 <td>Keep the runs of one branch, or of one pull request as <code>#&lt;n&gt;</code>.</td>

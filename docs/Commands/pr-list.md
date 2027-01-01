@@ -7,7 +7,7 @@ The command tree generates this page, so change the tree and not the page.
 ## Usage
 
 ```text
-vcs pr list [--state open|closed|all] [--label <name,name>] [--milestone <title>] [--ci] [--limit <n>]
+vcs pr list [--state open|closed|all] [--label <name,name>] [--milestone <title>] [--ci] [--limit <n>] [--json]
 ```
 
 ## Output
@@ -34,6 +34,7 @@ $ vcs pr list --state open --ci
 
 | Flag | Meaning |
 |---|---|
+| `--json` | Print one object on each line, with the names of the columns as fields. |
 | `--state` | Keep open, closed, or all pull requests. The default is open. |
 | `--label` | Keep the pull requests that carry every label. Separate names with commas. |
 | `--milestone` | Keep the pull requests of one milestone. |

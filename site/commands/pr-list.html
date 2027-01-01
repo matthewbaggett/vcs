@@ -14,7 +14,7 @@
 <p>List pull requests, newest first.</p>
 <p>The command tree generates this page, so change the tree and not the page.</p>
 <h2 id="usage">Usage</h2>
-<pre><code class="language-text">vcs pr list [--state open|closed|all] [--label &lt;name,name&gt;] [--milestone &lt;title&gt;] [--ci] [--limit &lt;n&gt;]
+<pre><code class="language-text">vcs pr list [--state open|closed|all] [--label &lt;name,name&gt;] [--milestone &lt;title&gt;] [--ci] [--limit &lt;n&gt;] [--json]
 </code></pre>
 <h2 id="output">Output</h2>
 <p>One row for each pull request, tab-separated: number, title, head branch, base branch, mergeable, ci, labels, milestone. The ci column is empty unless you pass --ci. Labels are comma-separated.</p>
@@ -50,6 +50,10 @@
 </tr>
 </thead>
 <tbody>
+<tr>
+<td><code>--json</code></td>
+<td>Print one object on each line, with the names of the columns as fields.</td>
+</tr>
 <tr>
 <td><code>--state</code></td>
 <td>Keep open, closed, or all pull requests. The default is open.</td>
