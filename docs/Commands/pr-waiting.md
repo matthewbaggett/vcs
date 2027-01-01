@@ -1,6 +1,6 @@
 # The `vcs pr waiting` command
 
-Show what each open pull request waits on, and from whom. A draft, a conflict, or a red check waits on the person who opened it. A running check waits on CI. A requested review names each reviewer. A pull request also waits on each one that must merge before it. With a number, show that pull request only. It does not read reviews, approval rules, or comments.
+Show what each open pull request waits on, and from whom. A draft, a conflict, or a red check waits on the person who opened it. A running check waits on CI. A requested review names each reviewer. Requested changes wait on the person who opened it, and name the reviewer. Too few approvals for the branch rule show the count that is still missing. A comment with no reply waits on the person that it names with @, or else on the person who opened it. A pull request also waits on each one that must merge before it. With a number, show that pull request only.
 
 The command tree generates this page, so change the tree and not the page.
 
@@ -12,7 +12,7 @@ vcs pr waiting [<n>] [--json]
 
 ## Output
 
-One row for each wait: the number, what it waits on (draft, conflict, red-check, running-check, review, pull-request, or nothing), who has the next move, and the title. With --json, one object on each line, with number, on, who, and title.
+One row for each wait: the number, what it waits on, who has the next move, and the title. A wait is draft, conflict, red-check, or running-check. It can also be review, changes, approval, or approval-unknown. The last ones are comment, pull-request, and nothing. With --json, one object on each line, with number, on, who, and title.
 
 ## Forges
 
