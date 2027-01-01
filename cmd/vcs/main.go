@@ -25,6 +25,7 @@ import (
 	"git.grey.ooo/packages/vcs/pkg/lint"
 	"git.grey.ooo/packages/vcs/pkg/session"
 	"git.grey.ooo/packages/vcs/pkg/update"
+	"git.grey.ooo/packages/vcs/pkg/watcher"
 	"github.com/matthewbaggett/vale/v3/pkg/vale"
 	"golang.org/x/term"
 )
@@ -213,8 +214,15 @@ func main() {
 	}
 	env.Debug = &debuglog.Log{Dir: configDir(), Vault: env.Vault, Warn: os.Stderr}
 	env.Debug.Environ(os.Environ())
-	// Each driver takes the default transport, so this one place sees each request.
-	http.DefaultTransport = env.Debug.Transport(http.DefaultTransport)
+	// Each driver takes the default transport, so this one place sees each request. A running
+	// watcher carries it, and the debug log records it here, in the client.
+	carried := http.DefaultTransport
+	// The watcher carries with the plain transport, so that each request has one record.
+	env.Carry = http.DefaultTransport
+	if dir, err := watcher.Dir(os.Getenv); err == nil {
+		carried = watcher.Transport(dir, env.Version, os.Getenv, carried)
+	}
+	http.DefaultTransport = env.Debug.Transport(carried)
 	env.NewVale = func(config string) (*lint.Vale, error) {
 		v, err := lint.NewVale(vale.Options{ConfigPath: config})
 		if err != nil {

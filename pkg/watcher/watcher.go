@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io/fs"
 	"net"
+	"net/http"
 	"os"
 	"path/filepath"
 	"sync"
@@ -36,7 +37,7 @@ var (
 
 // Message is one line on the socket.
 type Message struct {
-	Type     string `json:"type"` // hello, status, stop, watch, snapshot, restart, or error
+	Type     string `json:"type"` // hello, status, stop, watch, snapshot, call, answer, restart, or error
 	Protocol int    `json:"protocol,omitempty"`
 	Version  string `json:"version,omitempty"`
 	PID      int    `json:"pid,omitempty"`
@@ -48,6 +49,9 @@ type Message struct {
 	// PR and Snapshot are the state of one pull request.
 	PR       int             `json:"pr,omitempty"`
 	Snapshot json.RawMessage `json:"snapshot,omitempty"`
+	// Call is a request to carry, and Answer is what came back.
+	Call   *Call   `json:"call,omitempty"`
+	Answer *Answer `json:"answer,omitempty"`
 }
 
 // maxLine is the longest message on the socket. A snapshot holds each comment of a pull request.
@@ -84,7 +88,10 @@ type Server struct {
 	// Binary is the file that this watcher runs from. When another file takes its place, the
 	// watcher tells each watching client to restart, and stops. Empty turns the check off. Set
 	// it before Serve.
-	Binary      string
+	Binary string
+	// Carry sends the request of a call message. A nil value takes the default transport.
+	Carry       http.RoundTripper
+	getenv      func(string) string
 	check       time.Duration
 	replaced    atomic.Bool
 	watching    map[net.Conn]func(Message)
@@ -132,7 +139,7 @@ func Listen(dir, version string, idle time.Duration) (*Server, error) {
 	return &Server{
 		version: version, idle: idle, started: time.Now(), lock: lock, ln: ln, path: socketPath(dir),
 		clients: map[net.Conn]bool{}, stop: make(chan struct{}), minInterval: MinInterval, feeds: map[string]*feed{},
-		check: checkBinary, watching: map[net.Conn]func(Message){},
+		check: checkBinary, watching: map[net.Conn]func(Message){}, Carry: http.DefaultTransport, getenv: os.Getenv,
 	}, nil
 }
 
@@ -344,6 +351,9 @@ func (s *Server) talk(ctx context.Context, conn net.Conn) {
 			})
 		case m.Type == "watch":
 			send(Message{Type: "error", Error: "a watch names kind, base, repo, and pr"})
+		case m.Type == "call" && m.Call != nil:
+			call := *m.Call
+			forwards.Go(func() { s.talkCall(ctx, call, gone, send) })
 		case m.Type == "status":
 			s.mu.Lock()
 			// The caller is not one of the clients that it asks about.

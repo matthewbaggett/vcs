@@ -34,7 +34,7 @@
 | `CLAUDECODE` | When `1`, the caller is an agent | none |
 | `CLAUDE_CODE_ENTRYPOINT` | When set, the caller is an agent | none |
 | `VCS_SESSION` | The name of the session that owns a list of `vcs subscribe` | the session id of Claude Code or OpenCode |
-| `VCS_WATCHER` | Set to `off` so that each command reads the forge itself | the watcher runs |
+| `VCS_WATCHER` | Set to `off` so that each command calls the forge itself, and not through the watcher | the watcher runs |
 | `VCS_TRACE` | The value of `--trace`, when you give no flag | none |
 | `VCS_NO_UPDATE_CHECK` | When set, `vcs` does not look for a new release | checks once a day |
 | `NETRC` | The netrc file to read when you give no token | `~/.netrc` |

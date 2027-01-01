@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -39,6 +40,8 @@ type Env struct {
 	// BaseURL returns the web address of a host, such as https://git.grey.ooo.
 	BaseURL func(host string) string
 	Getenv  func(string) string
+	// Carry sends the requests that the watcher carries for a client.
+	Carry http.RoundTripper
 	// IsTerminal tells whether stdin and stdout are both terminals.
 	IsTerminal bool
 	// Width gives the columns of the terminal. A nil value or 0 means unknown.

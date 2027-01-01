@@ -27,6 +27,10 @@ func watcherVerb(ctx context.Context, v Verb, o opts, env Env) int {
 			return ExitFail
 		}
 		s.Reader, s.Binary = prReader(env), env.Self
+		watcher.MarkServing()
+		if env.Carry != nil {
+			s.Carry = env.Carry
+		}
 		ctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
 		defer stop()
 		if err := s.Serve(ctx); err != nil {
